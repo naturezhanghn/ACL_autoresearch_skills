@@ -1,0 +1,125 @@
+# ACL Research Orchestrator
+
+`scripts/acl_orchestrator.py` is the deterministic state seam above the ACL
+paper workflow. It does not run experiments, edit code, or write prose. It
+classifies the goal, proposes a pipeline, records the outcome of each hop, and
+tracks remaining evidence units.
+
+## ACL Archetypes
+
+| Archetype | Trigger examples | Pipeline |
+|---|---|---|
+| `idea-to-paper` | new idea, research plan, full paper | idea_review → data_gate → pilot → experiment → analysis → paper_gate → citation_audit → independent_review → submission_prep |
+| `pilot` | feasibility, smoke test | data_gate → pilot → experiment → analysis |
+| `baseline-repro` | reproduce baseline, replication | baseline → debug → fix → regression → experiment |
+| `experiment-blocked` | failing experiment, bug, crash | debug → fix → regression → experiment → analysis |
+| `paper-ready` | turn results into paper, mock review | paper_gate → citation_audit → independent_review → submission_prep |
+| `citation-audit` | references, BibTeX, claim support | citation_audit → paper_gate → independent_review → submission_prep |
+| `submission-ready` | ARR, camera-ready, compliance | paper_gate → citation_audit → submission_prep |
+
+`idea_review`, `data_gate`, and `submission_prep` are human gates. The
+orchestrator may propose them but may not auto-approve them.
+
+## Commands
+
+```bash
+python3 scripts/acl_orchestrator.py plan \
+  --goal "turn the calibration idea into an ACL long paper" \
+  --success-predicate "held-out evidence and all paper gates recorded"
+
+python3 scripts/acl_orchestrator.py init \
+  --contract logs/contract_snapshot.json \
+  --idea-dir /path/to/idea \
+  --success-predicate "held-out evidence and all paper gates recorded" \
+  --state logs/orchestrator-state.json
+
+python3 scripts/acl_orchestrator.py next-hop --state logs/orchestrator-state.json
+```
+
+After completing one hop:
+
+```bash
+python3 scripts/acl_orchestrator.py record \
+  --state logs/orchestrator-state.json \
+  --outcome progressed \
+  --units-remaining 8 \
+  --artifact reviews/idea_review_round_1.md \
+  --notes "closest-work boundary and pilot route accepted"
+```
+
+Use `--pending-verify` when a high-impact metric result has only passed the
+search signal. The next hop becomes `verify`. Clear it with
+`--verify-complete` only after held-out/adversarial evidence is recorded.
+
+```bash
+python3 scripts/acl_orchestrator.py record \
+  --state logs/orchestrator-state.json \
+  --hop verify \
+  --outcome progressed \
+  --verify-complete \
+  --units-remaining 5 \
+  --artifact logs/holdout.json
+```
+
+When a `success_predicate` exists, the pipeline cannot enter `DONE` while its
+`predicate_status` is still `pending` or `not_met`. Record a positive predicate
+check with:
+
+```bash
+python3 scripts/acl_orchestrator.py record \
+  --state logs/orchestrator-state.json \
+  --hop verify \
+  --outcome progressed \
+  --units-remaining 0 \
+  --verify-complete \
+  --predicate-met \
+  --artifact logs/holdout.json
+```
+
+```bash
+python3 scripts/acl_orchestrator.py verdict --state logs/orchestrator-state.json
+python3 scripts/acl_orchestrator.py status --state logs/orchestrator-state.json
+```
+
+## Units Remaining
+
+`units_remaining` is a progress counter, not the paper's quality score. One
+reasonable counting policy is:
+
+- missing required baseline or ablation: +1 each;
+- missing required result table/figure: +1 each;
+- unresolved claim-to-source citation: +1 each;
+- failed paper/ARR gate: +1 each;
+- missing held-out verification: +1.
+
+Do not optimize this number directly. Update it only after inspecting artifacts.
+A sudden drop without artifacts is a red flag.
+
+The state also carries `success_predicate`, `predicate_status`,
+`pending_verify`, checkpoint files, and a sibling `handoff.json`.
+`handoff.json` is the machine-readable seam for the next command; downstream
+stages should read it instead of reconstructing context from chat history.
+
+## Plateau and Fork
+
+If the last five numeric units are flat or worse, `verdict` returns `FORK`.
+After two fork rounds without progress, it returns `PLATEAU`. Repeated
+`unknown` values return `BLOCKED`. The hard cycle ceiling defaults to 50.
+
+`FORK` is a request to use `references/worktree-lab.md`. It is not permission to
+merge branches or push them.
+
+## Stop States
+
+- `DONE`: pipeline complete and the last numeric units are zero;
+- `VERIFY`: independent acceptance is still pending;
+- `FORK`: one fork-and-flush round is allowed;
+- `PLATEAU`: stop and report the unresolved gaps;
+- `BLOCKED`: malformed/unknown state or no viable next hop;
+- `CEILING`: cycle budget exhausted.
+
+`DONE` is not a submission decision. Final submission still requires the live
+ARR checklist, independent review, and human approval.
+
+`plan` is a dry-run and writes no state. `init` is the point at which the
+user-confirmed pipeline and success predicate become durable.

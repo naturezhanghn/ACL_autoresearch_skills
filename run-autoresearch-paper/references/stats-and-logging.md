@@ -72,6 +72,50 @@ Record relative paths for:
 
 Every path is relative to the idea folder or clearly labeled as the sibling stats folder.
 
+## Metric Loop, Orchestrator, and Worktree Logs
+
+The three automation layers add structured evidence without replacing the
+canonical stats file:
+
+```text
+logs/metric-loop-*/
+  contract_snapshot.json (or config_snapshot.json)
+  config_snapshot.json
+  loop_state.json
+  results.tsv
+  handoff.json
+  holdout.json
+  summary.json
+  evals.json
+  logs/*-verify.log
+  logs/*-guard-*.log
+
+logs/orchestrator-state.json
+logs/checkpoints/cycle-*.json
+logs/handoff.json
+
+logs/scientific-regression.yaml
+logs/scientific-regression.json
+
+logs/fork-round-*/
+  manifest.json
+  winner.json
+  _briefs/*.md
+```
+
+- `results.tsv` records the search signal and keep/revert decision.
+- `holdout.json` is independent acceptance evidence, never a search signal.
+- `handoff.json` is the machine-readable output of a loop or orchestrator stage.
+- `orchestrator-state.json` records progress units, pending verification,
+  plateau, and hop outcomes.
+- `scientific-regression.json` records metric regressions and changed protocol
+  invariants; `evals.json` records TSV trends and plateau diagnosis.
+- `manifest.json` and `winner.json` record branch parity, assignments, metrics,
+  and the selected commit; they do not imply a merge or paper acceptance.
+
+Reference these artifacts from the idea stats record with `--artifact` and
+preserve the Git SHAs needed to reproduce every kept or selected result.
+
 ## Update Protocol
 
 Use `scripts/record_stats.py` after every stage and before the final response. The script must never silently delete an existing field. If two writers may update the same stats file, serialize updates or reject the write when a lock exists.

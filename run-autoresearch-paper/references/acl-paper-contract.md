@@ -71,6 +71,25 @@ section, but its content counts toward the relevant page and word budget. Keep
 the main argument, essential related work, method definitions, and primary
 results in the 8-page body; appendices hold supplementary detail only.
 
+### 2.2 Section-by-section authoring rule
+
+The eight-part structure is Abstract, Introduction, Related Work, Method,
+Experiments, Conclusion, References, and Appendix. Draft one section or
+subsection at a time, not the entire paper in a single response. For every unit:
+
+1. state the question, claim, supporting artifact IDs, and scope boundary;
+2. draft only that unit;
+3. verify all numbers against saved results and all citations against primary sources;
+4. count words and repair scope or repetition;
+5. apply the prose/claim pass;
+6. integrate, compile the affected pages, and update the section ledger;
+7. start the next unit only after pass or a concrete blocker.
+
+Use `references/section-by-section-authoring.md` for the full unit loop, subsection
+breakdown, and integration gates, and `references/prose-quality.md` for the claim-first
+and anti-defensive prose pass. A fluent one-shot manuscript violates this contract even
+if it fits the page limit.
+
 ## 3. Tables
 
 Create 3-4 single-column tables unless the paper has a stricter need:

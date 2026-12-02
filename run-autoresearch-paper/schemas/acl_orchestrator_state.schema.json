@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/acl-autoresearch/orchestrator-state.schema.json",
+  "title": "ACL autoresearch orchestrator state",
+  "type": "object",
+  "required": [
+    "schema_version", "goal", "archetype", "pipeline", "completed_hops",
+    "current_hop", "cycle", "max_cycles", "units_remaining", "pending_verify", "hop_log"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "goal": {"type": "string", "minLength": 1},
+    "idea_dir": {"type": "string"},
+    "archetype": {
+      "enum": [
+        "idea-to-paper", "pilot", "baseline-repro", "experiment-blocked",
+        "paper-ready", "citation-audit", "submission-ready"
+      ]
+    },
+    "pipeline": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "completed_hops": {"type": "array", "items": {"type": "string"}},
+    "current_hop": {"type": ["string", "null"]},
+    "cycle": {"type": "integer", "minimum": 0},
+    "max_cycles": {"type": "integer", "minimum": 1},
+    "units_remaining": {
+      "type": "array",
+      "items": {"oneOf": [{"type": "integer", "minimum": 0}, {"const": "unknown"}]}
+    },
+    "plateau_window": {"type": "integer", "minimum": 2},
+    "pending_verify": {"type": "boolean"},
+    "success_predicate": {"type": "string"},
+    "predicate_status": {
+      "enum": ["pending", "met", "not_met", "not_applicable"]
+    },
+    "contract": {"type": "string"},
+    "fork_rounds_since_progress": {"type": "integer", "minimum": 0},
+    "hop_log": {"type": "array", "items": {"type": "object"}},
+    "blockers": {"type": "array", "items": {"type": "object"}},
+    "artifacts": {"type": "array", "items": {"type": "string"}}
+  }
+}

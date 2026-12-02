@@ -4,6 +4,8 @@
 
 这个 skill 把一个研究想法推进为可复核的 ACL 长论文。它把研究过程拆成连续的决策门，而不是先写一篇看起来完整的论文，再用实验和引用补齐缺口。每一轮工作都必须回答三个问题：当前主张是什么，证据缺口在哪里，下一步最小的决定性动作是什么。
 
+它是独立的 ACL AutoResearch skill；论文写作、实验证据设计、审稿、去 AI 味和去防御性写作规则都从本 skill 的本地 references 加载，不要求外部 CCF 或 Nature skill。
+
 skill 的核心原则是证据先行。想法只有在问题、最近工作差异、数据来源、指标、基线、计算资源和方法路径都能落到具体记录时，才进入执行阶段。实验结果、引用信息、图表数字和统计量必须来自实际产物。无法获得的 token 使用量、缺失的实验结果和未核实的文献信息保留为缺失或阻塞状态，不用估计值或生成内容填充。
 
 ## 内置 AutoResearch / ACL 模板
@@ -74,7 +76,107 @@ ACL PDF、代码、数据、日志与统计工件
 
 循环有明确上限。想法与数据最多修订 5 轮，方法与实验最多修订 8 轮，模拟审稿最多修订 4 轮。通过门控后停止，若新的观察无法改变决定也停止，并把阻塞原因和当前工件写入日志。
 
-## 六个关键原理
+## 审计与复盘模式
+
+研究流水线不止 `run`。当用户要求检查已有论文、比较多个模型产出、整理失败经验或重做验收时，进入只读 `audit` / `compare` / `report` 路径，不启动新实验：
+
+```bash
+python3 scripts/audit_snapshot.py \
+  --root <IDEAS_ROOT> \
+  --output <AUDIT_SNAPSHOT>
+```
+
+快照至少检查 PDF 是否可被 `pdfinfo`/`pdftotext` 读取、正文与 References 页位置、Limitations、tables/figures 数量、citation audit、mock reviews、stats、artifact 与源数据许可状态。任何 `MISSING`、`UNREADABLE`、`INVALID_JSON`、统计口径冲突或原始数据再分发冲突都必须先修复；`READY_FOR_SUPERVISOR_AUDIT` 只表示研究 artifact 可审计，不等于 ARR 可投稿。
+
+三份 `auto_report*.docx` 已阅读并凝练为 [`references/autoresearch-retrospective.md`](references/autoresearch-retrospective.md)。该文件包含成功模式、14 类失败案例、五篇论文的个案教训和修复顺序，重点处理 oracle/executor/top-1/prior shortcut、candidate budget、基率、输出截断、引用支持、源数据许可、token 口径、PDF 页面、匿名路径、image API fallback 与 GPU 共驻。
+
+## 三层自动化与科学控制面
+
+skill 借鉴 Karpathy autoresearch 的“约束 + 指标 + 快速验证 + Git 记忆”，拆成三层，分别解决不同粒度的问题。
+
+### 第一层：单个实验的 Metric Loop
+
+适用于“实现一个模块、提升一个验证集指标、降低错误数”这类有机械信号的工作。
+
+```text
+baseline
+  → agent 做一个受 Scope 限制的修改
+  → git commit
+  → Verify 输出数值
+  → Guard 检查行为
+  → keep 或 git revert
+  → results.tsv
+```
+
+入口：
+
+```bash
+python3 scripts/experiment_contract.py validate \
+  --contract experiment-loop.yaml --require-holdout
+python3 scripts/metric_loop.py init --config experiment-loop.yaml --run-dir logs/metric-loop-001
+python3 scripts/metric_loop.py run-iteration --run-dir logs/metric-loop-001 --description "..."
+python3 scripts/metric_loop.py finalize --run-dir logs/metric-loop-001
+python3 scripts/evals_analyzer.py analyze --tsv logs/metric-loop-001/results.tsv
+```
+
+这里的 Verify 只负责寻找候选；最终论文主张还必须经过独立 holdout、科学回归门和 claim audit。`metric_loop.py` 和 orchestrator 都会写 `handoff.json`。详细字段见 [`references/experiment-loop.md`](references/experiment-loop.md) 与 [`references/scientific-control-plane.md`](references/scientific-control-plane.md)。
+
+### 第二层：ACL Research Orchestrator
+
+用于决定当前研究最缺哪类证据，而不是直接优化一个论文分数。它有 ACL 专用 archetype：
+
+- `idea-to-paper`
+- `pilot`
+- `baseline-repro`
+- `experiment-blocked`
+- `paper-ready`
+- `citation-audit`
+- `submission-ready`
+
+它记录 `units_remaining`、当前 hop、pending verify、plateau 和人工门。idea/data 与 submission 永远需要人工确认。
+
+```bash
+python3 scripts/acl_orchestrator.py init \
+  --contract logs/contract_snapshot.json \
+  --success-predicate "held-out evidence and all paper gates recorded" \
+  --state logs/orchestrator-state.json
+python3 scripts/acl_orchestrator.py next-hop --state logs/orchestrator-state.json
+python3 scripts/acl_orchestrator.py record --state logs/orchestrator-state.json \
+  --outcome progressed --units-remaining 7 --artifact reviews/idea_review_round_1.md
+```
+
+详细规则见 [`references/acl-orchestrator.md`](references/acl-orchestrator.md)。
+
+### 第三层：Git Worktree Lab
+
+当 Metric Loop 进入平台期，或者多个真正不同的实验可以并行运行时，用 Git worktree 隔离 fresh-context 分支。默认一半分支随机探索，一半接收 Advisor 分配的不同实验。
+
+```bash
+python3 scripts/worktree_lab.py schedule \
+  --iterations 30 --current-iteration 10 \
+  --last-fork-iteration 0 --iterations-since-keep 0
+python3 scripts/worktree_lab.py create \
+  --repo /path/to/repo \
+  --root logs/fork-round-01 \
+  --count 4 \
+  --guided-fraction 0.5 \
+  --iteration-budget 30 \
+  --round-trigger scheduled \
+  --split-hash "$SPLIT_HASH" \
+  --evaluator-hash "$EVALUATOR_HASH" \
+  --seed 13 \
+  --assignment "experiment A" \
+  --assignment "experiment B" \
+  --goal "improve held-out macro-F1" \
+  --metric heldout_macro_f1 \
+  --direction higher_is_better
+```
+
+脚本只创建 worktree、brief 和 manifest，不启动 agent、不合并、不推送、不删除。manifest 记录 split/evaluator 哈希、seed、总预算、分支预算和触发方式；各分支必须使用同一数据切分、评估脚本和预算，最后由主 agent 或人审阅 winner。详细规则见 [`references/worktree-lab.md`](references/worktree-lab.md)。
+
+三层之上有一个共享的 Scientific Control Plane：统一契约、`success_predicate`、checkpoint、handoff、科学回归和 TSV 趋势分析。完整规则见 [`references/scientific-control-plane.md`](references/scientific-control-plane.md)。
+
+## 七个关键原理
 
 ### 1. 先验证研究问题，再分配计算资源
 
@@ -100,6 +202,12 @@ ACL PDF、代码、数据、日志与统计工件
 
 每个想法都要有一份统计 JSON 和一份可读时间线。日志记录阶段、命令、运行 ID、数据和模型版本、GPU 使用、内存、耗时、产物路径和阻塞信息。模型调用的 prompt、completion、total token 只有在 provider 日志或 usage-aware wrapper 提供时才写入。缺少 usage 的调用记录为 `null` 并标记 `blocked`，不使用估计数字。
 
+Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summary.json` 和 `handoff.json`；Orchestrator 额外写 `orchestrator-state.json`、checkpoint 与 `handoff.json`；Worktree Lab 额外写 `manifest.json`、branch brief 和 `winner.json`。这些文件与 canonical stats 交叉引用，不替代它。
+
+### 7. 独立写作与审稿，不依赖外部 skill
+
+论文以最终证据支撑的最强贡献为主线，采用问题 → 缺口 → 机制 → 证据 → 影响的论证链。`references/prose-quality.md` 内化去 AI 味、去防御性写作、Nature/CCF 式 claim 纪律和 ACL 分节规则；`references/react-and-review.md` 提供本地审稿维度、统计与引用核查、独立 review 协议。不要为了写作或审稿再调用外部 CCF/Nature skill。
+
 ## 阶段说明
 
 ### Phase 0：预执行优化
@@ -114,9 +222,11 @@ ACL PDF、代码、数据、日志与统计工件
 
 使用官方 ACL 模板，先完成数据清单、许可、划分、泄漏检查、标注协议、数据卡和 smoke sample。论文结构按 Abstract、Introduction、Related Work、Method、Data、Experimental Setup、Results、Conclusion、Limitations、Ethical considerations、References 和 Appendix 组织。`references/acl-paper-contract.md` 中的字数范围用于规划，不替代当前官方页数和格式规则。
 
+写作必须按 [`references/section-by-section-authoring.md`](references/section-by-section-authoring.md) 的逐节循环执行：每次只写一个 section 或 subsection，先列出 claim/evidence/citation，再写该单元、核对数字与引用、统计词数、做文风与主张修正、整合编译，然后才进入下一单元。禁止一次性输出整篇论文后再补证据；每个小节都要留下 section ledger 记录。
+
 ### Phase 3：反馈迭代与 GPU 执行
 
-先用 `scripts/gpu_status.py` 读取设备和现有进程，再用 `scripts/gpu_plan.py` 生成计划。计划必须考虑两张可用 GPU 和共驻 `gpu_busy.py` 等任务，不终止他人进程。所有运行保存命令、配置、seed、设备、峰值显存、利用率和结果路径。
+先用 `scripts/gpu_status.py` 读取所有可见设备和现有进程，再用 `scripts/gpu_plan.py` 生成计划。计划必须考虑全部可用 GPU（可多于两张），自动识别共驻任务并选择 yielding/fixed 策略，不能终止他人进程，也不能因为单个作业结束就让可用 GPU 空闲；需要准备 shard、baseline、ablation 或 evaluation 队列持续利用设备。目标利用率默认 85%，所有运行保存命令、配置、seed、设备、峰值显存、利用率和结果路径。
 
 ### Phase 4：表格与图片
 
@@ -141,13 +251,42 @@ run-autoresearch-paper/
 │   ├── acl-style-files-master/      # 内置官方 ACL LaTeX 模板
 │   └── acl-style-files-master.zip   # 原始模板归档
 ├── references/                      # 按阶段加载的详细合同和检查规则
+│   ├── autoresearch-retrospective.md # observed success/failure field guide
+│   ├── section-by-section-authoring.md # eight-part, unit-by-unit writing loop
+│   ├── prose-quality.md             # claim-first, anti-defensive, de-AI prose standard
+│   └── scientific-control-plane.md  # contract, handoff, regression, evals, fork schedule
 └── scripts/
     ├── init_idea_run.py             # 初始化单个想法的输出骨架和统计文件
     ├── setup_acl_template.py        # 把内置 ACL 模板装配到 paper/
+    ├── contract_lib.py              # 统一契约规范化与安全筛选
+    ├── experiment_contract.py       # 契约验证与快照
+    ├── metric_loop.py               # 单实验的指标/Git/Guard/holdout 循环
+    ├── acl_orchestrator.py          # ACL 研究阶段路由与 units/plateau 状态
+    ├── worktree_lab.py              # fork-and-flush Git worktree 管理
+    ├── scientific_regression.py     # baseline/candidate 科学回归门
+    ├── evals_analyzer.py            # results.tsv 趋势与平台期分析
+    ├── audit_snapshot.py            # 只读 PDF/artifact/review/stats 快照
     ├── gpu_status.py                # 读取 GPU、进程、显存和利用率
     ├── gpu_plan.py                  # 生成共驻 GPU 调度计划
     ├── record_stats.py              # 原子更新统计记录
     └── token_ledger.py              # 记录并汇总 provider token usage
+```
+
+辅助目录：
+
+```text
+├── schemas/                         # contract / metric loop / orchestrator / worktree / regression / evals schemas
+├── tests/test_automation.py         # 三层自动化集成测试
+└── assets/
+    ├── experiment-loop.example.yaml
+    ├── experiment-contract.example.yaml
+    └── scientific-regression.example.yaml
+```
+
+运行集成测试：
+
+```bash
+python3 -m unittest discover -s tests -v
 ```
 
 `SKILL.md` 保持触发条件、阶段顺序和硬约束。详细的 ACL 合同、GPU 调度、数据门、审稿循环、统计日志和 ARR 检查放在 `references/`，只有进入对应阶段才加载。`scripts/` 只负责可重复的确定性操作，不把研究结论隐藏在脚本中。

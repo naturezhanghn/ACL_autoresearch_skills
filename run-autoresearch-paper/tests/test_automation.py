@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""Integration tests for the three automation layers."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = SKILL_ROOT / "scripts"
+
+
+def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        cmd,
+        cwd=cwd,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=check,
+    )
+
+
+def git(repo: Path, *args: str) -> str:
+    return run(["git", *args], repo).stdout.strip()
+
+
+def init_repo(repo: Path) -> None:
+    run(["git", "init", "-b", "main"], repo)
+    run(["git", "config", "user.name", "Test User"], repo)
+    run(["git", "config", "user.email", "test@example.com"], repo)
+    (repo / "metric.txt").write_text("0.5\n", encoding="utf-8")
+    (repo / "eval.py").write_text(
+        "from pathlib import Path\nprint(Path('metric.txt').read_text().strip())\n",
+        encoding="utf-8",
+    )
+    (repo / "README.md").write_text("test repo\n", encoding="utf-8")
+    run(["git", "add", "."], repo)
+    run(["git", "commit", "-m", "initial"], repo)
+
+
+class MetricLoopTest(unittest.TestCase):
+    def test_keep_revert_holdout_and_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            repo.mkdir()
+            init_repo(repo)
+            config = {
+                "goal": "maximize metric",
+                "scope": ["metric.txt"],
+                "search_metric": "score",
+                "direction": "higher_is_better",
+                "verify": f"{sys.executable} eval.py",
+                "guard": [
+                    f"{sys.executable} -c \"raise SystemExit(0)\"",
+                    f"{sys.executable} -c \"raise SystemExit(0)\"",
+                ],
+                "holdout_verify": f"{sys.executable} eval.py",
+                "iterations": 3,
+                "min_delta": 0.01,
+            }
+            config_path = Path(temp) / "loop.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            run_dir = repo / "autoresearch" / "loop-001"
+            init = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "init",
+                 "--config", str(config_path), "--run-dir", str(run_dir)],
+                repo,
+            )
+            self.assertIn('"baseline_metric": 0.5', init.stdout)
+
+            (repo / "metric.txt").write_text("0.6\n", encoding="utf-8")
+            kept = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "run-iteration",
+                 "--run-dir", str(run_dir), "--description", "better value"],
+                repo,
+            )
+            self.assertIn('"status": "keep"', kept.stdout)
+            self.assertEqual((repo / "metric.txt").read_text().strip(), "0.6")
+
+            (repo / "metric.txt").write_text("0.4\n", encoding="utf-8")
+            discarded = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "run-iteration",
+                 "--run-dir", str(run_dir), "--description", "worse value"],
+                repo,
+            )
+            self.assertIn('"status": "discard"', discarded.stdout)
+            self.assertEqual((repo / "metric.txt").read_text().strip(), "0.6")
+
+            final = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "finalize",
+                 "--run-dir", str(run_dir)],
+                repo,
+            )
+            self.assertIn('"holdout_metric": 0.6', final.stdout)
+            summary = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "summary",
+                 "--run-dir", str(run_dir)],
+                repo,
+            )
+            self.assertIn('"best": 0.6', summary.stdout)
+            self.assertTrue((run_dir / "results.tsv").exists())
+            self.assertTrue((run_dir / "holdout.json").exists())
+            self.assertTrue((run_dir / "handoff.json").exists())
+
+    def test_scope_violation_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            repo.mkdir()
+            init_repo(repo)
+            config = {
+                "goal": "maximize metric",
+                "scope": ["metric.txt"],
+                "metric": "score",
+                "direction": "higher_is_better",
+                "verify": f"{sys.executable} eval.py",
+                "iterations": 2,
+            }
+            config_path = Path(temp) / "loop.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            run_dir = Path(temp) / "run"
+            run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "init",
+                 "--config", str(config_path), "--run-dir", str(run_dir)],
+                repo,
+            )
+            (repo / "README.md").write_text("outside scope\n", encoding="utf-8")
+            result = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "run-iteration",
+                 "--run-dir", str(run_dir), "--description", "bad scope"],
+                repo,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("outside Scope", result.stderr)
+            self.assertNotEqual(git(repo, "status", "--porcelain"), "")
+
+
+class ContractTest(unittest.TestCase):
+    def test_normalize_search_metric_and_guard_list(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            contract = base / "contract.json"
+            output = base / "normalized.json"
+            contract.write_text(
+                json.dumps(
+                    {
+                        "goal": "normalize a contract",
+                        "scope": ["metric.txt"],
+                        "search_metric": "dev_score",
+                        "acceptance_metric": "test_score",
+                        "direction": "higher",
+                        "verify": f"{sys.executable} eval.py",
+                        "guard": [f"{sys.executable} -c \"raise SystemExit(0)\""],
+                        "holdout_verify": f"{sys.executable} eval.py",
+                        "success_predicate": "test_score >= 0.6",
+                        "forks": 2,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = run(
+                [sys.executable, str(SCRIPTS / "experiment_contract.py"), "normalize",
+                 "--contract", str(contract), "--output", str(output), "--require-holdout"],
+                base,
+            )
+            self.assertIn('"search_metric": "dev_score"', result.stdout)
+            normalized = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(normalized["acceptance_metric"], "test_score")
+            self.assertEqual(normalized["guard"], [f"{sys.executable} -c \"raise SystemExit(0)\""])
+
+
+class OrchestratorTest(unittest.TestCase):
+    def test_routing_units_plateau_and_pending_verify(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            state = Path(temp) / "state.json"
+            run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "init",
+                 "--goal", "fix failing experiment", "--state", str(state),
+                 "--max-cycles", "20",
+                 "--success-predicate", "all checks green"],
+                Path(temp),
+            )
+            data = json.loads(state.read_text(encoding="utf-8"))
+            self.assertEqual(data["archetype"], "experiment-blocked")
+            self.assertEqual(data["current_hop"], "debug")
+            self.assertEqual(data["success_predicate"], "all checks green")
+            self.assertTrue((Path(temp) / "handoff.json").exists())
+            run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "record",
+                 "--state", str(state), "--outcome", "progressed", "--units-remaining", "4"],
+                Path(temp),
+            )
+            data = json.loads(state.read_text(encoding="utf-8"))
+            self.assertEqual(data["current_hop"], "fix")
+            for units in (4, 4, 4, 4):
+                run(
+                    [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "record",
+                     "--state", str(state), "--outcome", "no-op", "--units-remaining", str(units)],
+                    Path(temp),
+                )
+            verdict = run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "verdict",
+                 "--state", str(state)],
+                Path(temp),
+                check=False,
+            )
+            self.assertIn('"verdict": "FORK"', verdict.stdout)
+            run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "record",
+                 "--state", str(state), "--outcome", "progressed",
+                 "--units-remaining", "3", "--pending-verify"],
+                Path(temp),
+            )
+            nxt = run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "next-hop",
+                 "--state", str(state)],
+                Path(temp),
+            )
+            self.assertIn('"hop": "verify"', nxt.stdout)
+            self.assertIn('"success_predicate": "all checks green"', nxt.stdout)
+
+    def test_plan_does_not_write_state(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            result = run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "plan",
+                 "--goal", "develop a new research idea",
+                 "--success-predicate", "paper compiles"],
+                base,
+            )
+            self.assertIn('"archetype": "idea-to-paper"', result.stdout)
+            self.assertFalse((base / "state.json").exists())
+
+    def test_success_predicate_requires_verify_before_done(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            state = base / "state.json"
+            run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "init",
+                 "--goal", "pilot feasibility", "--state", str(state),
+                 "--success-predicate", "heldout score >= 0.6"],
+                base,
+            )
+            for _ in range(4):
+                run(
+                    [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "record",
+                     "--state", str(state), "--outcome", "progressed",
+                     "--units-remaining", "0"],
+                    base,
+                )
+            nxt = run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "next-hop",
+                 "--state", str(state)],
+                base,
+            )
+            self.assertIn('"hop": "verify"', nxt.stdout)
+            run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "record",
+                 "--state", str(state), "--hop", "verify", "--outcome", "progressed",
+                 "--units-remaining", "0", "--verify-complete", "--predicate-met"],
+                base,
+            )
+            verdict = run(
+                [sys.executable, str(SCRIPTS / "acl_orchestrator.py"), "verdict",
+                 "--state", str(state)],
+                base,
+                check=False,
+            )
+            self.assertIn('"verdict": "DONE"', verdict.stdout)
+
+
+class ScientificRegressionTest(unittest.TestCase):
+    def test_stable_and_revise(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            spec = base / "regression.json"
+            spec.write_text(
+                json.dumps(
+                    {
+                        "direction": "higher_is_better",
+                        "metrics": {
+                            "macro_f1": {"baseline": 0.70, "candidate": 0.72},
+                            "exact_match": {"baseline": 0.50, "candidate": 0.50},
+                        },
+                        "invariants": {
+                            "split_hash": {"baseline": "abc", "candidate": "abc"},
+                            "evaluator_hash": {"baseline": "def", "candidate": "def"},
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            stable = run(
+                [sys.executable, str(SCRIPTS / "scientific_regression.py"), "compare",
+                 "--spec", str(spec)],
+                base,
+            )
+            self.assertIn('"verdict": "STABLE"', stable.stdout)
+
+            payload = json.loads(spec.read_text(encoding="utf-8"))
+            payload["invariants"]["split_hash"]["candidate"] = "changed"
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            invariant = run(
+                [sys.executable, str(SCRIPTS / "scientific_regression.py"), "compare",
+                 "--spec", str(spec)],
+                base,
+                check=False,
+            )
+            self.assertIn('"invariant_mismatches": [\n    "split_hash"', invariant.stdout)
+
+            payload["invariants"]["split_hash"]["candidate"] = "abc"
+            payload["metrics"]["macro_f1"]["candidate"] = 0.69
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            revise = run(
+                [sys.executable, str(SCRIPTS / "scientific_regression.py"), "compare",
+                 "--spec", str(spec)],
+                base,
+                check=False,
+            )
+            self.assertEqual(revise.returncode, 1)
+            self.assertIn('"verdict": "REVISE"', revise.stdout)
+
+
+class EvalsAnalyzerTest(unittest.TestCase):
+    def test_plateau_and_anomalies(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            tsv = base / "results.tsv"
+            rows = [
+                (0, 0.50, 0.0, "baseline"),
+                (1, 0.55, 0.05, "keep"),
+                (2, 0.54, -0.01, "discard"),
+                (3, 0.54, 0.0, "discard"),
+                (4, 0.54, 0.0, "discard"),
+                (5, 0.54, 0.0, "discard"),
+                (6, 0.54, 0.0, "discard"),
+                (7, 0.99, 0.44, "guard-fail"),
+            ]
+            lines = [
+                "# metric_direction: higher_is_better",
+                "iteration\ttimestamp\tcommit\tmetric\tdelta\tguard\tstatus\tdescription\telapsed_sec\texit_code",
+            ]
+            for iteration, metric, delta, status in rows:
+                lines.append(
+                    f"{iteration}\tt\tc\t{metric}\t{delta}\t-\t{status}\tdesc\t0\t0"
+                )
+            tsv.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            result = run(
+                [sys.executable, str(SCRIPTS / "evals_analyzer.py"), "analyze",
+                 "--tsv", str(tsv), "--plateau-window", "5"],
+                base,
+            )
+            payload = json.loads(result.stdout)
+            self.assertTrue(payload["plateau_detected"])
+            self.assertEqual(payload["recommendation"], "FORK_OR_STOP")
+            self.assertEqual(payload["best"], 0.55)
+            self.assertIn("three_or_more_consecutive_discards", payload["anomalies"])
+            self.assertIn("guard_failures", payload["anomalies"])
+
+
+class WorktreeLabTest(unittest.TestCase):
+    def test_create_record_select(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            repo = base / "repo"
+            repo.mkdir()
+            init_repo(repo)
+            root = base / "lab"
+            create = run(
+                [sys.executable, str(SCRIPTS / "worktree_lab.py"), "create",
+                 "--repo", str(repo), "--root", str(root), "--count", "4",
+                 "--guided-fraction", "0.5",
+                 "--assignment", "experiment A", "--assignment", "experiment B",
+                 "--goal", "improve metric", "--metric", "score",
+                 "--direction", "higher_is_better"],
+                repo,
+            )
+            manifest_path = root / "manifest.json"
+            self.assertTrue(manifest_path.exists(), create.stderr)
+            values = {"branch-01": 0.7, "branch-02": 0.8, "branch-03": 0.6, "branch-04": 0.5}
+            for branch_id, metric in values.items():
+                run(
+                    [sys.executable, str(SCRIPTS / "worktree_lab.py"), "record",
+                     "--manifest", str(manifest_path), "--branch-id", branch_id,
+                     "--metric", str(metric), "--status", "keep"],
+                    repo,
+                )
+            selected = run(
+                [sys.executable, str(SCRIPTS / "worktree_lab.py"), "select",
+                 "--manifest", str(manifest_path)],
+                repo,
+            )
+            self.assertIn('"id": "branch-02"', selected.stdout)
+            self.assertTrue((root / "winner.json").exists())
+
+    def test_schedule_scheduled_and_early_rounds(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            scheduled = run(
+                [sys.executable, str(SCRIPTS / "worktree_lab.py"), "schedule",
+                 "--iterations", "30", "--current-iteration", "10"],
+                base,
+            )
+            payload = json.loads(scheduled.stdout)
+            self.assertTrue(payload["due"])
+            self.assertEqual(payload["trigger"], "scheduled")
+            self.assertEqual(payload["branch_iteration_budget"], 2)
+
+            not_due = run(
+                [sys.executable, str(SCRIPTS / "worktree_lab.py"), "schedule",
+                 "--iterations", "30", "--current-iteration", "9"],
+                base,
+            )
+            self.assertFalse(json.loads(not_due.stdout)["due"])
+
+            early = run(
+                [sys.executable, str(SCRIPTS / "worktree_lab.py"), "schedule",
+                 "--iterations", "30", "--current-iteration", "12",
+                 "--last-fork-iteration", "10", "--iterations-since-keep", "5"],
+                base,
+            )
+            self.assertEqual(json.loads(early.stdout)["trigger"], "early")
+
+
+if __name__ == "__main__":
+    unittest.main()

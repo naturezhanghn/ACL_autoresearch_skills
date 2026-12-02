@@ -6,6 +6,10 @@
 
 这个仓库当前包含一个可独立加载的 Codex skill：`run-autoresearch-paper`。它的目标不是让模型一次性生成一篇“看起来像论文”的文本，而是把研究想法、数据、实验、图表、引用、论文和审稿记录组织成一条可以逐层复核的证据链。
 
+这个 skill 是独立的 ACL AutoResearch 工作流，不依赖外部 `ccf-*` 或 `nature-*` skill；相关的写作、实验设计、审稿、去 AI 味和去防御性写作经验已内化到本地 references。
+
+中文版位于 [`run-autoresearch-paper-cn/`](run-autoresearch-paper-cn/)；脚本、schema 和机器可读状态与英文版保持兼容。
+
 ## 这个 skill 解决什么问题
 
 自动科研系统常见的失败方式有几种：
@@ -53,6 +57,18 @@ Idea review 关注研究价值、重叠风险、数据可得性和实验是否�
 
 每个想法都有统计 JSON 和可读时间线。记录阶段、命令、运行 ID、数据与模型版本、GPU、显存、耗时、产物路径和阻塞原因。prompt/completion/total token 只使用 provider 日志或 usage-aware wrapper 提供的真实值。无法取得 usage 时标记为 `null` / `blocked`，不使用估算值。
 
+### 7. 三层自动化与科学控制面，而不是一个论文总分
+
+- **Metric Loop**：局部实验使用 `Goal/Scope/Search Metric/Verify/Guard`，Git commit 后验证，失败自动 revert；
+- **ACL Orchestrator**：管理 idea→data→pilot→experiment→paper→citation→review 的阶段状态、`units_remaining` 和 plateau；
+- **Worktree Lab**：平台期时创建隔离的 fresh-context Git worktree 分支，按统一数据、seed、评估和预算选 winner。
+
+三层共享一个 **Scientific Control Plane**：统一实验契约、`success_predicate`、checkpoint、`handoff.json`、科学回归门和 TSV 趋势分析。`search_metric` 与 `acceptance_metric` 必须分开；Metric 变好不等于论文结论成立，`STABLE` 或 `units_remaining=0` 也不等于可以投稿。
+
+### 8. 独立写作与审稿标准
+
+论文不是实验日志或项目总结。写作以最终证据支撑的最强贡献为主线，采用问题 → 缺口 → 机制 → 证据 → 影响的论证链。`prose-quality.md` 将去 AI 味、去防御性写作、Nature/CCF 式 claim 纪律和 ACL 分节规则内化到本 skill；审稿使用本地 rubric、统计核查、引用核查和独立 mock review，不需要外部 skill。
+
 ## 工作流
 
 ```text
@@ -77,6 +93,22 @@ Idea review 关注研究价值、重叠风险、数据可得性和实验是否�
 
 循环有预设上限：idea/data 最多 5 轮，方法/实验最多 8 轮，mock review 最多 4 轮。门控通过或新观察已不能改变决定时停止，并把阻塞原因写入日志。
 
+## 审计、复盘与经验库
+
+同一 skill 还支持对已有产出的只读审计。`run-autoresearch-paper/scripts/audit_snapshot.py` 会检查每个 idea 的 PDF 可读性、正文/References 页位置、Limitations、tables/figures、citation audit、mock reviews 和 stats，输出机器可读快照。审计模式不启动 GPU，不修改论文，不把 `READY_FOR_SUPERVISOR_AUDIT` 误写成投稿完成。
+
+三份 `auto_report*.docx` 的经验已凝练到 [`run-autoresearch-paper/references/autoresearch-retrospective.md`](run-autoresearch-paper/references/autoresearch-retrospective.md)，并与本工作区五篇论文的实际经验合并。重点记录成功模式、14 类失败案例、五篇论文个案教训和修复顺序；核心是区分 search signal、paper claim、research artifact pass 与 ARR submission。
+
+论文写作不能一次性生成全篇。八部分和每个 subsection 按 `section-by-section-authoring.md` 的“提纲 → 单节草稿 → 证据/引用核对 → 词数 → 文风/主张修正 → 整合编译”循环，逐节反复矫正。
+
+审计前先运行：
+
+```bash
+python3 run-autoresearch-paper/scripts/audit_snapshot.py \
+  --root <IDEAS_ROOT> \
+  --output <AUDIT_SNAPSHOT>
+```
+
 ## Skill 组成
 
 ```text
@@ -88,19 +120,36 @@ ACL_autoresearch_skills/
     ├── README.md
     ├── assets/
     │   ├── ideas-manifest.example.yaml
+    │   ├── experiment-contract.example.yaml
+    │   ├── experiment-loop.example.yaml
+    │   ├── scientific-regression.example.yaml
     │   ├── acl-style-files-master/      # 完整 AutoResearch / ACL LaTeX 模板
     │   └── acl-style-files-master.zip   # 原始归档
+    ├── schemas/                         # contract / loop / orchestrator / worktree / regression / evals
+    ├── tests/test_automation.py
     ├── references/
     │   ├── acl-paper-contract.md
     │   ├── arr-submission-compliance.md
+    │   ├── autoresearch-retrospective.md
+    │   ├── section-by-section-authoring.md
     │   ├── gpu-orchestration.md
     │   ├── idea-and-data-gate.md
     │   ├── portfolio-idea-synthesis.md
     │   ├── react-and-review.md
+    │   ├── prose-quality.md
+    │   ├── scientific-control-plane.md
     │   └── stats-and-logging.md
     └── scripts/
         ├── init_idea_run.py
         ├── setup_acl_template.py
+        ├── contract_lib.py
+        ├── experiment_contract.py
+        ├── metric_loop.py
+        ├── acl_orchestrator.py
+        ├── worktree_lab.py
+        ├── scientific_regression.py
+        ├── evals_analyzer.py
+        ├── audit_snapshot.py
         ├── gpu_status.py
         ├── gpu_plan.py
         ├── record_stats.py
@@ -115,8 +164,12 @@ ACL_autoresearch_skills/
 
 - `idea-and-data-gate.md`：研究问题、数据许可、split、指标和 pilot 门控；
 - `portfolio-idea-synthesis.md`：多 idea 的比较、谱系与路线选择；
+- `autoresearch-retrospective.md`：三份审计报告与五篇论文实践凝练的成功/失败模式、审计和修复顺序；
+- `section-by-section-authoring.md`：ACL 八部分预算、逐 section/subsection 写作循环、section ledger 和整合门禁；
 - `acl-paper-contract.md`：ACL 论文结构、表格、图片、引用和工件要求；
 - `react-and-review.md`：审稿循环、拒稿风险和修订策略；
+- `prose-quality.md`：本地化的 claim-first 写作、去 AI 味、去防御性写作和分节文风规则；
+- `scientific-control-plane.md`：统一契约、搜索/验收分离、handoff、科学回归、趋势分析和 fork 调度；
 - `stats-and-logging.md`：token、耗时、GPU、运行状态和统计记录；
 - `gpu-orchestration.md`：多 GPU、共驻任务和安全资源规划；
 - `arr-submission-compliance.md`：ARR 页数、匿名、Limitations、Checklist、AI 使用披露和 desk-reject 检查。
@@ -125,10 +178,18 @@ ACL_autoresearch_skills/
 
 - `init_idea_run.py`：创建单个 idea 的论文、数据、代码、表格、图片、日志、审稿和 artifact 目录；
 - `setup_acl_template.py`：把自带 ACL 模板装配到指定 `paper/` 目录，默认生成 `main.tex`；
+- `contract_lib.py`：统一实验契约的加载、规范化、字段检查和命令安全筛选；
+- `experiment_contract.py`：验证契约并输出 `contract_snapshot.json`；
+- `metric_loop.py`：执行单实验 baseline → 单点修改 → commit → Verify/Guard → keep/revert → holdout，并写 `handoff.json`；
+- `acl_orchestrator.py`：维护 ACL 阶段管线、`success_predicate`、units remaining、pending verify、checkpoint、handoff 和下一 gate；
+- `worktree_lab.py`：为 fork-and-flush 调度、创建 Git worktree、记录协议哈希和 winner；
+- `scientific_regression.py`：比较 baseline/candidate 的指标与 split/evaluator/泄漏不变量，输出 `STABLE / REVISE`；
+- `evals_analyzer.py`：分析 `results.tsv` 的平台期、keep/discard、Guard 失败和指标振荡；
 - `gpu_status.py`：查看 GPU、显存、利用率和现有进程；
 - `gpu_plan.py`：规划多卡和共驻任务，避免终止其他人的进程；
 - `record_stats.py`：以原子方式更新阶段、耗时、GPU、token 和产物记录；
 - `token_ledger.py`：按模型调用记录 usage，并汇总到统计文件。
+- `audit_snapshot.py`：只读扫描 PDF、正文页位置、Limitations、表图、审稿、stats 和 artifact 状态。
 
 ## 安装与使用
 
@@ -214,6 +275,8 @@ python3 run-autoresearch-paper/scripts/setup_acl_template.py \
 - token、耗时、GPU 和运行状态有真实记录；
 - 代码、数据或可复现获取脚本、图片、表格、审稿记录和统计文件都存在。
 
+GPU 调度是完成判定的一部分：必须发现全部可用设备、识别共驻任务，并用 shard、基线、消融或评估队列持续维持目标利用率；不能习惯性只使用 GPU 0/1，也不能让可用设备空闲。
+
 ## 安全与密钥处理
 
 仓库禁止提交以下内容：
@@ -251,7 +314,10 @@ git grep -n -I -E 'sk-[A-Za-z0-9_-]{20,}|github_pat_|hf_[A-Za-z0-9]{30,}|BEGIN .
 - 内置 ACL 模板：[`run-autoresearch-paper/assets/acl-style-files-master/README.md`](run-autoresearch-paper/assets/acl-style-files-master/README.md)；
 - 模板来源与校验信息：[`run-autoresearch-paper/assets/ACL_TEMPLATE_PROVENANCE.md`](run-autoresearch-paper/assets/ACL_TEMPLATE_PROVENANCE.md)；
 - 统计与 token 记录：[`run-autoresearch-paper/references/stats-and-logging.md`](run-autoresearch-paper/references/stats-and-logging.md)；
+- 写作与审稿质量：[`run-autoresearch-paper/references/prose-quality.md`](run-autoresearch-paper/references/prose-quality.md)；
+- 科学控制面：[`run-autoresearch-paper/references/scientific-control-plane.md`](run-autoresearch-paper/references/scientific-control-plane.md)；
 - ARR 提交检查：[`run-autoresearch-paper/references/arr-submission-compliance.md`](run-autoresearch-paper/references/arr-submission-compliance.md)。
+- 经验与失败模式：[`run-autoresearch-paper/references/autoresearch-retrospective.md`](run-autoresearch-paper/references/autoresearch-retrospective.md)。
 
 ## 适用范围
 

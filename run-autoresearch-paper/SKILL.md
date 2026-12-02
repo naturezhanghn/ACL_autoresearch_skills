@@ -1,13 +1,6 @@
 ---
 name: run-autoresearch-paper
-description: "Run an end-to-end autoresearch pipeline for any supplied research idea and turn it into a validated ACL long paper. Use when the user asks to review and optimize an idea, prepare data and metrics before execution, implement experiments, saturate all available GPUs including a co-resident gpu_busy.py job, generate tables and figures, write ACL LaTeX, audit citations, run mock-review ReAct loops, compile a PDF, and record token and wall-clock statistics."
-metadata:
-  ccf_skill_controls:
-    handoff_question_mode: partial
-    respect_session_denylists: true
-    protect_idea_scope_in_writing: true
-    private_material_safety: moderate
-    shared_controls: ../ccf-common/references/
+description: "Run and audit self-contained autoresearch pipelines for ACL long papers: idea/data review, experiment contracts, Git-backed metric loops, GPU scheduling, section-by-section ACL writing, figures, citation audit, mock review, PDF/artifact compliance, and exact token/time statistics. Use for end-to-end ACL research or read-only artifact audits; all stage rules are local, with no external CCF or Nature dependency."
 ---
 
 # Run Autoresearch Paper
@@ -48,18 +41,105 @@ Process ideas sequentially unless the user explicitly asks for concurrent papers
 ```
 
 Write one final statistics record per idea under `<STATS_ROOT>/<idea-id>_stats.json`, plus a human-readable `<idea-id>_timeline.log`. Every requested paper, dataset, code run, table, figure, review, log, and compiled PDF stays under its idea folder.
+During manuscript construction, keep `logs/section_authoring.jsonl` as the section/subsection ledger required by the section-by-section authoring contract.
+
+## Automation Layers and Control Plane
+
+Use the three layers for different scopes; never collapse them into one
+paper-quality score.
+
+1. **Experiment metric loop** — `scripts/metric_loop.py`. Use only for a
+   measurable experimental sub-goal (implementation, metric, error count).
+   It enforces Scope, commits before Verify, runs Guard, keeps a real
+   improvement, reverts everything else, and logs TSV. Read
+   `references/experiment-loop.md`.
+2. **ACL research orchestrator** — `scripts/acl_orchestrator.py`. Use to route
+   idea/data/pilot/experiment/paper/citation/review/submission gates and track
+   `units_remaining`. It proposes the next gate; it does not edit code, papers,
+   or citations. Read `references/acl-orchestrator.md`.
+3. **Worktree lab** — `scripts/worktree_lab.py`. Use when a metric loop
+   plateaus and several genuinely different experiments can run under the same
+   frozen protocol. It prepares Git worktrees and branch briefs; it does not
+   spawn agents, merge winners, push, or delete branches. Read
+   `references/worktree-lab.md`.
+
+Across those layers, use one **scientific control plane**:
+
+- `assets/experiment-contract.example.yaml` and `schemas/experiment_contract.schema.json`
+  define the shared contract;
+- `scripts/experiment_contract.py` validates or normalizes it;
+- `scripts/scientific_regression.py` blocks candidate regressions and changed
+  split/evaluator invariants;
+- `scripts/evals_analyzer.py` reads the loop TSV for plateau, velocity, and
+  failure patterns;
+- `acl_orchestrator.py` and `metric_loop.py` write `handoff.json` for the next
+  stage.
+
+Read `references/scientific-control-plane.md` before changing any contract or
+schedule. The search metric and acceptance metric remain separate. `STABLE`,
+`DONE`, and a zero `units_remaining` count are evidence-routing states, not
+permission to submit.
+When a `success_predicate` exists, `DONE` also requires
+`predicate_status: met`; `pending` or `not_met` routes back to `verify`.
+
+The scientific acceptance chain is:
+
+```text
+Verify signal -> Guard -> independent holdout/adversarial check -> regression ->
+claim audit -> independent review -> human release decision
+```
+
+An improved search metric is not a result claim. A green Guard is not proof of
+behavior preservation. `units_remaining = 0` is not permission to submit.
+
+## Operating Modes
+
+Select the mode from the request before taking action:
+
+- **run**: build one or more papers from ideas. This is the only mode that may
+  construct data or launch GPU experiments.
+- **audit**: inspect existing artifacts read-only. Validate PDF readability,
+  section/page budgets, tables/figures, citation audit, reviews, stats, and
+  archives. Never run a new experiment just because a metric is missing.
+- **compare**: freeze one `audit_snapshot.json`, compare completed artifacts on
+  the same fields, and keep `draft`, `pilot`, `artifact-pass`, and `submission-ready`
+  distinct. Do not edit the compared papers.
+- **report**: read audit/compare JSON and produce a report. Every number must cite
+  a snapshot path and field; missing token or price data is `unavailable`, never zero.
+
+Before an audit or cross-paper comparison, create a read-only snapshot:
+
+```bash
+python3 scripts/audit_snapshot.py --root <IDEAS_ROOT> --output <AUDIT_SNAPSHOT>
+```
+
+## Scope Boundary
+
+This skill is an independent ACL AutoResearch workflow. Its local references
+define idea review, experiment design, prose quality, citation integrity, mock
+review, and ARR compliance; do not require an external CCF or Nature skill for
+those stages. Keep ACL venue and template rules authoritative, and keep the
+paper's claims tied to the artifacts produced by this pipeline.
+
+Read `references/autoresearch-retrospective.md` before auditing a portfolio,
+recovering a failed run, or changing a gate after observing a failure. It records
+the successful patterns and concrete failure modes from the three supplied reports
+and the five-paper local run.
 
 ## Mandatory Preflight Gate
 
 Do not begin paper drafting, data construction, or large GPU jobs until all items below pass:
 
-1. The idea has a concrete problem, testable claim, closest-work difference, data route, metric definition, baseline plan, and feasible method.
+1. The idea has a concrete problem, testable claim, closest-work difference, data route, metric definition, baseline plan, and feasible method. State the search metric and acceptance metric separately, and write a bounded experiment contract when a metric-driven loop is used.
 2. A recent literature check covers at least the two most recent years and verifies the closest works through primary sources.
 3. The dataset is acquired, scriptable, or explicitly approved as a bounded collection task. Licenses, splits, leakage controls, storage, and sample size are known.
 4. Every metric has a gold source, computation rule, and human/automatic validation plan.
 5. A pilot establishes that the proposed method and baselines can run under the available hardware.
 6. Ethics, PII, human annotation, and model-release constraints are recorded.
-7. Both available GPUs are included in the execution plan, with coexistence rules for existing jobs.
+7. Every visible GPU is included in the execution plan, with automatic detection of
+   co-resident processes, a safe coexistence policy, and a utilization plan that avoids
+   leaving available devices idle. The plan must support one or many GPUs; do not assume
+   a fixed two-GPU topology.
 
 If any gate fails, rewrite the idea/data/metric plan and repeat. Do not compensate with paper prose.
 
@@ -120,7 +200,7 @@ logs/literature_evidence.jsonl
 idea_optimized.md
 ```
 
-The idea is not ready for paper execution until the review says `accept-to-develop` or an equivalent explicit pass. Use `ccf-idea-reviewer` for idea judgment and `ccf-literature-searcher` or `ccf-literature-monitor` for evidence.
+The idea is not ready for paper execution until the review says `accept-to-develop` or an equivalent explicit pass. Run the local review dimensions and evidence record in `references/idea-and-data-gate.md`; do not outsource the judgment to an external skill.
 
 ## Phase 2: ACL Draft and Data Construction
 
@@ -145,7 +225,7 @@ data preparation with:
 - dataset card and checksum;
 - a small smoke sample that proves the pipeline runs end to end.
 
-Produce the relevant LaTeX files, `data/dataset_card.md`, `data/splits.json`, and `logs/data_build.log`. Use `ccf-paper-writer` for manuscript prose and `ccf-experiment-designer` for dataset/metric protocol.
+Produce the relevant LaTeX files, `data/dataset_card.md`, `data/splits.json`, and `logs/data_build.log`. Draft prose only through `references/prose-quality.md` and `references/section-by-section-authoring.md`; design the dataset/metric protocol through `references/idea-and-data-gate.md`.
 
 Before drafting, allocate section-level word budgets from
 `references/acl-paper-contract.md` section 2.1: Abstract 150-250, Introduction
@@ -154,9 +234,42 @@ and Conclusion 150-200, with roughly 30-50 verified references. Treat these as
 drafting targets for an 8-page ACL long paper, not as replacements for the live
 official page and template rules.
 
+Read `references/section-by-section-authoring.md` and `references/prose-quality.md`
+before drafting. Write one section or subsection at a time; never emit the whole paper
+in one pass and then retrofit evidence.
+For each unit: outline the claim and evidence pointers, draft only that unit, run the
+numeric/citation checks, count words, apply the prose pass, integrate, and compile the
+affected pages. Keep a section ledger and start the next unit only after the current
+unit passes or records a concrete blocker.
+
 ## Phase 3: Feedback Iteration and GPU Execution
 
 Implement baselines, ablations, robustness checks, and the proposed method. Run real experiments, not fabricated placeholders. Compare complete configurations only. If results contradict the Method, revise the Method and rerun affected experiments; if results contradict the claimed contribution, narrow or reframe the claim.
+Use the claim-evidence matrix and smallest sufficient experiment package in
+`references/idea-and-data-gate.md`; do not add defensive tests that do not
+change a claim or rule out a plausible alternative.
+
+For a metric-bearing implementation or tuning sub-goal, initialize
+`scripts/metric_loop.py` after the baseline. The agent makes one scoped change
+and calls `run-iteration`; the helper commits, verifies, guards, keeps or
+reverts, and logs. Run `finalize` on a held-out set before using the result as
+paper evidence. Keep the loop run directory under the idea folder or an
+explicit external run root.
+
+Validate the contract first:
+
+```bash
+python3 scripts/experiment_contract.py validate \
+  --contract experiment-contract.yaml --require-holdout
+python3 scripts/metric_loop.py init \
+  --config experiment-contract.yaml --run-dir logs/metric-loop-001
+```
+
+After the loop, run `scripts/evals_analyzer.py analyze --tsv
+logs/metric-loop-001/results.tsv` and `scripts/scientific_regression.py compare
+--spec logs/scientific-regression.yaml`. Use
+`scripts/worktree_lab.py schedule` before creating fork branches; record split
+and evaluator hashes in the worktree manifest.
 
 Required before leaving this phase:
 
@@ -167,7 +280,13 @@ Required before leaving this phase:
 - error analysis and uncertainty where applicable;
 - complete commands, seeds, environment, and run logs.
 
-Use both available GPUs and follow `references/gpu-orchestration.md`; plan launches with `scripts/gpu_plan.py`. Never terminate another user's process. A yielding neighbor such as `gpu_busy.py` releases its CUDA context when our job starts, so plan near-full capacity there and let it back off; cap our allocation only against a fixed occupant.
+Use every available GPU and follow `references/gpu-orchestration.md`; plan launches with
+`scripts/gpu_plan.py`. Never terminate another user's process. If a co-resident process
+is yielding (for example a monitor that releases its CUDA context), plan near-full
+capacity and confirm it backs off in telemetry. If it is fixed, reserve its memory and
+run our work alongside it. Keep a queue of shards, baselines, ablations, or evaluation
+jobs so GPU capacity is not left idle merely because one job finished. Do not assume a
+fixed two-GPU topology.
 
 Write the experiments section only after the results and Method agree.
 
@@ -189,6 +308,11 @@ figures/final/*.pdf
 ## Phase 5: Paper Completion and Citation Audit
 
 Reverse-update Related Work from the final Method and results. Then write Introduction, Abstract, and Conclusion in that order. Incorporate only the strongest supported contribution.
+Apply `references/prose-quality.md` to each of these units; do not add a new result or a defensive limitation paragraph while integrating.
+
+Use the same section-by-section loop for the reverse update: write and verify one
+subsection at a time, then recompile and check cross-section terminology and counts.
+Do not regenerate the entire manuscript as a single response.
 
 Reconcile the section word budgets before final polishing. The Abstract should
 state context, method, and validated result; the Introduction should make the
@@ -202,7 +326,7 @@ Audit citations by reading each cited work or an authoritative primary record. V
 - no hallucinated or duplicate reference;
 - contemporaneous work and concurrent submissions.
 
-Produce `reviews/citation_audit.csv` and a verified `paper/refs.bib`. Use `ccf-integrity-auditor` for citation/claim checks.
+Produce `reviews/citation_audit.csv` and a verified `paper/refs.bib`. Run the local claim-to-source and metadata audit in `references/acl-paper-contract.md` section 6.
 
 ## Phase 6: Compile, Mock Review, and Final Gate
 
@@ -211,6 +335,10 @@ Compile the ACL PDF from the bundled template's `main.tex` (initially copied fro
 references, appendices, fonts, tables, figures, and artifact links. Run a strict
 ACL mock review; fix the top three rejection risks and repeat until the manuscript
 passes or a genuine blocker remains.
+
+Use the review dimensions, statistical audit, and independence rules in
+`references/react-and-review.md`. The review is not a prose-polishing pass: it
+returns anchored findings and a minimal repair direction.
 
 Final artifacts must include:
 
@@ -225,7 +353,17 @@ artifacts/README.md
 stats JSON and timeline
 ```
 
-Read `references/acl-paper-contract.md` and `references/react-and-review.md` before final review. Use `ccf-paper-reviewer` and `ccf-submission-checker`. Complete `references/arr-submission-compliance.md` and write `reviews/arr_compliance.md` (Responsible NLP Checklist, AI-assistance disclosure, citation integrity, anonymity, topic area/contribution type, and service-contributor plan); clear every desk-reject risk before declaring completion.
+Before declaring `READY_FOR_SUPERVISOR_AUDIT`:
+
+- run `audit_snapshot.py` and resolve every `MISSING`, `UNREADABLE`, `INVALID_JSON`,
+  or inconsistent count;
+- verify that the PDF is readable by `pdfinfo` and `pdftotext`;
+- verify that abstract, tables, dataset card, stats, and result macros use the same
+  final data version;
+- separate the method from any oracle, executor, prior, or constructor shortcut;
+- record the exact source-license/redistribution decision in the data artifact.
+
+Read `references/acl-paper-contract.md`, `references/prose-quality.md`, and `references/react-and-review.md` before final review. Run the local mock review and ARR checks; complete `references/arr-submission-compliance.md` and write `reviews/arr_compliance.md` (Responsible NLP Checklist, AI-assistance disclosure, citation integrity, anonymity, topic area/contribution type, and service-contributor plan); clear every desk-reject risk before declaring completion.
 
 ## Statistics and Logging
 
@@ -239,13 +377,26 @@ usage and aggregate exact token totals, and `scripts/record_stats.py` to update 
 canonical stats file. A run that cannot account tokens is blocked, not estimated.
 Read `references/stats-and-logging.md`.
 
+For routed ACL research phases, use `scripts/acl_orchestrator.py` and persist
+`orchestrator-state.json` plus its `handoff.json`. The state tracks the success
+predicate, units, pending verification, checkpoints, and blockers. For
+plateau-triggered parallel rounds, use `scripts/worktree_lab.py` and require
+identical data, seeds, evaluation, Guard, and budgets across branches.
+
 ## References
 
 - `references/idea-and-data-gate.md`: preflight, idea review, dataset readiness, and metric gate.
 - `references/gpu-orchestration.md`: both-GPU scheduling, co-resident jobs, saturation, and telemetry.
 - `references/acl-paper-contract.md`: ACL/ARR paper structure, limitations, tables, figures, and artifacts.
+- `references/section-by-section-authoring.md`: eight-part ACL authoring, per-section evidence/citation/word-count loop, and integration gates.
+- `references/prose-quality.md`: self-contained ACL prose standard covering claim-first narrative, anti-defensive writing, de-AI editing, and section-specific style.
 - `references/react-and-review.md`: iteration limits, mock-review protocol, and stopping rules.
 - `references/stats-and-logging.md`: statistics schema and provenance.
+- `references/experiment-loop.md`: bounded metric loop, Git keep/revert, Guard, holdout.
+- `references/acl-orchestrator.md`: ACL archetypes, units, plateau, and state routing.
+- `references/worktree-lab.md`: fresh-context worktrees and fork selection rules.
+- `references/scientific-control-plane.md`: unified contract, search/acceptance separation, handoff, regression, evals, and fork scheduling.
+- `references/autoresearch-retrospective.md`: observed successes, failure catalogue, anti-oracle/prior gates, and audit repair order.
 - `references/arr-submission-compliance.md`: ARR desk-reject avoidance, checklist, AI disclosure, service contributor, and resubmission rules.
 - `assets/acl-style-files-master/`: bundled official ACL LaTeX style files and examples.
 - `assets/ideas-manifest.example.yaml`: optional ordered manifest.

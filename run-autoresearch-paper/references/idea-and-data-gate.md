@@ -121,6 +121,46 @@ Define:
 
 If the method cannot run before paper drafting, change the method or compute plan. Do not write confidence into the paper in place of a runnable experiment.
 
+### 6.1 Claim-evidence matrix
+
+Before full experiments, map every major claim to evidence:
+
+| Claim | Contribution type | Decisive evidence | Strongest alternative | Metric / artifact |
+| --- | --- | --- | --- | --- |
+| C1 | method / resource / analysis / theory | main comparison or proof | closest baseline or shortcut | run ID, table, figure |
+
+A claim with no evidence row is not ready for the paper. A row with only a
+plausible story is a hypothesis, not a result.
+
+### 6.2 Smallest sufficient experiment package
+
+Add an experiment only when it answers a claim or rules out a plausible
+alternative. The package is usually:
+
+- main comparison against strong and simple baselines;
+- a mechanism ablation that removes the claimed contribution;
+- a matched-information, matched-budget, or candidate-control comparison;
+- one robustness, failure, or efficiency analysis tied to the claim;
+- human validation only when the question is subjective and the protocol is
+  bounded and auditable.
+
+Do not pad the paper with defensive tests that do not change the decision.
+Smoke tests establish executability; they are not headline evidence.
+
+### 6.3 Result-table evidence
+
+Use saved real values only. Preserve:
+
+- dataset/version and split;
+- metric direction and aggregation;
+- seed count and uncertainty;
+- candidate count, prompt budget, retry policy, and other matched settings;
+- missing-value markers;
+- the run ID for every row.
+
+Never fill a missing value with a simplified run, a guess, or a number inferred
+from prose.
+
 ## 7. Pilot Gate
 
 Run a small real pilot that proves:
