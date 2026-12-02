@@ -13,13 +13,15 @@ long-running stalls, and output overwrites.
 Every phase has one of these states:
 
 ```text
-pending → running → done
+pending → running → evidence_done → done
                     ├─→ accepted
                     └─→ failed / blocked
 skipped
 ```
 
 - `done`: the executor finished writing the declared artifact.
+- `evidence_done`: required gate receipts exist, but the independent or human
+  verdict is not yet recorded.
 - `accepted`: an independent, deterministic, or human gate accepted it.
 - `failed` / `blocked`: the phase did not complete, or its evidence is invalid.
 - `skipped`: the phase does not apply to this run.
@@ -32,6 +34,14 @@ skipped
 - a named reviewer or verifier;
 - `reviewer_kind` in `cross_family`, `deterministic`, or `human`;
 - an inspectable artifact or trace.
+
+`run_state.py` separates artifact completion from gate completion. Use `set
+--status done` only for an existing artifact, then `check-gates` to validate the
+required receipts and advance `evidence_done → done`. Only then can `accept`
+record the required verdict. It rejects a missing/failing gate, a receipt whose
+`main.tex` hash is stale, or acceptance of a later phase before its predecessors
+are complete.
+These receipts establish that a check ran; they do not replace scientific review.
 
 A same-family model may generate a provisional review, but it cannot mark a
 phase `accepted`. If no independent reviewer is available, leave the phase
@@ -79,6 +89,75 @@ python3 scripts/run_state.py resume --state logs/runs/run-001.json
 
 A phase that is `done` but not `accepted` must be audited again on resume; it
 must never be silently carried forward.
+
+## 2.1 Action Authority and Proactive Decisions
+
+Autonomy is not a single switch. Classify every proposed research action by
+its external effect and reversibility before deciding whether to continue.
+
+| Level | Examples | Default policy |
+| --- | --- | --- |
+| A0 | read local files, inspect public metadata, read-only analysis | auto |
+| A1 | create scratch files, drafts, reversible local edits | auto |
+| A2 | data preparation and GPU experiments inside an approved budget | auto, subject to budget and data gates |
+| A3 | paid API, restricted-data download, external message, Git push | explicit approval and an approval reference |
+| A4 | deletion, overwrite, public release, submission, external commitment | hard human gate; never auto-approved |
+
+`research_agenda.py` records the proposed action, passes it through value,
+confidence, timing, budget, risk, and authority checks, and returns one of:
+
+```text
+act       execute inside the current authority
+prepare   run only a bounded pilot or reversible preparation
+ask       request information, permission, or an explicit approval reference
+defer     hold until a readiness or policy condition changes
+silence   do not add the experiment or claim; record why it was not worth doing
+abort     terminate the research branch
+```
+
+`silence` is a successful calibrated decision when a candidate has low expected
+evidence gain. Do not convert it into an experiment merely to keep the pipeline
+busy. A ranked agenda item is never permission to act.
+
+Use durable state and the agenda helper when a run spans multiple sessions or
+when several experiments compete for the same budget:
+
+```bash
+python3 scripts/research_agenda.py init \
+  --state logs/research_state.json \
+  --config assets/research-agenda.example.yaml \
+  --goal "produce a defensible ACL long paper"
+
+python3 scripts/research_agenda.py propose \
+  --state logs/research_state.json \
+  --id Q1 \
+  --question "Does the mechanism improve held-out calibration?" \
+  --why-now "The closest-work check is complete and the test split is frozen." \
+  --closest-work "Primary paper P; remaining difference is the matched-budget test." \
+  --expected-gain high \
+  --confidence medium \
+  --estimated-gpu-hours 0.5 \
+  --risk low \
+  --readiness ready \
+  --oracle heldout_eval \
+  --decision-if-supported "Advance the mechanism to the full study." \
+  --decision-if-refuted "Drop the mechanism and keep the diagnostic analysis." \
+  --stop-condition "Stop after two matched-budget seeds if the confidence interval crosses zero."
+
+python3 scripts/research_agenda.py arbitrate \
+  --state logs/research_state.json \
+  --id Q1
+
+python3 scripts/research_agenda.py record \
+  --state logs/research_state.json \
+  --id Q1 \
+  --outcome supported \
+  --evidence logs/holdout.json \
+  --belief "The mechanism improves held-out calibration under the frozen protocol."
+```
+
+The action matrix complements the existing `auto_proceed` checkpoint policy.
+`auto_proceed` never authorizes A3/A4 actions by silence.
 
 ## 3. Stage Evidence Gate
 

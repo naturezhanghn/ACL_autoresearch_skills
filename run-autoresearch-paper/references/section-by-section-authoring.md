@@ -5,10 +5,11 @@ single-shot manuscript from becoming a smooth narrative disconnected from the ev
 
 ## 1. Canonical Eight-Part Shape
 
-For a standard ACL long paper, plan the following eight parts. The first six are content
-sections; References and Appendix are supporting parts. The word ranges are planning
-targets for an approximately 8-page body, not a substitute for the current official
-template and page limit.
+For a standard ACL long paper, plan and write the body to approximately 8 pages,
+excluding References and Appendix. The first six are content sections; References and
+Appendix are supporting parts. The word ranges below are planning targets for this
+approximately 8-page body, not a substitute for the current official template and page
+limit. The official maximum is a ceiling, not a target to undershoot.
 
 | Part | Target | Required job |
 | --- | ---: | --- |
@@ -19,11 +20,28 @@ template and page limit.
 | Experiments | 1,000–1,500 words | Data counts/splits, baselines, metrics, main results, ablations, error analysis |
 | Conclusion | 150–200 words | Supported summary, limitations or future direction without new results |
 | References | 30–50 verified entries | Metadata and claim-to-source support checked one by one |
-| Appendix | as needed | Extra results, prompts, derivations, reproduction details; after references |
+| Appendix | ≥12 pages supporting the body | Full derivations, extended experiments, prompts, data/annotation detail, reproduction; after references |
 
 The body must remain within the current official ACL page limit. Limitations is a
 required section after the conclusion and before references. Ethical considerations may
 follow Limitations.
+
+### 1.1 Venue target changes the evidence contract
+
+Read `references/venue-patterns.md` before drafting. The same sentence can be a strong
+main-conference claim or an overclaim at Findings. Record the target and its evidence
+contract in `logs/section_authoring.jsonl`:
+
+| Target | What must be strong | What not to claim |
+| --- | --- | --- |
+| Main conference | New construct/task/capability, cross-subarea implication, multi-model or external evidence | That a domain benchmark alone is a general method |
+| Findings | Coverage, annotation quality, bounded analysis, strong baselines, failure analysis | General capability from one region, model, or prompt family |
+| Industry | Deployment outcome, false-positive/oversight cost, workflow integration | Offline accuracy as deployment impact |
+| Regional/resource venue | Language/domain expertise, corpus protocol, reproducibility | Unqualified generality across languages or populations |
+
+Main and Findings are not quality labels. Several Findings papers in the audit corpus
+are larger than main papers; the difference is what the paper makes the field able to
+believe or do, not how much work it reports.
 
 ## 2. Never Write the Whole Paper in One Pass
 
@@ -138,16 +156,18 @@ Split into task definition, data/representation, mechanism/architecture, trainin
 inference, metric/algorithmic details, complexity/implementation. Keep equations and
 symbols consistent with the framework figure and code.
 
-For a theory-bearing Method, add a derivation unit: symbol table, assumptions,
+For every Method, add a derivation unit: symbol table, assumptions,
 objective/proposition, derivation steps, scope, and the code appendix or proof
 location. Read `math-derivation.md`; `check_derivation.py` and `math_check.py`
-must pass before a proof-based claim enters the Abstract or Introduction.
+must pass before the mathematical claim enters the Abstract or Introduction.
 
 ### Experiments
 
 Split into data/splits, metrics, baselines, main result, ablation, robustness/error
-analysis, and qualitative examples. Do not write the result narrative before the final
-metrics and table CSV exist.
+analysis, derivation verification, and qualitative examples. Start the result
+narrative with the decisive comparison and its uncertainty, then show which
+mechanism explains it. Do not write the result narrative before the final metrics
+and table CSV exist.
 
 ### Conclusion
 
@@ -164,7 +184,9 @@ artifact reality.
 
 A citation entry is complete only after metadata and claim support are checked. Build
 appendix material from reusable evidence, not from new claims that should be in the
-body. Keep appendix after References.
+body. Keep appendix after References. Target at least 12 pages of substantive support
+(see `references/acl-paper-contract.md` §2.3): every appendix section maps to a body
+section or claim, and the body stays self-contained.
 
 ## 5. Integration Gates
 
@@ -176,6 +198,12 @@ Before starting the next section:
 - the unit's claim does not conflict with the Abstract/Introduction or a table;
 - any affected table/figure has the same final run ID;
 - the section ledger records `status: pass` or a concrete unresolved issue.
+- an Introduction unit makes the problem and gap concrete with a real example or
+  observation; its contribution list covers the reusable object/capability,
+  evidence, and practical or conceptual consequence, rather than repeating the
+  abstract or listing implementation steps;
+- the Abstract and Conclusion independently state the strongest verified result
+  and its scope, with numbers copied from generated result macros.
 
 Before final compilation:
 

@@ -1,0 +1,26 @@
+standing_goal: Produce a defensible ACL long paper with real data and reproducible evidence.
+thresholds:
+  minimum_evidence_gain: medium
+  maximum_cost_usd: 20
+  maximum_gpu_hours: 4
+authority:
+  A0: auto
+  A1: auto
+  A2: auto
+  A3: ask
+  A4: block
+oracles:
+  - id: heldout_eval
+    name: Frozen held-out evaluator
+    kind: programmatic
+    reliability: high
+    independent: true
+    cost_usd: 0
+    notes: Uses the frozen test split and saved predictions.
+  - id: human_data_audit
+    name: Human data audit
+    kind: human
+    reliability: high
+    independent: true
+    cost_usd: 0
+    notes: Audits a dev-only sample; never uses the test split for iteration.

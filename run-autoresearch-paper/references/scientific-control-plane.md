@@ -25,6 +25,24 @@ generalization. A holdout score is not permission to submit. The orchestrator's
 `DONE` state only means its routing pipeline has no remaining internal unit; it
 does not mean ARR submission is ready.
 
+## Optional Proactive Research Layer
+
+For long-running or multi-idea projects, add a research-agenda layer above the
+metric loop. It answers a different question:
+
+```text
+Should this experiment, dataset, or claim be pursued at all?
+```
+
+Use `references/proactive-research.md` and `scripts/research_agenda.py`. The
+layer records the standing goal, candidate questions, expected evidence gain,
+cost, readiness, oracle, authority, decision, and belief update.
+
+Do not merge this into `search_metric`. A search signal measures whether an
+already-authorized change improves a metric. The agenda layer decides whether
+the metric and experiment are worth spending resources on. It also preserves a
+legitimate `silence` decision when expected evidence gain is too low.
+
 ## Unified Contract
 
 Use `assets/experiment-contract.example.yaml` as the starting point. The

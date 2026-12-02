@@ -1,6 +1,6 @@
 ---
 name: run-autoresearch-paper
-description: "Run and audit self-contained autoresearch pipelines for ACL long papers: idea/data review, experiment contracts, Git-backed metric loops, GPU scheduling, section-by-section ACL writing, figures, citation audit, mock review, PDF/artifact compliance, and exact token/time statistics. Use for end-to-end ACL research or read-only artifact audits; all stage rules are local, with no external CCF or Nature dependency."
+description: "Run, repair, and audit self-contained autoresearch pipelines for ACL long papers. Use for a complete idea, a rough or unfinished idea, a topic with no idea, or a read-only artifact audit. Covers IdeaScientist-assisted ideation, literature and data provenance, mathematical derivation, real experiments, figures, citation audit, mock review, PDF/artifact compliance, and exact token/time statistics."
 ---
 
 # Run Autoresearch Paper
@@ -20,6 +20,9 @@ IMAGE_PROMPT_FILE   image-generation instruction file, when supplied
 STYLE_TEASER        optional teaser style reference
 STYLE_FRAMEWORK     optional framework style reference
 STATS_ROOT          default: IDEAS_ROOT/_auto_research_stats
+RESEARCH_STATE      optional durable agenda; default: <idea-dir>/logs/research_state.json
+IDEA_RESOLVER       optional IdeaScientist checkout or local ideation adapter
+MODEL_ROUTING       optional provider/checkpoint routing YAML
 ```
 
 Do not hard-code a topic, number of ideas, research domain, dataset, GPU count, or user-specific absolute path in reusable instructions.
@@ -42,6 +45,29 @@ Process ideas sequentially unless the user explicitly asks for concurrent papers
 
 Write one final statistics record per idea under `<STATS_ROOT>/<idea-id>_stats.json`, plus a human-readable `<idea-id>_timeline.log`. Every requested paper, dataset, code run, table, figure, review, log, and compiled PDF stays under its idea folder.
 During manuscript construction, keep `logs/section_authoring.jsonl` as the section/subsection ledger required by the section-by-section authoring contract.
+
+## Input resolution before Phase 0
+
+Classify the input as a complete idea, a rough or unfinished idea, or a topic.
+Write `logs/idea_resolution/input_classification.json` before literature search.
+For a rough idea, preserve its intended problem and repair missing gap,
+mechanism, data, metric, formalization, and falsification fields. For a topic,
+run `scripts/ideascientist_bridge.py` with
+`references/ideascientist-integration.md` and
+`assets/ideascientist-config.example.yaml`. Keep all candidates and rejection
+reasons, select one candidate only after the ACL Idea Lab gate, and then rerun
+the full-text novelty review. IdeaScientist's score or `survive` label is a
+routing signal, never an acceptance decision.
+
+If an upstream checkout is unavailable, use the local Idea Lab with the same
+staged gap-finder, mechanism proposer, report writer, and adversarial review
+roles. A topic run cannot enter pilot with an empty or merely descriptive idea.
+
+Resolve chat, review, embedding, reranking, and image providers at runtime from
+`MODEL_ROUTING` and environment variables. A local checkpoint must be served by
+an OpenAI-compatible endpoint before it can be used for chat or embeddings.
+Never log credentials. Read `references/ideascientist-integration.md` before
+choosing an upstream or local route.
 
 ## Automation Layers and Control Plane
 
@@ -91,6 +117,47 @@ claim audit -> independent review -> human release decision
 
 An improved search metric is not a result claim. A green Guard is not proof of
 behavior preservation. `units_remaining = 0` is not permission to submit.
+
+## Optional Proactive Research Profile
+
+For multi-session or multi-candidate work, add the optional research-agenda
+layer above the metric loop. It decides whether an experiment, dataset, or
+claim is worth pursuing before resources are spent. Read
+`references/proactive-research.md`.
+
+Keep four questions explicit:
+
+1. Is the gap real and is the closest work checked?
+2. Will the result change a research decision enough to justify its cost?
+3. Are the data, metric, baseline, and pilot ready now?
+4. Is the action licensed, safe, budgeted, and within the granted authority?
+
+Use `scripts/research_agenda.py`:
+
+```bash
+python3 scripts/research_agenda.py init \
+  --state logs/research_state.json \
+  --config assets/research-agenda.example.yaml \
+  --goal "<standing research goal>"
+python3 scripts/research_agenda.py propose --state logs/research_state.json ...
+python3 scripts/research_agenda.py arbitrate --state logs/research_state.json --id Q1
+python3 scripts/research_agenda.py record --state logs/research_state.json --id Q1 ...
+python3 scripts/research_agenda.py status --state logs/research_state.json
+```
+
+The state contract is `assets/research-agenda.example.yaml` plus
+`schemas/research_agenda.schema.json`.
+
+The decision vocabulary is `act / prepare / ask / defer / silence / abort`.
+`silence` is valid when expected evidence gain is too low. A ranked agenda item
+is not permission to act. A0–A2 actions may auto-proceed only inside approved
+scope and budget; A3 external effects require explicit approval and an approval
+reference; A4 irreversible/public/submission actions remain hard human gates.
+
+This profile adds durable research state, experiment-worthiness arbitration,
+action authority, and belief updates. It does not duplicate the metric loop,
+orchestrator, or paper pipeline, and it does not implement a general six-capacity
+proactive agent.
 
 ## Research Run Control
 
@@ -165,9 +232,11 @@ recovering a failed run, or changing a gate after observing a failure. It record
 the successful patterns and concrete failure modes from the three supplied reports
 and the five-paper local run.
 
-For idea discovery, use `references/idea-lab.md`: build a knowledge matrix,
+For idea discovery, always use `references/idea-lab.md`: build a knowledge matrix,
 classify gaps, generate bounded candidates, verify novelty from full text, and
-run an independent proposal review before pilot. `check_idea_report.py` blocks
+run an independent proposal review before pilot. This is required for a supplied
+idea, a broad direction, or a portfolio, not only for an explicit idea-discovery
+request. `check_idea_report.py` blocks
 proposals built from fewer than three full-text papers or missing novelty
 evidence.
 
@@ -176,6 +245,10 @@ evidence.
 Do not begin paper drafting, data construction, or large GPU jobs until all items below pass:
 
 1. The idea has a concrete problem, testable claim, closest-work difference, data route, metric definition, baseline plan, and feasible method. State the search metric and acceptance metric separately, and write a bounded experiment contract when a metric-driven loop is used.
+   The idea must also pass the contribution worthiness gate
+   (`references/idea-and-data-gate.md` §3.1): a named community decision changes
+   if the claim is true, and a negative-result claim overturns a citable belief or
+   deployed practice. A self-invented proxy task with no community demand is blocked.
 2. A recent literature check covers at least the two most recent years and verifies the closest works through primary sources.
 3. The dataset is acquired, scriptable, or explicitly approved as a bounded collection task. Licenses, splits, leakage controls, storage, and sample size are known.
 4. Every metric has a gold source, computation rule, and human/automatic validation plan.
@@ -185,6 +258,18 @@ Do not begin paper drafting, data construction, or large GPU jobs until all item
    co-resident processes, a safe coexistence policy, and a utilization plan that avoids
    leaving available devices idle. The plan must support one or many GPUs; do not assume
    a fixed two-GPU topology.
+8. In proactive-profile runs, every new experiment or external action has a recorded
+   evidence gain, readiness state, stop condition, authority level, and approval
+   reference when required. Both positive and negative outcomes must change an explicit
+   research decision.
+9. The mathematics is load-bearing and non-decorative. The derivation has a
+   non-triviality claim, assumptions, a counterexample or falsifier, a
+   formula-to-code map, and an experiment that tests a numerical prediction.
+10. The related-work matrix contains at least six full-text records, recent
+    coverage, closest-work page evidence, and an independent collision review.
+11. The compiled PDF has a measured 7-8 page body and at least 12 measured
+    appendix pages. A declared page budget or handwritten validation note cannot
+    substitute for PDF measurement.
 
 If any gate fails, rewrite the idea/data/metric plan and repeat. Do not compensate with paper prose.
 
@@ -214,6 +299,11 @@ Defaults unless the user sets stricter limits:
 Stop a loop when its gate passes or when no new observation can change the decision. Save the blocker and current artifacts instead of looping without progress.
 
 ## Phase 0: Pre-execution Optimization
+
+Resolve the input route first. For a topic or rough idea, run the IdeaScientist
+bridge or its local staged fallback and write the input-classification,
+candidate, provider, and selection artifacts. For a complete idea, still write
+the classification and normalized idea, then continue through the same gates.
 
 Reconcile the idea with its likely data, metrics, baselines, compute, and venue. Write `logs/preflight.md` containing:
 
@@ -247,8 +337,16 @@ idea_optimized.md
 
 The idea is not ready for paper execution until the review says `accept-to-develop` or an equivalent explicit pass. Run the local review dimensions and evidence record in `references/idea-and-data-gate.md`; do not outsource the judgment to an external skill.
 
-If the run uses the Idea Lab, write `logs/idea_lab/idea-lab.json` and run
-`python3 scripts/check_idea_report.py check --report ... --min-fulltexts 3`.
+Apply the contribution worthiness gate (`references/idea-and-data-gate.md` §3.1)
+before `accept-to-develop`. Require `community_decision`, `worthiness`, and
+`venue_contract` on the selected idea; a negative-result/measurement headline also
+requires `established_belief` (a citable belief or practice the null overturns).
+Do not pre-commit to a negative-result framing before evidence exists, and record
+`silence` when neither outcome changes a research decision. `check_idea_report.py`
+enforces these fields.
+
+Every new-paper run must write `logs/idea_lab/idea-lab.json` and run
+`python3 scripts/check_idea_report.py check --report ... --min-fulltexts 6`.
 The candidate cannot enter pilot while the gate is `BLOCKED`.
 
 ## Phase 2: ACL Draft and Data Construction
@@ -281,10 +379,11 @@ Before drafting, write `logs/claim_map.yaml` from
 Every headline claim points to a saved table, figure, experiment, proof, or
 analysis. Run `python3 scripts/check_claim_map.py check --spec logs/claim_map.yaml --root . --strict`.
 
-When the paper has a mathematical task definition, objective, proof, bound,
-approximation, or complexity claim, create `logs/derivation/derivation.yaml`
-from `assets/derivation-spec.example.yaml` and read
-`references/math-derivation.md`. Run:
+Every paper must formalize its task and at least one load-bearing quantity
+(objective, estimator, bound, mechanism, or metric). Create
+`logs/derivation/derivation.yaml` from `assets/derivation-spec.example.yaml` and
+read `references/math-derivation.md`. The Method must instantiate the formula and
+the Experiments must verify it empirically (§7.1). Run:
 
 ```bash
 python3 scripts/check_derivation.py check \
@@ -297,14 +396,38 @@ python3 scripts/check_math_verification.py check \
 ```
 
 The mathematical claim cannot enter the Abstract or Introduction until both
-checks are recorded and the derivation has a paper location.
+checks are recorded, the derivation has body and Experiments locations, and an
+experiment-level verification is saved.
 
 Before drafting, allocate section-level word budgets from
 `references/acl-paper-contract.md` section 2.1: Abstract 150-250, Introduction
 800-1,000, Related Work 500-700, Method 1,000-1,500, Experiments 1,000-1,500,
-and Conclusion 150-200, with roughly 30-50 verified references. Treat these as
-drafting targets for an 8-page ACL long paper, not as replacements for the live
-official page and template rules.
+and Conclusion 150-200, with roughly 30-50 verified references. Write the main
+body to approximately 8 pages, excluding References and Appendix. Treat the
+official page limit as the ceiling, not as a target to undershoot. These are
+drafting targets for an approximately 8-page ACL long paper, not replacements
+for the live official page and template rules.
+
+Ship a substantive appendix of at least 12 pages supporting the body (full
+derivations, extended experiments, prompts, data/annotation detail, reproduction);
+see `references/acl-paper-contract.md` §2.3. The body must remain self-contained;
+the appendix supplements it and never hides an essential claim or method.
+
+Write `logs/appendix_map.json` from `assets/appendix-map.example.yaml` before
+drafting the appendix, linking every section to a body claim and real artifacts
+(`references/appendix-contract.md`). Validate the plan:
+
+```bash
+python3 scripts/check_appendix.py check --map logs/appendix_map.json \
+  --claim-map logs/claim_map.yaml --root . --output logs/appendix_gate.json
+```
+
+Before setting those targets, read `references/venue-patterns.md` and record
+whether the paper targets a main conference, Findings, Industry, or a regional
+venue. A main-conference paper needs a reusable construct/task/capability or a
+decisive deployment advance; a Findings/resource paper needs honest coverage,
+annotation, and bounded-analysis claims. Do not pad a Findings-scoped resource
+into a general-method narrative.
 
 Read `references/section-by-section-authoring.md` and `references/prose-quality.md`
 before drafting. Write one section or subsection at a time; never emit the whole paper
@@ -353,6 +476,9 @@ Required before leaving this phase:
 - at least one decisive test distinguishing the method from the closest alternative;
 - error analysis and uncertainty where applicable;
 - complete commands, seeds, environment, and run logs.
+- at least three training seeds when training variance can change the paper's
+  ranking or headline claim; if compute makes this impossible, narrow the claim
+  and report the limitation instead of presenting a single run as stable.
 
 Use every available GPU and follow `references/gpu-orchestration.md`; plan launches with
 `scripts/gpu_plan.py`. Never terminate another user's process. If a co-resident process
@@ -366,7 +492,9 @@ Write the experiments section only after the results and Method agree.
 
 ## Phase 4: Tables and Figures
 
-Create 3-4 single-column result tables and 2-3 single-column result figures unless the venue or page budget requires fewer. Tables and figures must be derived from the same final result artifacts and must not contradict each other.
+Create 3-4 single-column result tables and 2-3 single-column result figures, plus
+a teaser and a method overview. An intentional full-width `figure*`/`table*` must
+be declared in the figure plan; do not label a two-column float single-column.
 
 Read `references/figure-contract.md` before drawing. Write a figure plan with a
 brief, facts, and spec; one claim per figure; result figures remain placeholders
@@ -438,13 +566,25 @@ stats JSON and timeline
 
 Before declaring `READY_FOR_SUPERVISOR_AUDIT`:
 
-- run `audit_snapshot.py` and resolve every `MISSING`, `UNREADABLE`, `INVALID_JSON`,
-  or inconsistent count;
+- run `scripts/audit_snapshot.py --root <IDEAS_ROOT> --strict` and resolve every
+  `MISSING`, `UNREADABLE`, `INVALID_JSON`, `REVISE`, or inconsistent count;
 - verify that the PDF is readable by `pdfinfo` and `pdftotext`;
 - verify that abstract, tables, dataset card, stats, and result macros use the same
   final data version;
 - separate the method from any oracle, executor, prior, or constructor shortcut;
 - record the exact source-license/redistribution decision in the data artifact.
+- record `paper/main.tex` hashes in every gate receipt after its last edit; a
+  pre-edit PASS cannot validate a changed manuscript.
+- run `python3 scripts/check_citation_audit.py check --audit reviews/citation_audit.csv --bib paper/refs.bib --tex paper/main.tex --root .` and require `PASS`.
+- run `python3 scripts/check_appendix.py check --map logs/appendix_map.json --claim-map logs/claim_map.yaml --root . --pdf paper/main.pdf --output logs/appendix_gate.json` and require `PASS`.
+- run `python3 scripts/check_acl_quality.py --idea-dir . --output logs/acl_quality_gate.json` and require `PASS`.
+
+The strict ACL quality gate is the final scientific stop. It checks full-text
+literature evidence, non-decorative theory fields, body/experiment formula
+links, acquisition and split manifests, figure audit, claim-linked appendix
+coverage, and measured PDF pages. If it fails, the run remains `BLOCKED` or
+`REVISE`; it may not emit `READY_FOR_SUPERVISOR_AUDIT`.
+- run `python3 scripts/check_appendix.py check --map logs/appendix_map.json --claim-map logs/claim_map.yaml --root . --actual-pages <compiled appendix pages> --output logs/appendix_gate.json` and require `PASS`.
 
 Read `references/acl-paper-contract.md`, `references/prose-quality.md`, and `references/react-and-review.md` before final review. Run the local mock review and ARR checks; complete `references/arr-submission-compliance.md` and write `reviews/arr_compliance.md` (Responsible NLP Checklist, AI-assistance disclosure, citation integrity, anonymity, topic area/contribution type, and service-contributor plan); clear every desk-reject risk before declaring completion.
 
@@ -474,6 +614,7 @@ done/accepted ledger. A phase that is only `done` is not submission evidence.
 - `references/gpu-orchestration.md`: both-GPU scheduling, co-resident jobs, saturation, and telemetry.
 - `references/acl-paper-contract.md`: ACL/ARR paper structure, limitations, tables, figures, and artifacts.
 - `references/section-by-section-authoring.md`: eight-part ACL authoring, per-section evidence/citation/word-count loop, and integration gates.
+- `references/venue-patterns.md`: 30-paper main/Findings/Industry corpus analysis and section-level venue calibration.
 - `references/prose-quality.md`: self-contained ACL prose standard covering claim-first narrative, anti-defensive writing, de-AI editing, and section-specific style.
 - `references/react-and-review.md`: iteration limits, mock-review protocol, and stopping rules.
 - `references/stats-and-logging.md`: statistics schema and provenance.
@@ -481,12 +622,15 @@ done/accepted ledger. A phase that is only `done` is not submission evidence.
 - `references/acl-orchestrator.md`: ACL archetypes, units, plateau, and state routing.
 - `references/worktree-lab.md`: fresh-context worktrees and fork selection rules.
 - `references/scientific-control-plane.md`: unified contract, search/acceptance separation, handoff, regression, evals, and fork scheduling.
+- `references/proactive-research.md`: optional research agenda, action authority, experiment-worthiness arbitration, and belief updates.
 - `references/run-control.md`: resumable done/accepted states, stage evidence, integrity/provider/budget/watchdog gates, and checkpoint semantics.
 - `references/autoresearch-retrospective.md`: observed successes, failure catalogue, anti-oracle/prior gates, and audit repair order.
 - `references/idea-lab.md`: knowledge matrix, gap taxonomy, candidate evidence, novelty review, meta-review, and pilot gate.
 - `references/claim-and-style.md`: claim ladder, number roles, Abstract/Introduction discipline, and ACL-aware style checks.
 - `references/figure-contract.md`: brief/facts/spec, figure types, placeholders, captions, and vector output.
 - `references/math-derivation.md`: symbols, assumptions, derivation steps, symbolic/numeric checks, and paper placement.
+- `references/appendix-contract.md`: claim-linked >=12-page appendix blueprint, pipeline integration, and fail-closed gate.
+- `references/ideascientist-integration.md`: topic/rough-idea resolution, upstream bridge, evidence handoff, and provider routing.
 - `references/arr-submission-compliance.md`: ARR desk-reject avoidance, checklist, AI disclosure, service contributor, and resubmission rules.
 - `assets/acl-style-files-master/`: bundled official ACL LaTeX style files and examples.
 - `assets/ideas-manifest.example.yaml`: optional ordered manifest.

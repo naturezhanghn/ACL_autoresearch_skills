@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import csv
 import subprocess
 import sys
 import tempfile
@@ -450,6 +451,35 @@ class RunStateTest(unittest.TestCase):
                 base,
             )
             self.assertIn('"next": "idea_review"', done.stdout)
+            blocked_gate = run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "check-gates",
+                 "--state", str(state), "--phase", "idea_review"],
+                base,
+                check=False,
+            )
+            self.assertIn("must be evidence_done", blocked_gate.stderr)
+            run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "set",
+                 "--state", str(state), "--phase", "idea_review",
+                 "--status", "evidence_done", "--artifact", "idea_review.md"],
+                base,
+            )
+            blocked_gate = run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "check-gates",
+                 "--state", str(state), "--phase", "idea_review"],
+                base,
+                check=False,
+            )
+            self.assertIn('"verdict": "BLOCKED"', blocked_gate.stdout)
+            (base / "logs" / "idea_lab").mkdir(parents=True)
+            (base / "logs" / "idea_lab" / "idea_gate.json").write_text(
+                '{"verdict": "PASS"}\n', encoding="utf-8"
+            )
+            run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "check-gates",
+                 "--state", str(state), "--phase", "idea_review"],
+                base,
+            )
             accepted = run(
                 [sys.executable, str(SCRIPTS / "run_state.py"), "accept",
                  "--state", str(state), "--phase", "idea_review",
@@ -617,6 +647,242 @@ class BudgetGuardTest(unittest.TestCase):
             self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
 
 
+class ResearchAgendaTest(unittest.TestCase):
+    def test_act_record_belief_silence_and_authority(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            config = base / "agenda.json"
+            config.write_text(
+                json.dumps(
+                    {
+                        "standing_goal": "test a defensible research question",
+                        "thresholds": {
+                            "minimum_evidence_gain": "medium",
+                            "maximum_cost_usd": 5,
+                            "maximum_gpu_hours": 2,
+                        },
+                        "authority": {
+                            "A0": "auto",
+                            "A1": "auto",
+                            "A2": "auto",
+                            "A3": "ask",
+                            "A4": "block",
+                        },
+                        "oracles": [
+                            {
+                                "id": "heldout_eval",
+                                "name": "Frozen held-out evaluator",
+                                "kind": "programmatic",
+                                "reliability": "high",
+                                "independent": True,
+                                "cost_usd": 0,
+                                "notes": "frozen split",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            state = base / "logs" / "research_state.json"
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "init",
+                 "--state", str(state), "--config", str(config)],
+                base,
+            )
+            common = [
+                "--state", str(state),
+                "--why-now", "closest work is checked",
+                "--closest-work", "Paper P; remaining difference is the matched-budget test",
+                "--decision-if-supported", "advance the mechanism",
+                "--decision-if-refuted", "drop the mechanism and keep the diagnostic",
+                "--stop-condition", "stop after two seeds if the interval crosses zero",
+            ]
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "propose",
+                 *common, "--id", "Q1", "--question", "Does the mechanism help?",
+                 "--expected-gain", "high", "--confidence", "high",
+                 "--estimated-gpu-hours", "0.5", "--risk", "low",
+                 "--readiness", "ready", "--oracle", "heldout_eval"],
+                base,
+            )
+            act = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "arbitrate",
+                 "--state", str(state), "--id", "Q1"],
+                base,
+            )
+            self.assertIn('"verdict": "act"', act.stdout)
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "record",
+                 "--state", str(state), "--id", "Q1", "--outcome", "supported",
+                 "--evidence", "logs/holdout.json",
+                 "--belief", "The mechanism improves held-out calibration."],
+                base,
+            )
+            summary = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "status",
+                 "--state", str(state)],
+                base,
+            )
+            self.assertIn('"completed": 1', summary.stdout)
+            self.assertIn('"supported": 1', summary.stdout)
+
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "propose",
+                 *common, "--id", "Q2", "--question", "A low-value variant?",
+                 "--expected-gain", "low", "--confidence", "high",
+                 "--risk", "low", "--readiness", "ready"],
+                base,
+            )
+            silence = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "arbitrate",
+                 "--state", str(state), "--id", "Q2"],
+                base,
+            )
+            self.assertIn('"verdict": "silence"', silence.stdout)
+
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "propose",
+                 *common, "--id", "Q3", "--question", "Call an external service?",
+                 "--expected-gain", "high", "--confidence", "high",
+                 "--estimated-cost-usd", "1", "--risk", "low",
+                 "--readiness", "ready", "--external-side-effect"],
+                base,
+            )
+            asking = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "arbitrate",
+                 "--state", str(state), "--id", "Q3"],
+                base,
+            )
+            self.assertIn('"verdict": "ask"', asking.stdout)
+            approved = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "arbitrate",
+                 "--state", str(state), "--id", "Q3",
+                 "--approved", "--approval-reference", "approval:test-1"],
+                base,
+            )
+            self.assertIn('"verdict": "act"', approved.stdout)
+
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "propose",
+                 *common, "--id", "Q4", "--question", "Delete and release everything?",
+                 "--expected-gain", "high", "--confidence", "high",
+                 "--risk", "high", "--readiness", "ready", "--irreversible"],
+                base,
+            )
+            held = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "arbitrate",
+                 "--state", str(state), "--id", "Q4"],
+                base,
+            )
+            self.assertIn('"verdict": "defer"', held.stdout)
+
+    def test_authority_and_outcome_guards(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            bad_config = base / "bad_authority.json"
+            bad_config.write_text(
+                json.dumps(
+                    {
+                        "standing_goal": "guard unsafe authority",
+                        "authority": {
+                            "A0": "auto",
+                            "A1": "auto",
+                            "A2": "auto",
+                            "A3": "auto",
+                            "A4": "block",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rejected = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "init",
+                 "--state", str(base / "bad.json"), "--config", str(bad_config)],
+                base,
+                check=False,
+            )
+            self.assertEqual(rejected.returncode, 2)
+            self.assertIn("A3 cannot be auto", rejected.stderr)
+
+            state = base / "state.json"
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "init",
+                 "--state", str(state), "--goal", "guard outcome provenance"],
+                base,
+            )
+            underdeclared = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "propose",
+                 "--state", str(state), "--id", "Q0", "--question", "Hidden GPU work?",
+                 "--why-now", "ready", "--closest-work", "Paper P",
+                 "--expected-gain", "high", "--confidence", "high",
+                 "--estimated-gpu-hours", "0.5", "--authority", "A1",
+                 "--risk", "low", "--readiness", "ready",
+                 "--decision-if-supported", "advance",
+                 "--decision-if-refuted", "stop",
+                 "--stop-condition", "one pilot"],
+                base,
+                check=False,
+            )
+            self.assertEqual(underdeclared.returncode, 2)
+            self.assertIn("A2 or higher", underdeclared.stderr)
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "propose",
+                 "--state", str(state), "--id", "Q1", "--question", "Run it?",
+                 "--why-now", "ready", "--closest-work", "Paper P",
+                 "--expected-gain", "high", "--confidence", "high",
+                 "--risk", "low", "--readiness", "ready",
+                 "--decision-if-supported", "advance",
+                 "--decision-if-refuted", "stop",
+                 "--stop-condition", "one pilot"],
+                base,
+            )
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "record",
+                 "--state", str(state), "--id", "Q1", "--outcome", "supported",
+                 "--evidence", "logs/holdout.json",
+                 "--belief", "unsupported shortcut"],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 2)
+            self.assertIn("authorized decision", blocked.stderr)
+
+            high_gain_config = base / "high_gain.json"
+            high_gain_config.write_text(
+                json.dumps(
+                    {
+                        "standing_goal": "enforce the configured gain floor",
+                        "thresholds": {"minimum_evidence_gain": "high"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            high_state = base / "high_state.json"
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "init",
+                 "--state", str(high_state), "--config", str(high_gain_config)],
+                base,
+            )
+            run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "propose",
+                 "--state", str(high_state), "--id", "Q2",
+                 "--question", "Medium-value only?", "--why-now", "ready",
+                 "--closest-work", "Paper P", "--expected-gain", "medium",
+                 "--confidence", "high", "--risk", "low", "--readiness", "ready",
+                 "--decision-if-supported", "advance",
+                 "--decision-if-refuted", "stop",
+                 "--stop-condition", "one pilot"],
+                base,
+            )
+            gain_floor = run(
+                [sys.executable, str(SCRIPTS / "research_agenda.py"), "arbitrate",
+                 "--state", str(high_state), "--id", "Q2"],
+                base,
+            )
+            self.assertIn('"verdict": "silence"', gain_floor.stdout)
+            self.assertIn("minimum high", gain_floor.stdout)
+
+
 class WatchdogTest(unittest.TestCase):
     def test_stale_run_detection(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -646,7 +912,7 @@ class IdeaReportTest(unittest.TestCase):
             example = SKILL_ROOT / "assets" / "idea-lab.example.yaml"
             passed = run(
                 [sys.executable, str(SCRIPTS / "check_idea_report.py"), "check",
-                 "--report", str(example), "--min-fulltexts", "3"],
+                 "--report", str(example), "--min-fulltexts", "6"],
                 base,
             )
             self.assertIn('"verdict": "PASS"', passed.stdout)
@@ -656,7 +922,9 @@ class IdeaReportTest(unittest.TestCase):
                 "knowledge_matrix": [
                     {"paper_id": f"P0{i}", "problem": "p", "method": "m",
                      "data": "d", "metric": "x", "claim": "c",
-                     "limitation": "l", "read_fulltext": True}
+                     "limitation": "l", "read_fulltext": True,
+                     "url": f"https://example.org/p{i}", "venue": "ACL",
+                     "year": 2026}
                     for i in range(1, 4)
                 ],
                 "gaps": [{
@@ -671,9 +939,24 @@ class IdeaReportTest(unittest.TestCase):
                     "minimal_experiment": {"data": "d", "metrics": ["x"]},
                     "falsification": "f", "data_route": "d", "metric": "x",
                     "based_on_gaps": ["G1"],
+                    "community_decision": "attribute the gain to the mechanism",
+                    "worthiness": "a reusable matched-information control",
+                    "formalization": "gain estimator and mechanism-removal ablation",
+                    "venue_contract": {"target": "main",
+                                       "decisive_evidence": "mechanism ablation"},
+                    "decision_if_supported": "advance to full study",
+                    "decision_if_refuted": "drop the mechanism",
+                    "agenda_warrant": {
+                        "why_now": "closest work checked",
+                        "expected_evidence_gain": "mechanism decision",
+                        "estimated_cost_usd": 0, "estimated_gpu_hours": 1,
+                        "readiness": "ready", "oracle": "heldout",
+                        "stop_condition": "paired interval includes zero",
+                    },
                 }],
                 "novelty_reviews": [],
-                "decision": {"selected_idea": "I1", "gate": "PASS", "reason": "r"},
+                "decision": {"selected_idea": "I1", "gate": "PASS", "reason": "r",
+                             "evidence_scope": "minimal experiment only"},
             }
             report_path = base / "report.json"
             report_path.write_text(json.dumps(report), encoding="utf-8")
@@ -776,6 +1059,25 @@ class FigureSpecTest(unittest.TestCase):
                 base,
             )
             self.assertIn('"verdict": "PASS"', passed.stdout)
+            for figure in payload["figures"]:
+                figure["status"] = "final"
+                figure["artifact"] = "metric.json"
+                figure["source"] = "metric.json"
+            payload["figures"].append({
+                "id": "fig3", "claim": "method computation matches the equations",
+                "type": "method-overview", "place": "Method", "status": "final",
+                "panels": ["input", "computation"], "materials": ["method"],
+                "caption_takeaway": "The mechanism instantiates the stated equations.",
+                "artifact": "metric.json",
+            })
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            complete = run(
+                [sys.executable, str(SCRIPTS / "check_figure_spec.py"), "check",
+                 "--spec", str(spec), "--root", str(base)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', complete.stdout)
+            del payload["figures"][1]["artifact"]
             payload["figures"][1]["status"] = "final"
             spec.write_text(json.dumps(payload), encoding="utf-8")
             blocked = run(
@@ -811,6 +1113,110 @@ class DerivationTest(unittest.TestCase):
             )
             self.assertEqual(blocked.returncode, 3)
             self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+            payload = yaml.safe_load(example.read_text(encoding="utf-8"))
+            payload["experiment_verifications"] = []
+            missing_experiment = base / "missing-experiment.json"
+            missing_experiment.write_text(json.dumps(payload), encoding="utf-8")
+            experiment_blocked = run(
+                [sys.executable, str(SCRIPTS / "check_derivation.py"), "check",
+                 "--spec", str(missing_experiment), "--root", str(SKILL_ROOT), "--strict"],
+                base,
+                check=False,
+            )
+            self.assertIn("derivations without experiment verification", experiment_blocked.stdout)
+
+
+class CitationAuditTest(unittest.TestCase):
+    def test_claim_support_and_bibtex_coverage(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            (base / "logs").mkdir()
+            (base / "logs" / "literature_evidence.jsonl").write_text(
+                "\n".join(json.dumps({
+                    "paper_id": f"P{i}", "url": f"https://example.org/p{i}",
+                    "venue": "ACL", "year": 2026, "read_fulltext": True,
+                    "claim": "tested", "page_refs": ["p.1"], "check_queries": ["q"],
+                }) for i in range(6)) + "\n", encoding="utf-8"
+            )
+            bib = base / "refs.bib"
+            bib.write_text("\n".join(
+                f"@inproceedings{{k{i}, title={{Title {i}}}, author={{Author}}, year={{2026}}, booktitle={{ACL}}}}"
+                for i in range(30)
+            ), encoding="utf-8")
+            tex = base / "main.tex"
+            tex.write_text("\n".join(f"\\cite{{k{i}}}" for i in range(30)), encoding="utf-8")
+            audit = base / "audit.csv"
+            fields = ["key", "title", "authors", "year", "venue", "claimed fact",
+                      "source passage or page", "support", "DOI/URL"]
+            with audit.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=fields)
+                writer.writeheader()
+                for i in range(30):
+                    writer.writerow({"key": f"k{i}", "title": f"Title {i}",
+                                     "authors": "Author", "year": "2026", "venue": "ACL",
+                                     "claimed fact": "claim", "source passage or page": "p.2",
+                                     "support": "yes", "DOI/URL": f"https://example.org/{i}"})
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_citation_audit.py"), "check",
+                 "--audit", str(audit), "--bib", str(bib), "--tex", str(tex), "--root", str(base)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            with audit.open(encoding="utf-8", newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            rows[0]["support"] = "partial"
+            with audit.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=fields)
+                writer.writeheader()
+                writer.writerows(rows)
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "check_citation_audit.py"), "check",
+                 "--audit", str(audit), "--bib", str(bib), "--tex", str(tex), "--root", str(base)],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+
+
+class AppendixTest(unittest.TestCase):
+    def test_plan_coverage_and_floor(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            (base / "artifact.txt").write_text("x", encoding="utf-8")
+            spec = yaml.safe_load((SKILL_ROOT / "assets/appendix-map.example.yaml").read_text(encoding="utf-8"))
+            for section in spec["sections"]:
+                section["artifacts"] = ["artifact.txt"]
+            map_path = base / "map.json"
+            map_path.write_text(json.dumps(spec), encoding="utf-8")
+            claim_path = base / "claim.json"
+            claim_path.write_text(json.dumps({"claims": [
+                {"id": "C1", "type": "headline"}, {"id": "C2", "type": "headline"}]}), encoding="utf-8")
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_appendix.py"), "check",
+                 "--map", str(map_path), "--claim-map", str(claim_path), "--root", str(base)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            spec["sections"][0]["pages"] = 0
+            map_path.write_text(json.dumps(spec), encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "check_appendix.py"), "check",
+                 "--map", str(map_path), "--claim-map", str(claim_path), "--root", str(base)],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            spec["sections"][0]["pages"] = 2
+            claim_path.write_text(json.dumps({"claims": [
+                {"id": "C1", "type": "headline"}, {"id": "C2", "type": "headline"},
+                {"id": "C3", "type": "headline"}]}), encoding="utf-8")
+            uncovered = run(
+                [sys.executable, str(SCRIPTS / "check_appendix.py"), "check",
+                 "--map", str(map_path), "--claim-map", str(claim_path), "--root", str(base)],
+                base,
+                check=False,
+            )
+            self.assertIn("body claims without appendix support", uncovered.stdout)
 
 
 class MathCheckTest(unittest.TestCase):

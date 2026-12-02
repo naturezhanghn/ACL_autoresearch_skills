@@ -33,6 +33,11 @@ The same symbols are used in Method and Appendix A.
 
 The derivation is linked to the relevant claim evidence.
 
+## Experiment-level verification
+
+The controlled scalar observation gives the predicted zero-residual gradient.
+The saved observation and run ID are linked in the derivation contract.
+
 ## Residual risks
 
 The finite check set is not a general proof; the proof remains in the Appendix.

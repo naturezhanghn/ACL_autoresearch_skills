@@ -65,6 +65,12 @@ python3 scripts/check_figure_spec.py check \
 | `system` | Task, data, model, and outputs |
 | `resource` | Dataset scale and diversity |
 | `ablation` | A mechanism-removal result |
+| `teaser` | A standalone visual thesis, motivating contrast, or capability gap |
+
+Every final plan has one `figure1`/`teaser`/`diagnosis` visual thesis, one
+`method-overview`, and at least one `results`/`plot`/`ablation` figure. Include
+uncertainty on comparative result figures and identify the dataset, split, and
+metric direction in the caption.
 
 ## 4. Figure 1 by Contribution
 
@@ -87,6 +93,8 @@ and use one visual contrast.
 - reused/frozen parts are grey; the new mechanism gets the accent;
 - show the delta rather than drawing a generic pipeline;
 - no unlabeled arrows.
+- identify every new mechanism with the same symbol used in the Method; explain
+  how the displayed computation is tested in Experiments.
 
 ## 6. Result Figures
 
@@ -94,6 +102,8 @@ and use one visual contrast.
   comparisons;
 - ours is visually distinct but not manipulated;
 - include uncertainty when available;
+- declare the intended single-column or full-width layout and keep the final
+  LaTeX float consistent with it;
 - do not draw a curve or result map without saved values;
 - result figures without data remain `placeholder` with a caption plan.
 
@@ -143,4 +153,6 @@ Never invent result images, curves, bars, or numbers to fill a placeholder.
 - colors and symbols are consistent;
 - result figures have real data;
 - placeholders are listed in `report.md`;
+- every final figure has an `artifact` path, a visual-audit record, and a rendered
+  PDF inspection; labels cannot overlap, be clipped, or require zooming;
 - `check_figure_spec.py` has no `BLOCKED`.

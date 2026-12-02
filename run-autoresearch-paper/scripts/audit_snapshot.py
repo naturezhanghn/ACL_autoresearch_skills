@@ -1,9 +1,8 @@
-"""Read-only audit snapshot for an autoresearch workspace.
+"""Read-only, fail-closed ACL paper/artifact audit.
 
-This script never edits the workspace. It assumes each idea folder has a
-paper/main.pdf and optionally the standard tables/, figures/, reviews/ and logs/
-layout. It is intentionally conservative: missing tools or unreadable PDFs are
-reported as NOT_VERIFIED, not as pass.
+The default mode emits a descriptive snapshot. ``--strict`` enforces the
+project's 7-8 body pages, >=12 appendix pages, and required evidence artifacts.
+No check here decides scientific novelty or conference acceptance.
 """
 
 from __future__ import annotations
@@ -15,6 +14,14 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+
+def load_json(path: Path) -> dict | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return value if isinstance(value, dict) else None
 
 
 def run(command: list[str]) -> tuple[int, str]:
@@ -76,6 +83,28 @@ def inspect_pdf(idea: Path) -> dict:
         ):
             reference_page = index
     body_pages = reference_page - 1 if reference_page else None
+    appendix_page = None
+    appendix_matches: list[tuple[int, str]] = []
+    appendix_heading = re.compile(r"(?im)^\s*(?:appendix\s+)?([A-Z])(?:\s+|\.)")
+    if reference_page:
+        for index in range(reference_page, len(page_texts) + 1):
+            page = page_texts[index - 1]
+            if re.search(r"(?im)^\s*appendix\s*$", page):
+                appendix_page = index
+                break
+            for line in page.splitlines():
+                cleaned = re.sub(r"\s+\d+\s*$", "", line).strip()
+                match = appendix_heading.match(cleaned)
+                if match and len(cleaned) < 100:
+                    appendix_matches.append((index, match.group(1)))
+        if appendix_page is None and appendix_matches:
+            expected = "A"
+            for index, letter in appendix_matches:
+                if letter == expected:
+                    if letter == "A":
+                        appendix_page = index
+                    expected = chr(ord(expected) + 1)
+    appendix_pages = (pages - appendix_page + 1) if (pages and appendix_page) else None
     return {
         "status": "READABLE",
         "path": "paper/main.pdf",
@@ -84,11 +113,13 @@ def inspect_pdf(idea: Path) -> dict:
         "body_pages_before_references": body_pages,
         "limitations_page": limitation_page,
         "references_page": reference_page,
+        "appendix_start_page": appendix_page,
+        "appendix_pages": appendix_pages,
         "text_extractable": True,
     }
 
 
-def inspect_idea(root: Path, idea: Path) -> dict:
+def inspect_idea(root: Path, idea: Path, strict: bool, min_appendix: int) -> dict:
     pdf = inspect_pdf(idea)
     reviews = idea / "reviews"
     tables = idea / "tables" / "final"
@@ -99,13 +130,92 @@ def inspect_idea(root: Path, idea: Path) -> dict:
         "responsible_nlp": (reviews / "responsible_nlp_checklist.md").exists(),
         "mock_reviews": len(list(reviews.glob("mock_review_round_*.md"))) if reviews.exists() else 0,
     }
+    tables_count = len(list(tables.glob("*.tex"))) if tables.exists() else 0
+    figures_count = len(list(figures.glob("*.pdf"))) if figures.exists() else 0
+    gates = {
+        "idea": load_json(idea / "logs/idea_lab/idea_gate.json"),
+        "derivation": load_json(idea / "logs/derivation/derivation_gate.json"),
+        "math_report": load_json(idea / "logs/derivation/math_verification_gate.json"),
+        "figures": load_json(idea / "logs/figure_gate.json"),
+        "appendix": load_json(idea / "logs/appendix_gate.json"),
+    }
+    errors: list[str] = []
+    if strict:
+        if pdf.get("status") != "READABLE":
+            errors.append("PDF is missing or unreadable")
+        else:
+            body = pdf.get("body_pages_before_references")
+            if body not in {7, 8}:
+                errors.append(f"expected approximately 8 body pages (7-8), found {body}")
+            if (pdf.get("appendix_pages") or 0) < min_appendix:
+                errors.append(f"expected at least {min_appendix} appendix pages; found {pdf.get('appendix_pages')}")
+            if not pdf.get("limitations_page") or pdf["limitations_page"] > pdf["references_page"]:
+                errors.append("Limitations must precede References")
+        if not (3 <= tables_count <= 4):
+            errors.append(f"expected 3-4 result tables, found {tables_count}")
+        if not (4 <= figures_count <= 5):
+            errors.append(f"expected teaser/framework plus 2-3 result figures, found {figures_count}")
+        if review_files["mock_reviews"] < 2:
+            errors.append("at least two mock-review rounds are required")
+        for name, present in review_files.items():
+            if name != "mock_reviews" and not present:
+                errors.append(f"missing {name}")
+        for name, gate in gates.items():
+            if gate is None or gate.get("verdict") != "PASS":
+                errors.append(f"missing or failing {name} gate")
+        sections = load_json(idea / "logs/section_word_counts.json")
+        if sections is None or not isinstance(sections.get("sections"), dict):
+            errors.append("section word counts are missing or invalid")
+        else:
+            for section, bounds in sections["sections"].items():
+                if not isinstance(bounds, dict) or not {"min", "max", "actual"} <= set(bounds):
+                    errors.append(f"invalid word-count record: {section}")
+                elif not bounds["min"] <= bounds["actual"] <= bounds["max"]:
+                    errors.append(f"section {section} outside word target")
+            expected = {"Abstract", "Introduction", "Related Work", "Method", "Experiments", "Conclusion"}
+            missing = expected - set(sections["sections"])
+            if missing:
+                errors.append(f"missing section word counts: {sorted(missing)}")
+        for relative in (
+            "data/dataset_card.md", "data/splits.json", "logs/pilot.log",
+            "logs/section_authoring.jsonl", "logs/final_validation.md",
+            "reviews/visual_audit.md", "logs/appendix_map.json",
+        ):
+            if not (idea / relative).exists():
+                errors.append(f"missing {relative}")
+        stats = load_json(root / "_auto_research_stats" / f"{idea.name}_stats.json")
+        if stats is None:
+            errors.append("canonical stats missing or invalid")
+        elif stats.get("tokens", {}).get("estimated") is not False:
+            errors.append("token accounting cannot be estimated")
+        for name, path in {
+            "idea": "logs/idea_lab/idea-lab.json",
+            "derivation": "logs/derivation/derivation.yaml",
+            "math_report": "reviews/math_verification.md",
+            "figures": "docs/figure/spec.yaml",
+            "appendix": "logs/appendix_map.json",
+        }.items():
+            gate = gates.get(name)
+            if gate and gate.get("source_sha256"):
+                if not (idea / path).exists() or gate["source_sha256"] != sha256(idea / path):
+                    errors.append(f"stale {name} gate receipt")
+        tex_path = idea / "paper" / "main.tex"
+        if tex_path.exists():
+            tex = tex_path.read_text(encoding="utf-8")
+            for marker in ("\\appendix", "\\bibliography{"):
+                if marker not in tex:
+                    errors.append(f"missing LaTeX marker: {marker}")
+            if re.search(r"\b(?:TODO|PLACEHOLDER)\b", tex):
+                errors.append("manuscript contains TODO/PLACEHOLDER")
     return {
-        "idea_id": idea.name,
+        "idea_id": idea.name, "verdict": "BLOCKED" if errors else "PASS",
         "pdf": pdf,
-        "tables_final": len(list(tables.glob("*.tex"))) if tables.exists() else 0,
-        "figures_final": len(list(figures.glob("*.pdf"))) if figures.exists() else 0,
+        "tables_final": tables_count,
+        "figures_final": figures_count,
         "reviews": review_files,
+        "gates": {key: value.get("verdict") if value else "MISSING" for key, value in gates.items()},
         "stats": locate_stats(idea, idea.name),
+        "errors": errors,
     }
 
 
@@ -113,6 +223,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True, help="directory containing one folder per idea")
     parser.add_argument("--output", type=Path, help="optional JSON output path")
+    parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--min-appendix", type=int, default=12)
     args = parser.parse_args()
     root = args.root.resolve()
     if not root.exists():
@@ -121,19 +233,21 @@ def main() -> int:
         child for child in root.iterdir()
         if child.is_dir() and (child / "paper" / "main.pdf").exists()
     )
+    results = [inspect_idea(root, idea, args.strict, args.min_appendix) for idea in ideas]
     snapshot = {
         "root": str(root),
         "idea_count": len(ideas),
-        "ideas": [inspect_idea(root, idea) for idea in ideas],
-        "state": "READ_ONLY_SNAPSHOT",
-        "note": "READY_FOR_SUPERVISOR_AUDIT is not submission completion.",
+        "ideas": results,
+        "verdict": "PASS" if results and all(item["verdict"] == "PASS" for item in results) else "BLOCKED",
+        "state": "READ_ONLY_STRICT_AUDIT" if args.strict else "READ_ONLY_SNAPSHOT",
+        "note": "An audit PASS is research-artifact readiness, not ACL acceptance or submission permission.",
     }
     encoded = json.dumps(snapshot, indent=2, sort_keys=True, ensure_ascii=False)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(encoded + "\n", encoding="utf-8")
     print(encoded)
-    return 0
+    return 0 if snapshot["verdict"] == "PASS" else 3
 
 
 if __name__ == "__main__":

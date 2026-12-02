@@ -414,7 +414,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     if not config["holdout_verify"]:
         raise RuntimeError("no holdout_verify configured")
     repo = repo_root(config, args.repo)
-    code, out, err, elapsed = run_logged(
+    code, out, _err, elapsed = run_logged(
         config["holdout_verify"],
         repo,
         config["command_timeout_sec"],

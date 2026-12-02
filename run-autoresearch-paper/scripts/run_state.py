@@ -19,7 +19,10 @@ except ImportError:  # pragma: no cover - Windows fallback
 
 
 SCHEMA_VERSION = "1.0"
-PHASE_STATUSES = {"pending", "running", "done", "failed", "blocked", "skipped", "accepted"}
+PHASE_STATUSES = {
+    "pending", "running", "evidence_done", "done", "failed", "blocked",
+    "skipped", "accepted",
+}
 SETTABLE_STATUSES = PHASE_STATUSES - {"accepted"}
 ACCEPTING_REVIEWER_KINDS = {"cross_family", "deterministic", "human"}
 
@@ -118,6 +121,64 @@ def phase_for(state: dict[str, Any], name: str) -> dict[str, Any]:
     return phase
 
 
+def load_json(path: Path) -> dict[str, Any]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"gate report must be a JSON object: {path}")
+    return payload
+
+
+def latest_tex(root: Path) -> Path | None:
+    paper = root / "paper"
+    candidates = [paper / "main.tex", root / "main.tex"]
+    return next((path for path in candidates if path.exists()), None)
+
+
+def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
+    root = Path(state["root"]).expanduser().resolve()
+    tex = latest_tex(root)
+    failures: list[str] = []
+    required: list[str] = []
+    if phase_name == "idea_review":
+        required = ["logs/idea_lab/idea_gate.json"]
+    elif phase_name == "paper_gate":
+        required = [
+            "logs/audit_snapshot.json", "logs/derivation/derivation_gate.json",
+            "logs/derivation/math_verification_gate.json", "logs/figure_gate.json",
+            "logs/appendix_gate.json",
+        ]
+    elif phase_name == "citation_audit":
+        required = ["logs/citation_audit_gate.json"]
+    for relative in required:
+        path = root / relative
+        if not path.exists():
+            failures.append(f"missing gate receipt: {relative}")
+            continue
+        try:
+            report = load_json(path)
+        except (OSError, json.JSONDecodeError) as exc:
+            failures.append(f"invalid gate receipt {relative}: {exc}")
+            continue
+        verdict = report.get("verdict")
+        if verdict not in {"PASS", "ACCEPT", "ACCEPTED"}:
+            failures.append(f"{relative}: verdict {verdict or 'missing'}")
+        recorded = report.get("main_tex_sha256")
+        if tex is not None and recorded:
+            import hashlib
+            if recorded != hashlib.sha256(tex.read_bytes()).hexdigest():
+                failures.append(f"{relative}: stale main.tex hash")
+    return failures
+
+
+def unfinished_predecessor(state: dict[str, Any], phase_name: str) -> str | None:
+    for name, phase in state["phases"].items():
+        if name == phase_name:
+            return None
+        if phase.get("status") not in {"accepted", "skipped"}:
+            return name
+    return None
+
+
 def artifact_path(state: dict[str, Any], artifact: str) -> Path:
     root = Path(state["root"]).expanduser().resolve()
     candidate = Path(artifact).expanduser()
@@ -185,11 +246,40 @@ def cmd_set(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check_gates(args: argparse.Namespace) -> int:
+    path = Path(args.state).expanduser().resolve()
+    with state_lock(path):
+        state = load_state(path)
+        phase = phase_for(state, args.phase)
+        if phase["status"] != "evidence_done":
+            raise ValueError(
+                f"phase {args.phase} must be evidence_done; current={phase['status']}"
+            )
+        failures = stage_gate_checks(state, args.phase)
+        phase["gate_failures"] = failures
+        phase["gate_checked_at"] = utc_now()
+        if not failures:
+            phase["status"] = "done"
+        save_state(path, state)
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": args.phase,
+        "verdict": "PASS" if not failures else "BLOCKED",
+        "errors": failures,
+        "note": "PASS validates gate receipts, not scientific acceptance.",
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0 if not failures else 3
+
+
 def cmd_accept(args: argparse.Namespace) -> int:
     path = Path(args.state).expanduser().resolve()
     with state_lock(path):
         state = load_state(path)
         phase = phase_for(state, args.phase)
+        predecessor = unfinished_predecessor(state, args.phase)
+        if predecessor is not None:
+            raise ValueError(f"predecessor phase is not accepted or skipped: {predecessor}")
         if phase["status"] != "done":
             raise ValueError(
                 f"phase {args.phase} must be done before accept; current={phase['status']}"
@@ -293,6 +383,11 @@ def main() -> int:
     p_set.add_argument("--artifact", default="")
     p_set.add_argument("--notes", default="")
     p_set.set_defaults(func=cmd_set)
+
+    p_gates = sub.add_parser("check-gates", help="validate receipts for evidence_done -> done")
+    p_gates.add_argument("--state", required=True)
+    p_gates.add_argument("--phase", required=True)
+    p_gates.set_defaults(func=cmd_check_gates)
 
     p_accept = sub.add_parser("accept", help="record a cross-family/deterministic/human verdict")
     p_accept.add_argument("--state", required=True)

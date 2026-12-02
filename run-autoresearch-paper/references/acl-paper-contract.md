@@ -19,7 +19,8 @@ acknowledgements, self-citations, repository links, and metadata anonymous.
 
 The default ACL long-paper contract is:
 
-- up to 8 pages of main content;
+- draft approximately 8 pages of main content; the official long-paper limit is
+  up to 8 pages, excluding References and Appendix;
 - unlimited references;
 - required `Limitations` section after the conclusion and before references;
 - optional `Ethical considerations` section after the conclusion;
@@ -27,6 +28,10 @@ The default ACL long-paper contract is:
 - no new methods, results, or essential argumentation only in appendices.
 
 Verify the live ACL/ARR rules before final submission.
+
+Treat approximately 8 pages as the default composition target, not merely a
+ceiling to stay below. Use the space for substantive method, data, results, and
+analysis; do not pad with repetition.
 
 ## 2. Paper Structure
 
@@ -50,7 +55,7 @@ Write Related Work and Method before the full experiment section, then reverse-u
 
 ### 2.1 Long-paper section budget
 
-Use the following as drafting targets for a standard 8-page ACL long paper with
+Use the following to compose an approximately 8-page ACL long-paper body, with
 roughly 4,500-5,000 English words after accounting for tables and figures. These
 are planning ranges, not official word limits; the official page, template, and
 anonymity rules always take precedence.
@@ -61,15 +66,21 @@ anonymity rules always take precedence.
 | Introduction | 800-1,000 | Motivation, concrete gap, proposed route, about three contributions |
 | Related Work | 500-700 | Thematic clusters of recent work, especially the last two years, with essential differences |
 | Method | 1,000-1,500 | Formal task definition, architecture, algorithm, equations, framework-figure references |
-| Experiments | 1,000-1,500 | Dataset statistics/splits, baselines, metrics, main table, ablations, teaser/result analysis |
+| Experiments | 1,000-1,500 | Dataset statistics/splits, baselines, metrics, main table, ablations, verification of the derivation/formula, teaser/result analysis |
 | Conclusion | 150-200 | Summary, limitations, future work |
 | References | 30-50 entries | Verified primary sources; not counted in the content page limit |
-| Appendix | unlimited | Extra results, prompts, derivations, and implementation details; not counted in the content page limit |
+| Appendix | ≥12 pages of substantive support (target) | Full derivations, extended experiments, prompts, data/annotation detail, reproduction; after references; not counted in the content page limit |
 
 The data description may be a subsection of Method/Experiments or a separate
 section, but its content counts toward the relevant page and word budget. Keep
 the main argument, essential related work, method definitions, and primary
-results in the 8-page body; appendices hold supplementary detail only.
+results in the approximately 8-page body; appendices hold supplementary detail
+only.
+
+Mathematics is mandatory: the Method carries a formal task definition and at least
+one load-bearing equation, and the Experiments include a saved verification of that
+equation (`references/math-derivation.md` §7.1). A formula no experiment verifies
+cannot carry a headline claim.
 
 ### 2.2 Section-by-section authoring rule
 
@@ -89,6 +100,41 @@ Use `references/section-by-section-authoring.md` for the full unit loop, subsect
 breakdown, and integration gates, and `references/prose-quality.md` for the claim-first
 and anti-defensive prose pass. A fluent one-shot manuscript violates this contract even
 if it fits the page limit.
+
+Before setting section targets, read `references/venue-patterns.md`. A main-conference
+paper must make a reusable construct, task, capability, or deployment advance legible;
+a Findings/resource paper must make coverage, annotation, or bounded analysis legible.
+Do not give a Findings-scoped resource a main-conference generality claim, and do not
+hide a main-conference contribution behind a benchmark-only narrative.
+
+### 2.3 Appendix contract (support the body, ≥12 pages)
+
+An ACL long paper in this pipeline ships a substantive appendix of at least 12
+pages that supports the 8-page body. The appendix is supplementary: the body must
+remain self-contained, and no essential argumentation lives only here.
+
+Required appendix content (use what the paper actually needs; do not pad):
+
+- full proofs, algebra, bounds, and counterexamples for every body derivation;
+- extended experiments: extra ablations, robustness, per-slice results, seeds;
+- complete hyperparameters, training/inference configuration, and compute log;
+- prompt templates, annotation guidelines, and adjudication examples;
+- dataset card detail: schema, filtering counts, license, leakage analysis;
+- error taxonomy and qualitative cases referenced from the body;
+- reproduction commands and environment.
+
+Rules:
+
+- every appendix section maps to a specific body section or claim;
+- double-column official format, anonymized, placed after References;
+- no new headline claim or essential method definition appears only here;
+- 12 pages is a support target, not a padding quota: real detail, not repetition.
+  This pipeline treats less than 12 pages as incomplete unless the user explicitly
+  requests a different artifact contract. Record such a change before drafting.
+
+The plan is machine-checkable: write `logs/appendix_map.json` and validate it with
+`scripts/check_appendix.py` (`references/appendix-contract.md`). Every headline
+claim must be supported by at least one appendix section.
 
 ## 3. Tables
 
@@ -167,6 +213,13 @@ Requirements:
 
 Store `reviews/citation_audit.csv` and a verified `paper/refs.bib`.
 
+The discovery audit covers direct competitors, shared-task/dataset precedents,
+method/evaluation alternatives, and at least one backward/forward citation search
+from each closest paper. Use ACL Anthology, OpenReview, Semantic Scholar or
+Crossref plus an additional source where available. Record query, search date,
+source, and selected/excluded decision. Bibliographic existence alone is not
+support: each row needs a primary-source location supporting its actual claim.
+
 ## 7. Anonymity and Artifacts
 
 - Do not include names, affiliations, personal repository names, or acknowledgements in review mode.
@@ -191,3 +244,9 @@ Pass all checks before declaring completion:
 - Responsible NLP Checklist completed and consistent with artifacts; AI assistance disclosed.
 - ARR desk-reject risks cleared; see `references/arr-submission-compliance.md` and
   `reviews/arr_compliance.md` (topic area, contribution type, service-contributor plan).
+- appendix ≥12 pages of substantive support after references; body self-contained.
+- the section ledger records evidence, numeric, citation, word-count, and prose
+  passes for every section/subsection, including the Introduction story,
+  contribution list, Abstract, and Conclusion;
+- the final audit verifies citation coverage, mathematical experiment evidence,
+  figure types, PDF placement, and section word counts.

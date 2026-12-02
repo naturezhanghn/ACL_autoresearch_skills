@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import math
 import json
 import os
 import sys
@@ -153,6 +155,29 @@ def check_derivation(spec: dict[str, Any], root: Path, strict: bool) -> dict[str
     if strict and len(check_types) < 2:
         errors.append("strict mode needs at least two check types")
 
+    math_results_path = spec.get("math_results_path", "logs/derivation/checks.json")
+    if strict:
+        if not isinstance(math_results_path, str) or not math_results_path:
+            errors.append("strict mode requires math_results_path")
+        else:
+            math_results_file = resolve(root, math_results_path)
+            if not math_results_file.exists():
+                errors.append(f"math results not found: {math_results_path}")
+            else:
+                try:
+                    math_results = json.loads(math_results_file.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    errors.append(f"invalid math results: {exc}")
+                    math_results = {}
+                if math_results.get("verdict") != "PASS":
+                    errors.append("executable math checks have not passed")
+                result_ids = {
+                    row.get("id") for row in math_results.get("checks", [])
+                    if isinstance(row, dict) and row.get("passed") is True
+                }
+                if not set(check_ids) <= result_ids:
+                    errors.append("not every declared math check has a passing saved result")
+
     sensitivity = spec.get("assumption_sensitivity")
     if not isinstance(sensitivity, dict):
         if strict:
@@ -204,6 +229,59 @@ def check_derivation(spec: dict[str, Any], root: Path, strict: bool) -> dict[str
         if missing_mappings:
             errors.append(f"strict mode missing formula-code mappings: {missing_mappings}")
 
+    verifications = spec.get("experiment_verifications")
+    if strict:
+        if not isinstance(verifications, list):
+            errors.append("strict mode requires experiment_verifications")
+            verifications = []
+        verified: set[str] = set()
+        for index, item in enumerate(verifications, start=1):
+            if not isinstance(item, dict):
+                errors.append(f"experiment_verifications[{index}] must be an object")
+                continue
+            did = item.get("derivation_id")
+            if did not in derivation_ids:
+                errors.append(f"experiment_verifications[{index}]: unknown derivation_id {did}")
+            else:
+                verified.add(did)
+            for field in ("prediction", "artifact", "run_id", "result_path", "dataset", "paper_location"):
+                if not str(item.get(field, "")).strip():
+                    errors.append(f"experiment_verifications[{index}]: missing {field}")
+            artifact = item.get("artifact")
+            if isinstance(artifact, str) and artifact:
+                artifact_path = resolve(root, artifact)
+                if not artifact_path.exists():
+                    errors.append(f"experiment verification artifact not found: {artifact}")
+                elif artifact_path.stat().st_size == 0:
+                    errors.append(f"experiment verification artifact is empty: {artifact}")
+                elif artifact_path.suffix == ".json":
+                    try:
+                        evidence = json.loads(artifact_path.read_text(encoding="utf-8"))
+                    except json.JSONDecodeError as exc:
+                        errors.append(f"invalid experiment verification JSON: {artifact}: {exc}")
+                        continue
+                    target: Any = evidence
+                    for component in str(item.get("result_path", "")).split("."):
+                        if isinstance(target, dict) and component in target:
+                            target = target[component]
+                        else:
+                            target = None
+                            break
+                    if target is None:
+                        errors.append(f"{did}: result_path not found in {artifact}")
+                    elif target is False:
+                        errors.append(f"{did}: saved experiment verification failed")
+                    elif target is True:
+                        if not isinstance(target, bool) and not isinstance(target, (int, float)):
+                            errors.append(f"{did}: result_path must identify a saved numeric observation, not only true")
+                    elif not isinstance(target, (int, float)) or isinstance(target, bool):
+                        errors.append(f"{did}: result_path must identify a finite numeric observation")
+                    elif not math.isfinite(float(target)):
+                        errors.append(f"{did}: saved experiment observation is not finite")
+        missing = sorted(derivation_ids - verified)
+        if missing:
+            errors.append(f"derivations without experiment verification: {missing}")
+
     for field in ("report_path", "verification_report_path"):
         value = spec.get(field)
         if not isinstance(value, str) or not value:
@@ -221,6 +299,10 @@ def check_derivation(spec: dict[str, Any], root: Path, strict: bool) -> dict[str
                 errors.append(f"paper_locations.{field} must be a list")
         if not locations.get("body") and not locations.get("appendix"):
             errors.append("at least one paper location is required")
+        if strict and not locations.get("body"):
+            errors.append("strict mode requires a body location")
+        if strict and not locations.get("experiments"):
+            errors.append("strict mode requires an Experiments verification location")
 
     verdict = "BLOCKED" if errors else "WARN" if warnings else "PASS"
     return {
@@ -261,6 +343,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     payload = check_derivation(
         load_structured(Path(args.spec).expanduser().resolve()), root, args.strict
     )
+    payload["source_sha256"] = hashlib.sha256(Path(args.spec).expanduser().resolve().read_bytes()).hexdigest()
     if args.output:
         atomic_write_json(Path(args.output).expanduser().resolve(), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))

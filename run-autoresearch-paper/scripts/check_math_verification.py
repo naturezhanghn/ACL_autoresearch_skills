@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -23,6 +24,7 @@ REQUIRED_HEADINGS = {
     "complexity": "complexity",
     "cross-section": "cross-section consistency",
     "claim map": "claim map",
+    "experiment": "experiment-level verification",
     "residual risks": "residual risks",
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|PLACEHOLDER)\b|待补充|待验证", re.I)
@@ -93,6 +95,7 @@ def main() -> int:
 
 def cmd_check(args: argparse.Namespace) -> int:
     payload = check_report(Path(args.report).expanduser().resolve(), args.strict)
+    payload["source_sha256"] = hashlib.sha256(Path(args.report).expanduser().resolve().read_bytes()).hexdigest()
     if args.output:
         atomic_write_json(Path(args.output).expanduser().resolve(), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))

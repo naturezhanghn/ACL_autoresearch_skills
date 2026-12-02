@@ -44,7 +44,7 @@ guided_fraction: 0.5
   the agent can justify it from the diff; the helper itself keeps only a metric
   gain above `min_delta`.
 
-The example is also available at `assets/experiment-loop.example.yaml`.
+The example is also available at `assets/experiment-contract.example.yaml`.
 Validate the contract first with
 `scripts/experiment_contract.py validate --require-holdout`. Commit the config
 before initializing the baseline, or keep it outside the Git repository.

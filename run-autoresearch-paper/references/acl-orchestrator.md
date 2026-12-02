@@ -20,6 +20,12 @@ tracks remaining evidence units.
 `idea_review`, `data_gate`, and `submission_prep` are human gates. The
 orchestrator may propose them but may not auto-approve them.
 
+For `idea-to-paper`, `paper-ready`, and `submission-ready`, acceptance must be
+linked to deterministic gate receipts rather than prose alone. The orchestrator
+refuses advancement when the required report is absent, failing, or older than
+the current `paper/main.tex`. A gate receipt records contract integrity and
+evidence provenance; it is not a scientific acceptance decision.
+
 ## Commands
 
 ```bash
@@ -86,7 +92,7 @@ python3 scripts/acl_orchestrator.py status --state logs/orchestrator-state.json
 `units_remaining` is a progress counter, not the paper's quality score. One
 reasonable counting policy is:
 
-- missing required baseline or ablation: +1 each;
+- missing required baseline, ablation, or derivation verification: +1 each;
 - missing required result table/figure: +1 each;
 - unresolved claim-to-source citation: +1 each;
 - failed paper/ARR gate: +1 each;

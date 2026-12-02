@@ -7,6 +7,25 @@ bound, or a complexity claim.
 The goal is not to produce more equations. The goal is to make every
 mathematical claim inspectable from assumptions through code and into the paper.
 
+Every paper in this pipeline must carry mathematics: a formal task definition and
+at least one load-bearing derivation or formula (objective, loss, estimator,
+bound, mechanism, or metric definition). The mathematics must fit the ACL topic
+and be verified, not decorative.
+
+Three-way consistency is mandatory:
+
+- the Method instantiates the derived formula (formula-code map, §6);
+- the Experiments empirically verify it (§7 checks plus the experiment-level
+  verification in §7.1);
+- the claim made is the quantity derived and verified.
+
+A decorative theorem that no experiment or claim uses is an anti-pattern; remove
+it or replace it with the formalization the method actually needs. If the code
+optimizes a different objective than the paper derives, or no experiment tests the
+derived quantity, repair the method or experiment before drafting. The objective
+optimized, the metric evaluated, and the claim made must be the same quantity or
+explicitly related.
+
 ## 1. Derivation Artifacts
 
 Keep a derivation package under the idea directory:
@@ -78,7 +97,16 @@ formula_code_map:
     checks: [C1]
 paper_locations:
   body: ["Method / Objective"]
+  experiments: ["Experiments / Mechanism verification"]
   appendix: ["Appendix A / Derivation"]
+experiment_verifications:
+  - derivation_id: D1
+    prediction: "Removing the derived term has the predicted effect."
+    artifact: "results/mechanism_verification.json"
+    run_id: "mechanism-verification-001"
+    result_path: "checks.D1.passed"
+    dataset: "named held-out or controlled real-data split"
+    paper_location: "Experiments / Mechanism verification"
 ```
 
 ## 3. Assumption Sensitivity
@@ -174,6 +202,23 @@ Supported check types:
 
 No finite set of checks proves a general theorem. Record that limitation.
 
+### 7.1 Experiment-level verification (mandatory)
+
+Symbolic and numeric checks are necessary but not sufficient. At least one saved
+experiment must verify the derived quantity on real data, for example:
+
+- an ablation removes the derived term and the predicted drop occurs;
+- a measured bound or inequality holds across the tested regime;
+- a gradient/monotonicity prediction matches the observed training behavior;
+- an estimator's bias/variance or limit behavior matches the derivation.
+
+Record this verification in the derivation contract, claim map, and Experiments
+section. `results/...json` must contain a real saved observation, not a prose
+declaration. For a resource or measurement paper, verify the estimator,
+aggregation, or metric against independently annotated gold or a controlled
+manipulation. A formal definition need not be a theorem, but its implementation
+and failure conditions must still be tested.
+
 ## 8. Structural Gate
 
 ```bash
@@ -186,9 +231,10 @@ python3 scripts/check_math_verification.py check \
   --output logs/derivation/math_verification_gate.json
 ```
 
-`BLOCKED` means the symbol table, assumptions, derivation steps, checks, or
-paper locations are incomplete. `PASS` is only a contract check; it does not
-prove the mathematics.
+In strict mode, every derivation must have an experiment verification and an
+Experiments location. `BLOCKED` means the symbol table, assumptions, derivation
+steps, checks, experiment evidence, or paper locations are incomplete. `PASS` is
+only a contract and artifact check; it does not prove mathematical correctness.
 
 ## 9. Paper Placement
 
@@ -196,7 +242,8 @@ Use this split:
 
 - **Method / Problem Formulation**: task, symbols, objective, constraints.
 - **Method / Theory**: one or two central propositions or derivations.
-- **Experiments / Analysis**: empirical verification of the theory.
+- **Experiments / Analysis**: mandatory empirical verification of the derivation
+  (§7.1), not only task scores.
 - **Appendix**: full proofs, algebra, extra bounds, counterexamples.
 
 The main paper should contain enough derivation to understand the mechanism.

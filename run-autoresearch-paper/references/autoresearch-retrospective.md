@@ -62,8 +62,12 @@ imbalance, candidate ordering, candidate availability, or output parsing.
 
 Several runs produced either a null result or a weak model result. The better
 papers kept the null result and narrowed the claim to a diagnostic or benchmark.
-This is publishable when the data, metric, and failure analysis are real. Hiding
-the null result behind a composite score would have made the evidence untrustworthy.
+This is publishable only when the null overturns a citable, widely-held belief or
+invalidates a deployed practice, and the data, metric, and failure analysis are
+real. A null on a self-invented proxy task that no community decision depends on
+is not a contribution (F20; worthiness gate in
+`references/idea-and-data-gate.md` §3.1). Hiding the null result behind a composite
+score would have made the evidence untrustworthy.
 
 ### 5. Exact usage and reproducible artifact accounting
 
@@ -318,6 +322,102 @@ Repair:
 - launch one planned worker per visible device;
 - save telemetry and exit status;
 - reduce only our allocation after OOM; never terminate the neighbor.
+
+### F15. Novelty mirage treated as research value
+
+Symptoms:
+
+- a model-generated idea wins an internal novelty comparison but has no
+  executable data route, baseline, or falsification test;
+- LLM reviewers reward persuasive framing while human reviewers would ask for
+  feasibility and evidential leverage;
+- the agent keeps generating variants instead of checking the closest paper.
+
+Repair:
+
+- separate novelty, feasibility, testability, and expected evidence gain;
+- require primary-paper evidence and a concrete first experiment;
+- record a `silence` decision when the candidate cannot change a research
+  judgment.
+
+### F16. Implementation lottery presented as a stable ranking
+
+Symptoms:
+
+- two reasonable implementations of the same idea reverse the apparent winner;
+- one seed or one engineering choice becomes the paper's contribution;
+- the agent selects a branch before checking implementation variance.
+
+Repair:
+
+- report seed and implementation sensitivity when it changes the decision;
+- freeze a comparison protocol before branching;
+- keep failed implementations in research state instead of erasing them.
+
+### F17. Oracle gaming or evaluator capture
+
+Symptoms:
+
+- the producing agent can influence prompts, labels, or the reviewer process;
+- a repeated mock-review loop optimizes the reviewer rather than the evidence;
+- an automated judge is treated as an independent experimental oracle.
+
+Repair:
+
+- keep confirmation data and acceptance metrics outside the producing loop;
+- record oracle independence and failure modes;
+- add an external or deterministic check for every headline claim.
+
+### F18. Pipeline completion fallacy
+
+Symptoms:
+
+- a readable PDF is treated as scientific progress;
+- the agent finishes literature review, experiments, and writing but does not
+  answer the stated question;
+- more experiments are added to look productive rather than to change a belief.
+
+Repair:
+
+- tie every experiment to a decision-if-supported and decision-if-refuted;
+- track supported and refuted claims, not only artifact counts;
+- permit and record `silence` and `abort`.
+
+### F19. Missing research state and resource blindness
+
+Symptoms:
+
+- a new session cannot tell which branches failed or why;
+- duplicate experiments are run because prior decisions were only in chat;
+- the agent tracks GPU cost but not the decision value of the computation.
+
+Repair:
+
+- maintain `logs/research_state.json`;
+- record closest work, expected gain, actual cost, evidence, and belief updates;
+- compare actual cost with the decision value before launching the next batch.
+
+### F20. Self-invented proxy task and pre-committed negative result
+
+Symptoms (observed in the Venue Signals demo paper):
+
+- the idea invents a proxy task no community decision depends on (e.g. separating
+  main-conference from Findings papers using only title/abstract);
+- the idea review records `accept-to-develop for a negative measurement study`
+  before any experiment runs, pre-committing to a null framing;
+- the result is near chance, and the paper claims a "guardrail" against a shortcut
+  nobody actually takes;
+- novelty, feasibility, and artifact checks all pass, so the gate releases a
+  scientifically empty paper.
+
+Repair:
+
+- enforce the contribution worthiness gate (`idea-and-data-gate.md` §3.1):
+  `community_decision`, `worthiness`, `venue_contract`, and `established_belief`
+  for a null headline;
+- forbid pre-committing to a negative-result framing before evidence;
+- record `silence` when neither outcome changes a research decision;
+- `check_idea_report.py` blocks a selected idea missing these fields.
 
 ## Five-Paper Portfolio Lessons
 

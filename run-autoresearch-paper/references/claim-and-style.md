@@ -26,6 +26,24 @@ Choose the highest rung that the saved evidence supports:
 Do not use a higher rung because the result is interesting. Do not use a lower
 rung to sound modest when the evidence supports a stronger claim.
 
+### 1.1 Venue-calibrated claim strength
+
+Before choosing the rung, read `references/venue-patterns.md` and declare the
+venue target.
+
+- Main-conference claims should identify the new construct, task, capability,
+  analysis, or deployment advance that another paper can reuse or contest.
+- Findings/resource claims should identify coverage, annotation quality,
+  reproducibility, and the bounded population or task; they should not borrow a
+  main-conference generality claim from a single domain or model.
+- Industry claims need operational evidence such as time saved, false-positive
+  cost, oversight, or throughput.
+- A position claim needs a clear conceptual distinction and a testable
+  implication; domain concern alone is not enough.
+
+The venue label does not change the evidence. It changes which claim the paper
+is actually entitled to make.
+
 ## 2. Claim Map
 
 Create `logs/claim_map.yaml` before drafting:
@@ -87,6 +105,11 @@ setting → gap with reason → method/insight → one or two validated results
 
 Keep the Abstract concrete. Do not put limitations, failure cases, or defensive
 qualifiers there. A missing result stays `[TODO]`.
+
+State the strongest validated result and what it changes. A negative-result
+headline is allowed only when it overturns a specific citable belief or practice
+(`references/idea-and-data-gate.md` §3.1); "we tried X and it did not work" is not
+an abstract result.
 
 ### Introduction
 
@@ -169,6 +192,8 @@ For a theorem, lemma, approximation, bound, or complexity result:
   approximation;
 - state the scope and the failure condition;
 - point to `logs/derivation/derivation.yaml` and the generated checks;
+- include a saved experiment-level verification of the derived quantity
+  (`references/math-derivation.md` §7.1);
 - keep the full derivation in the Appendix when the main paper only needs the
   result and a proof sketch.
 

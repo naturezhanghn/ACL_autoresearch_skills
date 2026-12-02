@@ -124,6 +124,30 @@ logs/fork-round-*/
 - `manifest.json` and `winner.json` record branch parity, assignments, metrics,
   and the selected commit; they do not imply a merge or paper acceptance.
 
+### Proactive research logs
+
+For a multi-session or multi-candidate run, keep:
+
+```text
+logs/research_state.json
+logs/proactive_decisions.jsonl (optional export)
+```
+
+`research_state.json` is the authoritative durable record for:
+
+- the standing goal;
+- registered experimental oracles;
+- proposed questions and the closest-work boundary;
+- expected evidence gain and estimated cost;
+- authority level and approval reference;
+- the `act / prepare / ask / defer / silence / abort` decision;
+- actual cost, outcome, and belief update.
+
+It complements, but does not replace, `<idea-id>_stats.json`. The stats file
+records execution cost and artifacts; research state records why the run chose
+one action over another. Do not mark a belief supported unless the outcome has
+saved evidence. Do not estimate missing cost or token values.
+
 Reference these artifacts from the idea stats record with `--artifact` and
 preserve the Git SHAs needed to reproduce every kept or selected result.
 

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -17,7 +18,7 @@ from contract_lib import load_structured
 SCHEMA_VERSION = "1.0"
 FIGURE_TYPES = {
     "figure1", "method-overview", "results", "qualitative", "plot",
-    "concept", "diagnosis", "showcase", "system", "resource", "ablation",
+    "concept", "diagnosis", "showcase", "system", "resource", "ablation", "teaser",
 }
 STATUSES = {"draft", "draw-now", "placeholder", "final"}
 RESULT_TYPES = {"results", "qualitative", "plot", "ablation"}
@@ -87,6 +88,26 @@ def check_figures(spec: dict[str, Any], root: Path) -> dict[str, Any]:
         if figure.get("type") in RESULT_TYPES and figure.get("status") == "draw-now":
             warnings.append(f"{fid}: result figure marked draw-now; verify real data")
 
+    final = spec.get("final", False) or (
+        figures and all(isinstance(figure, dict) and figure.get("status") == "final" for figure in figures)
+    )
+    if final and any(figure.get("status") == "placeholder" for figure in figures):
+        errors.append("final paper cannot contain placeholder figures")
+    if final:
+        for index, figure in enumerate(figures, start=1):
+            artifact = figure.get("artifact")
+            if not isinstance(artifact, str) or not artifact:
+                errors.append(f"figures[{index}]: final figure needs artifact")
+            elif not resolve_path(root, artifact).exists():
+                errors.append(f"figures[{index}]: artifact not found: {artifact}")
+        types = {figure.get("type") for figure in figures}
+        if not types & {"figure1", "teaser", "diagnosis"}:
+            errors.append("final plan needs a teaser/visual thesis")
+        if "method-overview" not in types:
+            errors.append("final plan needs a method-overview")
+        if not types & RESULT_TYPES:
+            errors.append("final plan needs a result figure")
+
     verdict = "BLOCKED" if errors else "WARN" if warnings else "PASS"
     return {
         "schema_version": SCHEMA_VERSION,
@@ -121,6 +142,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     payload = check_figures(
         load_structured(Path(args.spec).expanduser().resolve()), root
     )
+    payload["source_sha256"] = hashlib.sha256(Path(args.spec).expanduser().resolve().read_bytes()).hexdigest()
     if args.output:
         atomic_write_json(Path(args.output).expanduser().resolve(), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))

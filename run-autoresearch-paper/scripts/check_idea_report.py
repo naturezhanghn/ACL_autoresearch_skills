@@ -14,6 +14,12 @@ from typing import Any
 from contract_lib import load_structured
 
 
+WARRANT_FIELDS = (
+    "why_now", "expected_evidence_gain", "estimated_cost_usd",
+    "estimated_gpu_hours", "readiness", "oracle", "stop_condition",
+)
+
+
 SCHEMA_VERSION = "1.0"
 GAP_KINDS = {
     "knowledge", "theory", "method", "evidence", "contradiction",
@@ -72,6 +78,17 @@ def check_idea_report(report: dict[str, Any], min_fulltexts: int) -> dict[str, A
             for field in ("problem", "method", "data", "metric", "claim", "limitation"):
                 if not str(paper.get(field, "")).strip():
                     errors.append(f"{pid} missing {field}")
+            if not str(paper.get("url", paper.get("doi", ""))).strip():
+                errors.append(f"{pid} missing url or doi")
+            if not str(paper.get("venue", "")).strip():
+                errors.append(f"{pid} missing venue")
+            year = str(paper.get("year", "")).strip()
+            if not year.isdigit():
+                errors.append(f"{pid} missing numeric year")
+            elif int(year) < datetime.now(timezone.utc).year - 1:
+                errors.append(f"{pid} is not from the two most recent calendar years")
+            if not str(paper.get("read_fulltext", "")).strip() or not isinstance(paper.get("read_fulltext"), bool):
+                errors.append(f"{pid} read_fulltext must be boolean")
             if paper.get("read_fulltext") is not True:
                 warnings.append(f"{pid} is not marked read_fulltext=true")
 
@@ -138,7 +155,8 @@ def check_idea_report(report: dict[str, Any], min_fulltexts: int) -> dict[str, A
             candidate_ids.add(cid)
             if candidate.get("innovation_type") not in INNOVATION_TYPES:
                 errors.append(f"{cid}: invalid innovation_type")
-            for field in ("problem", "mechanism", "falsification", "data_route", "metric"):
+            for field in ("problem", "mechanism", "falsification", "data_route",
+                          "metric", "formalization"):
                 if not str(candidate.get(field, "")).strip():
                     errors.append(f"{cid}: missing {field}")
             closest = candidate.get("closest_work")
@@ -153,6 +171,43 @@ def check_idea_report(report: dict[str, Any], min_fulltexts: int) -> dict[str, A
                         errors.append(f"{cid}: unknown gap {gid}")
             if not isinstance(candidate.get("minimal_experiment"), dict):
                 errors.append(f"{cid}: minimal_experiment must be an object")
+            # Contribution worthiness gate (ACL acceptance bar).
+            for field in ("community_decision", "worthiness"):
+                if not str(candidate.get(field, "")).strip():
+                    errors.append(f"{cid}: missing {field} (contribution worthiness gate)")
+            venue_contract = candidate.get("venue_contract")
+            if not isinstance(venue_contract, dict):
+                errors.append(f"{cid}: venue_contract must be an object")
+            else:
+                for field in ("target", "decisive_evidence"):
+                    if not str(venue_contract.get(field, "")).strip():
+                        errors.append(f"{cid}: venue_contract missing {field}")
+            negative = (
+                candidate.get("innovation_type") == "old_problem_new_evidence"
+                or candidate.get("negative_result") is True
+            )
+            if negative and not str(candidate.get("established_belief", "")).strip():
+                errors.append(
+                    f"{cid}: negative-result/measurement candidate needs established_belief "
+                    "(a citable belief or practice the null overturns)"
+                )
+            for field in ("decision_if_supported", "decision_if_refuted"):
+                if not str(candidate.get(field, "")).strip():
+                    errors.append(f"{cid}: missing {field}")
+            supported = str(candidate.get("decision_if_supported", "")).strip()
+            refuted = str(candidate.get("decision_if_refuted", "")).strip()
+            if supported and supported == refuted:
+                errors.append(f"{cid}: supported and refuted outcomes must change different decisions")
+            if candidate.get("outcome") == "silence":
+                errors.append(f"{cid}: silence decision cannot be selected for execution")
+            warrant = candidate.get("agenda_warrant")
+            if not isinstance(warrant, dict):
+                errors.append(f"{cid}: agenda_warrant must be an object")
+            else:
+                for field in WARRANT_FIELDS:
+                    value = warrant.get(field)
+                    if value is None or (isinstance(value, str) and not value.strip()):
+                        errors.append(f"{cid}: agenda_warrant missing {field}")
 
     novelty_by_idea: dict[str, dict[str, Any]] = {}
     if isinstance(novelty, list):
@@ -178,6 +233,10 @@ def check_idea_report(report: dict[str, Any], min_fulltexts: int) -> dict[str, A
     for cid in candidate_ids:
         if cid not in novelty_by_idea:
             errors.append(f"{cid}: missing novelty review")
+    if len(gap_ids) < 2:
+        errors.append("idea review needs at least two evidenced gaps")
+    if not any(gap.get("kind") in {"method", "theory"} for gap in gaps if isinstance(gap, dict)):
+        errors.append("idea review needs a method/theory gap, not only a measurement curiosity")
 
     selected = str(decision.get("selected_idea", "")).strip()
     if decision:
@@ -193,11 +252,25 @@ def check_idea_report(report: dict[str, Any], min_fulltexts: int) -> dict[str, A
                 errors.append(f"selected idea {selected} has novelty status {status}")
             elif status == "caution":
                 warnings.append(f"selected idea {selected} has novelty status caution")
+        selected_reviews = [
+            review for review in novelty if isinstance(review, dict)
+            and review.get("idea_id") == selected
+        ]
+        if not any(
+            review.get("status") in {"clear", "caution"}
+            and review.get("reviewer_kind") in {"cross_family", "deterministic", "human"}
+            and str(review.get("verdict_id", "")).strip()
+            for review in selected_reviews
+        ):
+            errors.append(f"selected idea {selected} lacks independent novelty acceptance")
+        if not str(decision.get("evidence_scope", "")).strip():
+            errors.append("decision.evidence_scope must state the claim supported before experiments")
 
     verdict = "BLOCKED" if errors else "WARN" if warnings else "PASS"
     return {
         "schema_version": SCHEMA_VERSION,
         "checked_at": utc_now(),
+        "source_sha256": None,
         "verdict": verdict,
         "fulltext_count": fulltext_count,
         "min_fulltexts": min_fulltexts,
@@ -207,7 +280,9 @@ def check_idea_report(report: dict[str, Any], min_fulltexts: int) -> dict[str, A
         "selected_idea": selected,
         "errors": errors,
         "warnings": warnings,
-        "note": "PASS requires enough full-text evidence and a reviewed selected candidate.",
+        "note": "PASS requires enough full-text evidence, a reviewed selected candidate, "
+                "and the contribution worthiness fields (community_decision, worthiness, "
+                "venue_contract; established_belief for a negative-result candidate).",
     }
 
 
@@ -216,7 +291,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p_check = sub.add_parser("check", help="check an idea lab report")
     p_check.add_argument("--report", required=True)
-    p_check.add_argument("--min-fulltexts", type=int, default=3)
+    p_check.add_argument("--min-fulltexts", type=int, default=6)
     p_check.add_argument("--output", default="")
     p_check.set_defaults(func=cmd_check)
     args = parser.parse_args()
@@ -228,8 +303,11 @@ def main() -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    report = load_structured(Path(args.report).expanduser().resolve())
+    report_path = Path(args.report).expanduser().resolve()
+    report = load_structured(report_path)
     payload = check_idea_report(report, args.min_fulltexts)
+    import hashlib
+    payload["source_sha256"] = hashlib.sha256(report_path.read_bytes()).hexdigest()
     if args.output:
         atomic_write_json(Path(args.output).expanduser().resolve(), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))

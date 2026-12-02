@@ -6,9 +6,13 @@ checks; it does not replace the official CFP.
 
 ## 1. Required structure (desk reject if violated)
 
-- Long paper: up to 8 pages main content; unlimited references; required `Limitations`
-  after the conclusion and before references; optional `Ethical considerations`;
-  appendices after references in double-column format.
+- Long paper: official maximum of 8 pages main content; draft to approximately 8 pages
+  excluding References and Appendix; unlimited references; required `Limitations` after
+  the conclusion and before references; optional `Ethical considerations`; appendices
+  after references in double-column format.
+- Appendix (pipeline quality requirement, not an ARR rule): ship ≥12 pages of substantive
+  support after references, double-column and anonymized. ARR mandates no minimum
+  appendix length; the body must stay self-contained and within 8 pages.
 - `Limitations` discusses only limitations of the presented work; no new methods,
   results, or essential argumentation. Extra results hidden in Limitations or related
   work placed only in appendices are desk-reject abuses.
