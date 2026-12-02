@@ -153,3 +153,16 @@ null result 或弱模型结果可以成为 diagnostic/benchmark，只要数据�
 - PDF、匿名、artifact 和 ARR 合规通过。
 
 任何占位符、TODO、虚构引用、未核验数字或不可追溯 claim 都是阻断项。
+
+## 5. 大型 Harness Issue 的加固
+
+公共大型科研 harness 经常在相同运行问题上失败。ACL workflow 应保留这些 guard：
+
+- 静默跳过阶段 → `stage_gate.py`：每个非 skipped 阶段都要有 artifact 和 accepted evidence；
+- 自审自过 → `run_state.py`：`done` 是执行，`accepted` 必须有确定性、跨家族或人工 verdict；
+- GT 污染 → `experiment_integrity.py`：模型输出和未标注 proxy 不能当 dataset GT；
+- Provider/CLI 漂移 → `provider_probe.py`：先验证能力，失败时 fail-closed，不能静默切默认/昂贵模型；
+- 成本失控 → `budget_guard.py`：token、金额、GPU 小时和 reviewer 调用是执行 gate；
+- 长时间卡死 → `run_state.py heartbeat` 和 `watchdog.py`：检测停滞并推动，但 watchdog 不判断质量；
+- Skill 路由污染 → 保持一个 owning ACL workflow 和本地 scripts/references，不要把每阶段拆成隐式 skill；
+- 防御性 prose 泄漏 → integrity warning 留在日志，最终论文声音由 `prose-quality.md` 控制。

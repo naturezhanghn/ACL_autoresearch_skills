@@ -80,6 +80,32 @@ Verify 搜索信号
 
 指标改善不是论文结论，Guard 通过不是行为完全保持，`units_remaining=0` 也不是投稿许可。
 
+## 研究运行控制
+
+长任务用 `scripts/run_state.py` 区分执行与接受：
+
+```text
+pending → running → done
+                    ├─→ accepted
+                    └─→ failed / blocked
+skipped
+```
+
+`done` 只表示 artifact 写完；`accepted` 必须有确定性、跨家族或人工 verdict 和 trace。同家族 review 只能指导修改，不能接受阶段。`done` 但未 accepted 的阶段恢复时必须重新审计。
+
+```bash
+python3 scripts/run_state.py start \
+  --state logs/runs/run-001.json --root . --run-id run-001 \
+  --phases "idea_review,data_gate,pilot,experiment,analysis,paper_gate,citation_audit,independent_review,submission_prep"
+python3 scripts/run_state.py resume --state logs/runs/run-001.json
+```
+
+用 `scripts/stage_gate.py` 记录/检查阶段 evidence；结果进入论文前用 `scripts/experiment_integrity.py` 检查 GT provenance、结果文件和 eval wiring；用 `provider_probe.py`、`budget_guard.py`、`watchdog.py` 处理 provider 能力、预算和停滞。
+
+默认 `auto_proceed: true`：普通 checkpoint 报告、记录、同一 turn 继续；只有成本、伦理、不可逆操作或用户明确要求时才阻塞。不要把自动继续实现成“问一下，用户沉默就继续”。
+
+保持一个 owning ACL skill。阶段逻辑放在本地 scripts/references；不要为了模仿大目录把每个阶段都拆成隐式 skill。完整性警告和 provisional verdict 留在日志/gate artifact，不写成论文中的防御性 prose。
+
 ## 运行模式
 
 - **run**：从 idea 构建一篇或多篇论文。只有该模式可以构建数据或启动 GPU 实验。
@@ -230,7 +256,13 @@ python3 scripts/scientific_regression.py compare \
 
 使用所有可用 GPU，遵循 `references/gpu-orchestration.md`，用 `scripts/gpu_plan.py` 规划。绝不终止他人进程。共驻任务若是 yielding，按接近满容量规划并确认 telemetry 中它确实退让；若是 fixed，预留其显存并与它共跑。准备 shard、基线、消融或评估队列，避免单个任务结束后设备空闲。不要假设固定两张卡。
 
-结果与 Method 一致后再写 Experiments。
+结果与 Method 一致后再写 Experiments。结果进入论文前运行：
+
+```bash
+python3 scripts/experiment_integrity.py check \
+  --spec experiment-integrity.yaml \
+  --root .
+```
 
 ## 阶段 4：表格与图
 
@@ -308,6 +340,8 @@ stats JSON 和 timeline
 
 阶段路由使用 `scripts/acl_orchestrator.py`，持久化 `orchestrator-state.json` 和 `handoff.json`；平台期并行轮次使用 `scripts/worktree_lab.py`，要求所有分支的数据、seed、评估和预算一致。
 
+长任务使用 `scripts/run_state.py` 和 `scripts/stage_gate.py` 作为权威的 done/accepted ledger。只有 `done` 的阶段不是投稿证据；`done` 但未 `accepted` 的阶段恢复时要重新审计。
+
 ## 本地 References
 
 - `references/idea-and-data-gate.md`：预检、idea 审核、数据就绪、claim-evidence matrix 和指标 gate。
@@ -321,6 +355,7 @@ stats JSON 和 timeline
 - `references/acl-orchestrator.md`：ACL archetype、units、plateau 和 state 路由。
 - `references/worktree-lab.md`：fresh-context worktree 和 fork 选择规则。
 - `references/scientific-control-plane.md`：统一契约、搜索/验收分离、handoff、回归、evals 和 fork 调度。
+- `references/run-control.md`：可恢复 done/accepted 状态、阶段 evidence、完整性/provider/预算/watchdog gate 和 checkpoint 语义。
 - `references/autoresearch-retrospective.md`：成功/失败模式、anti-oracle/prior gate 和审计修复顺序。
 - `references/arr-submission-compliance.md`：ARR desk-reject 规避、Checklist、AI 披露、service contributor 和 resubmission。
 - `assets/acl-style-files-master/`：内置官方 ACL LaTeX 样式和示例。

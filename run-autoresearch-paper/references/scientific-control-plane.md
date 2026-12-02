@@ -236,6 +236,11 @@ not break the frozen comparison.
 evidence and next action. Downstream commands should read that artifact rather
 than reconstruct state from conversational memory.
 
+For long multi-phase runs, use `references/run-control.md` and
+`scripts/run_state.py` as the authoritative `done/accepted` ledger. The
+orchestrator chooses the next evidence gap; the run-control state records
+whether that gap was actually accepted.
+
 The final `submission_prep` hop always remains human-gated. ARR service
 contributors, author identities, domain/legal review, citation verification,
 and the final PDF remain external responsibilities. Never convert an

@@ -192,6 +192,10 @@ Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summ
 
 论文以最终证据支撑的最强贡献为主线，采用“问题 → 缺口 → 机制 → 证据 → 影响”的论证链。`references/prose-quality.md` 内化去 AI 味、去防御性写作、Nature/CCF 式 claim 纪律和 ACL 分节规则；`references/react-and-review.md` 提供本地审稿维度、统计/引用核查和独立 review 协议。
 
+### 8. 运行控制、恢复与 fail-closed
+
+长任务使用 `scripts/run_state.py` 维护 `done / accepted / failed / blocked`。`done` 只表示 artifact 写完，`accepted` 必须有确定性、跨家族或人工 verdict。`stage_gate.py` 检查阶段 evidence；`experiment_integrity.py` 检查 GT provenance、结果文件和 eval wiring；`provider_probe.py`、`budget_guard.py`、`watchdog.py` 分别处理 provider 能力、预算和停滞。普通 checkpoint 默认非阻塞，只有成本、伦理、不可逆操作或用户明确要求时才阻塞。
+
 ## 阶段说明
 
 ### 阶段 0：执行前优化
@@ -235,6 +239,9 @@ run-autoresearch-paper-cn/
 │   ├── experiment-contract.example.yaml
 │   ├── experiment-loop.example.yaml
 │   ├── scientific-regression.example.yaml
+│   ├── experiment-integrity.example.yaml
+│   ├── providers.example.yaml
+│   ├── budget.example.yaml
 │   ├── acl-style-files-master/
 │   └── acl-style-files-master.zip
 ├── references/

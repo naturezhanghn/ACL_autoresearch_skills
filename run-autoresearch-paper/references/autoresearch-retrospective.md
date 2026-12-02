@@ -386,3 +386,26 @@ When several failures coexist, repair in this order:
 
 Do not spend a GPU hour on a new method while any of items 1–3 is unresolved.
 
+## Large-Harness Issue Hardening
+
+Public large research harnesses repeatedly fail in the same operational ways.
+Keep these guards in the ACL workflow:
+
+- silent stage skipping → `stage_gate.py`: every non-skipped phase needs an
+  artifact and accepted evidence;
+- self-acquittal → `run_state.py`: `done` is execution; `accepted` needs a
+  deterministic, cross-family, or human verdict;
+- contaminated ground truth → `experiment_integrity.py`: model outputs and
+  unlabeled proxies cannot serve as dataset GT;
+- provider/CLI drift → `provider_probe.py`: validate capabilities and fail
+  closed instead of silently switching to a default or expensive model;
+- runaway cost → `budget_guard.py`: token, money, GPU-hour, and reviewer-call
+  limits are execution gates;
+- long-run stalls → `run_state.py heartbeat` and `watchdog.py`: detect
+  staleness and nudge; the watchdog never judges quality;
+- skill-routing pollution → keep one owning ACL workflow with local
+  scripts/references; do not split every stage into an implicitly discoverable
+  skill;
+- defensive prose leakage → keep integrity warnings in logs and apply
+  `prose-quality.md` only to the final manuscript voice.
+

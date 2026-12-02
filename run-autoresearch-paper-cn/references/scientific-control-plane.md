@@ -190,4 +190,6 @@ invariants:
 
 `metric_loop` 和 `acl_orchestrator` 写 `handoff.json`。下游命令读取 artifact，不从聊天记忆重建状态。
 
+长多阶段运行使用 `references/run-control.md` 和 `scripts/run_state.py` 作为权威的 `done/accepted` ledger。Orchestrator 选择下一个证据缺口；run-control state 记录该缺口是否真的被接受。
+
 最终 `submission_prep` 永远人工门。ARR service contributor、作者身份、领域/法律 review、引用核验和最终 PDF 都是外部责任。不得把 orchestrator `DONE` 转成自动投稿。

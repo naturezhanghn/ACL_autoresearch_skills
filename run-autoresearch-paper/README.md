@@ -208,6 +208,12 @@ Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summ
 
 论文以最终证据支撑的最强贡献为主线，采用问题 → 缺口 → 机制 → 证据 → 影响的论证链。`references/prose-quality.md` 内化去 AI 味、去防御性写作、Nature/CCF 式 claim 纪律和 ACL 分节规则；`references/react-and-review.md` 提供本地审稿维度、统计与引用核查、独立 review 协议。不要为了写作或审稿再调用外部 CCF/Nature skill。
 
+### 8. 运行控制、恢复与 fail-closed
+
+长任务使用 `scripts/run_state.py` 维护 `pending / running / done / accepted / failed / blocked / skipped`。`done` 只表示 artifact 写完了，`accepted` 才表示独立确定性、跨家族或人工 gate 通过；同家族 review 只能作为 provisional signal。
+
+`scripts/stage_gate.py` 检查每阶段 evidence；`scripts/experiment_integrity.py` 检查 GT provenance、结果文件和 eval wiring；`provider_probe.py` 校验 provider/JSON 能力；`budget_guard.py` 控制 token/成本/GPU 时间；`watchdog.py` 只检测停滞，不判定质量。普通 checkpoint 默认非阻塞；只有成本、伦理、不可逆操作或用户明确要求时才阻塞。
+
 ## 阶段说明
 
 ### Phase 0：预执行优化
@@ -254,6 +260,7 @@ run-autoresearch-paper/
 │   ├── autoresearch-retrospective.md # observed success/failure field guide
 │   ├── section-by-section-authoring.md # eight-part, unit-by-unit writing loop
 │   ├── prose-quality.md             # claim-first, anti-defensive, de-AI prose standard
+│   ├── run-control.md               # resumable states, evidence gates, integrity/provider/budget/watchdog
 │   └── scientific-control-plane.md  # contract, handoff, regression, evals, fork schedule
 └── scripts/
     ├── init_idea_run.py             # 初始化单个想法的输出骨架和统计文件
@@ -265,6 +272,12 @@ run-autoresearch-paper/
     ├── worktree_lab.py              # fork-and-flush Git worktree 管理
     ├── scientific_regression.py     # baseline/candidate 科学回归门
     ├── evals_analyzer.py            # results.tsv 趋势与平台期分析
+    ├── run_state.py                 # done/accepted 状态与断点恢复
+    ├── stage_gate.py                # 阶段 evidence 门
+    ├── experiment_integrity.py      # GT/结果/eval wiring 完整性审计
+    ├── provider_probe.py            # provider 能力与 fail-closed 检查
+    ├── budget_guard.py              # token/成本/GPU/审稿预算
+    ├── watchdog.py                  # 停滞检测（不判定质量）
     ├── audit_snapshot.py            # 只读 PDF/artifact/review/stats 快照
     ├── gpu_status.py                # 读取 GPU、进程、显存和利用率
     ├── gpu_plan.py                  # 生成共驻 GPU 调度计划
@@ -280,7 +293,10 @@ run-autoresearch-paper/
 └── assets/
     ├── experiment-loop.example.yaml
     ├── experiment-contract.example.yaml
-    └── scientific-regression.example.yaml
+    ├── scientific-regression.example.yaml
+    ├── experiment-integrity.example.yaml
+    ├── providers.example.yaml
+    └── budget.example.yaml
 ```
 
 运行集成测试：

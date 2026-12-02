@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Manage resumable ACL research phases with explicit acceptance receipts."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterator
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows fallback
+    fcntl = None
+
+
+SCHEMA_VERSION = "1.0"
+PHASE_STATUSES = {"pending", "running", "done", "failed", "blocked", "skipped", "accepted"}
+SETTABLE_STATUSES = PHASE_STATUSES - {"accepted"}
+ACCEPTING_REVIEWER_KINDS = {"cross_family", "deterministic", "human"}
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    with temp.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    os.replace(temp, path)
+
+
+@contextmanager
+def state_lock(path: Path) -> Iterator[None]:
+    """Serialize state mutations where fcntl is available."""
+
+    lock_path = path.with_suffix(path.suffix + ".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+", encoding="utf-8") as handle:
+        if fcntl is not None:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            if fcntl is not None:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def phase_names(raw: str) -> list[str]:
+    names = [item.strip() for item in raw.split(",") if item.strip()]
+    if not names:
+        raise ValueError("at least one phase is required")
+    if len(names) != len(set(names)):
+        raise ValueError("phase names must be unique")
+    return names
+
+
+def validate_state(state: dict[str, Any]) -> None:
+    required = {
+        "schema_version", "run_id", "root", "phases", "created_at", "updated_at",
+        "auto_proceed", "blocking_checkpoints",
+    }
+    missing = required - set(state)
+    if missing:
+        raise ValueError(f"state missing fields: {sorted(missing)}")
+    if state["schema_version"] != SCHEMA_VERSION:
+        raise ValueError(f"unsupported state schema: {state['schema_version']}")
+    if not isinstance(state["run_id"], str) or not state["run_id"].strip():
+        raise ValueError("run_id must be a non-empty string")
+    if not isinstance(state["root"], str) or not state["root"]:
+        raise ValueError("root must be a non-empty string")
+    if not isinstance(state["auto_proceed"], bool):
+        raise ValueError("auto_proceed must be boolean")
+    if not isinstance(state["blocking_checkpoints"], list):
+        raise ValueError("blocking_checkpoints must be a list")
+    if not isinstance(state["phases"], dict) or not state["phases"]:
+        raise ValueError("phases must be a non-empty object")
+    for name, phase in state["phases"].items():
+        if not isinstance(phase, dict):
+            raise ValueError(f"phase {name} must be an object")
+        status = phase.get("status")
+        if status not in PHASE_STATUSES:
+            raise ValueError(f"phase {name} has invalid status: {status}")
+        if status == "accepted":
+            if not phase.get("verdict_id") or not phase.get("reviewer"):
+                raise ValueError(f"accepted phase {name} needs verdict_id and reviewer")
+            if phase.get("reviewer_kind") not in ACCEPTING_REVIEWER_KINDS:
+                raise ValueError(
+                    f"accepted phase {name} needs reviewer_kind in {sorted(ACCEPTING_REVIEWER_KINDS)}"
+                )
+
+
+def load_state(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        raise FileNotFoundError(f"state not found: {path}")
+    state = json.loads(path.read_text(encoding="utf-8"))
+    validate_state(state)
+    return state
+
+
+def save_state(path: Path, state: dict[str, Any]) -> None:
+    state["updated_at"] = utc_now()
+    validate_state(state)
+    atomic_write_json(path, state)
+
+
+def phase_for(state: dict[str, Any], name: str) -> dict[str, Any]:
+    phase = state["phases"].get(name)
+    if phase is None:
+        raise ValueError(f"unknown phase: {name}")
+    return phase
+
+
+def artifact_path(state: dict[str, Any], artifact: str) -> Path:
+    root = Path(state["root"]).expanduser().resolve()
+    candidate = Path(artifact).expanduser()
+    return candidate if candidate.is_absolute() else (root / candidate).resolve()
+
+
+def cmd_start(args: argparse.Namespace) -> int:
+    path = Path(args.state).expanduser().resolve()
+    if path.exists() and not args.force:
+        raise FileExistsError(f"state exists: {path}; pass --force to replace")
+    names = phase_names(args.phases)
+    now = utc_now()
+    state = {
+        "schema_version": SCHEMA_VERSION,
+        "run_id": args.run_id,
+        "root": str(Path(args.root).expanduser().resolve()),
+        "auto_proceed": args.auto_proceed,
+        "blocking_checkpoints": [
+            item.strip() for item in args.blocking_checkpoints.split(",") if item.strip()
+        ],
+        "phases": {
+            name: {
+                "status": "pending",
+                "artifact": "",
+                "verdict_id": "",
+                "reviewer": "",
+                "reviewer_kind": "",
+                "trace": "",
+                "notes": "",
+                "updated_at": now,
+            }
+            for name in names
+        },
+        "created_at": now,
+        "updated_at": now,
+    }
+    save_state(path, state)
+    print(json.dumps({"state": str(path), "run": state}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_set(args: argparse.Namespace) -> int:
+    path = Path(args.state).expanduser().resolve()
+    with state_lock(path):
+        state = load_state(path)
+        phase = phase_for(state, args.phase)
+        if phase["status"] == "accepted":
+            raise ValueError(f"phase {args.phase} is already accepted")
+        if args.status not in SETTABLE_STATUSES:
+            raise ValueError(f"status must be one of {sorted(SETTABLE_STATUSES)}")
+        if args.status == "done":
+            if not args.artifact:
+                raise ValueError("done requires --artifact")
+            if not artifact_path(state, args.artifact).exists():
+                raise FileNotFoundError(f"artifact does not exist: {args.artifact}")
+        phase["status"] = args.status
+        if args.artifact:
+            phase["artifact"] = args.artifact
+        if args.notes:
+            phase["notes"] = args.notes
+        phase["updated_at"] = utc_now()
+        save_state(path, state)
+    print(json.dumps({"phase": args.phase, "state": phase, "next": resume_phase(state)},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_accept(args: argparse.Namespace) -> int:
+    path = Path(args.state).expanduser().resolve()
+    with state_lock(path):
+        state = load_state(path)
+        phase = phase_for(state, args.phase)
+        if phase["status"] != "done":
+            raise ValueError(
+                f"phase {args.phase} must be done before accept; current={phase['status']}"
+            )
+        if not args.verdict_id or not args.reviewer:
+            raise ValueError("accept requires --verdict-id and --reviewer")
+        if args.reviewer_kind not in ACCEPTING_REVIEWER_KINDS:
+            raise ValueError(
+                "accept requires reviewer kind cross_family, deterministic, or human; "
+                "same_family/unknown reviews remain provisional"
+            )
+        phase.update(
+            {
+                "status": "accepted",
+                "verdict_id": args.verdict_id,
+                "reviewer": args.reviewer,
+                "reviewer_kind": args.reviewer_kind,
+                "trace": args.trace,
+                "updated_at": utc_now(),
+            }
+        )
+        if args.artifact:
+            phase["artifact"] = args.artifact
+        save_state(path, state)
+    print(json.dumps({"accepted": args.phase, "state": phase, "next": resume_phase(state)},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
+def resume_phase(state: dict[str, Any]) -> str:
+    for name, phase in state["phases"].items():
+        if phase["status"] not in {"accepted", "skipped"}:
+            return name
+    return "COMPLETE"
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    state = load_state(Path(args.state).expanduser().resolve())
+    target = resume_phase(state)
+    print(json.dumps({"run_id": state["run_id"], "resume_phase": target,
+                      "status": "complete" if target == "COMPLETE" else "resume"},
+                     ensure_ascii=False, indent=2))
+    return 0 if target != "COMPLETE" else 3
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    state = load_state(Path(args.state).expanduser().resolve())
+    counts: dict[str, int] = {}
+    for phase in state["phases"].values():
+        counts[phase["status"]] = counts.get(phase["status"], 0) + 1
+    print(json.dumps({"run_id": state["run_id"], "root": state["root"],
+                      "auto_proceed": state["auto_proceed"],
+                      "blocking_checkpoints": state["blocking_checkpoints"],
+                      "resume_phase": resume_phase(state),
+                      "counts": counts,
+                      "phases": state["phases"]},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_heartbeat(args: argparse.Namespace) -> int:
+    path = Path(args.state).expanduser().resolve()
+    with state_lock(path):
+        state = load_state(path)
+        state["updated_at"] = utc_now()
+        save_state(path, state)
+    print(json.dumps({"run_id": state["run_id"], "updated_at": state["updated_at"]},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    state = load_state(Path(args.state).expanduser().resolve())
+    print(json.dumps({"valid": True, "run_id": state["run_id"],
+                      "resume_phase": resume_phase(state)}, indent=2))
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_start = sub.add_parser("start", help="start a run with an ordered phase list")
+    p_start.add_argument("--state", required=True)
+    p_start.add_argument("--root", required=True)
+    p_start.add_argument("--run-id", required=True)
+    p_start.add_argument("--phases", required=True, help="comma-separated phase names")
+    p_start.add_argument("--auto-proceed", action=argparse.BooleanOptionalAction, default=True)
+    p_start.add_argument(
+        "--blocking-checkpoints",
+        default="cost,ethics,irreversible_submission",
+        help="comma-separated checkpoints that may block even when auto-proceed is true",
+    )
+    p_start.add_argument("--force", action="store_true")
+    p_start.set_defaults(func=cmd_start)
+
+    p_set = sub.add_parser("set", help="set an execution status")
+    p_set.add_argument("--state", required=True)
+    p_set.add_argument("--phase", required=True)
+    p_set.add_argument("--status", required=True, choices=sorted(SETTABLE_STATUSES))
+    p_set.add_argument("--artifact", default="")
+    p_set.add_argument("--notes", default="")
+    p_set.set_defaults(func=cmd_set)
+
+    p_accept = sub.add_parser("accept", help="record a cross-family/deterministic/human verdict")
+    p_accept.add_argument("--state", required=True)
+    p_accept.add_argument("--phase", required=True)
+    p_accept.add_argument("--verdict-id", required=True)
+    p_accept.add_argument("--reviewer", required=True)
+    p_accept.add_argument("--reviewer-kind", required=True,
+                          choices=sorted(ACCEPTING_REVIEWER_KINDS))
+    p_accept.add_argument("--trace", default="")
+    p_accept.add_argument("--artifact", default="")
+    p_accept.set_defaults(func=cmd_accept)
+
+    p_resume = sub.add_parser("resume", help="show the first non-terminal phase")
+    p_resume.add_argument("--state", required=True)
+    p_resume.set_defaults(func=cmd_resume)
+
+    p_status = sub.add_parser("status", help="show run status")
+    p_status.add_argument("--state", required=True)
+    p_status.set_defaults(func=cmd_status)
+
+    p_heartbeat = sub.add_parser("heartbeat", help="touch the run timestamp")
+    p_heartbeat.add_argument("--state", required=True)
+    p_heartbeat.set_defaults(func=cmd_heartbeat)
+
+    p_validate = sub.add_parser("validate", help="validate a state file")
+    p_validate.add_argument("--state", required=True)
+    p_validate.set_defaults(func=cmd_validate)
+
+    args = parser.parse_args()
+    try:
+        return args.func(args)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

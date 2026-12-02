@@ -69,6 +69,10 @@ Idea review 关注研究价值、重叠风险、数据可得性和实验是否�
 
 论文不是实验日志或项目总结。写作以最终证据支撑的最强贡献为主线，采用问题 → 缺口 → 机制 → 证据 → 影响的论证链。`prose-quality.md` 将去 AI 味、去防御性写作、Nature/CCF 式 claim 纪律和 ACL 分节规则内化到本 skill；审稿使用本地 rubric、统计核查、引用核查和独立 mock review，不需要外部 skill。
 
+### 9. 运行控制、恢复与 fail-closed
+
+长任务用 `run_state.py` 区分 `done` 与 `accepted`：`done` 只表示 artifact 写完，`accepted` 必须有确定性、跨家族或人工 verdict。`stage_gate.py` 检查阶段证据；`experiment_integrity.py` 检查 GT provenance、结果文件和 eval wiring；`provider_probe.py`、`budget_guard.py` 和 `watchdog.py` 分别处理 provider 能力、预算和停滞。普通 checkpoint 非阻塞，只有成本、伦理、不可逆操作等显式 gate 才阻塞。
+
 ## 工作流
 
 ```text
@@ -123,9 +127,12 @@ ACL_autoresearch_skills/
     │   ├── experiment-contract.example.yaml
     │   ├── experiment-loop.example.yaml
     │   ├── scientific-regression.example.yaml
+    │   ├── experiment-integrity.example.yaml
+    │   ├── providers.example.yaml
+    │   ├── budget.example.yaml
     │   ├── acl-style-files-master/      # 完整 AutoResearch / ACL LaTeX 模板
     │   └── acl-style-files-master.zip   # 原始归档
-    ├── schemas/                         # contract / loop / orchestrator / worktree / regression / evals
+    ├── schemas/                         # contract / run state / evidence / integrity / provider / budget / loop / worktree
     ├── tests/test_automation.py
     ├── references/
     │   ├── acl-paper-contract.md
@@ -137,6 +144,7 @@ ACL_autoresearch_skills/
     │   ├── portfolio-idea-synthesis.md
     │   ├── react-and-review.md
     │   ├── prose-quality.md
+    │   ├── run-control.md
     │   ├── scientific-control-plane.md
     │   └── stats-and-logging.md
     └── scripts/
@@ -149,6 +157,12 @@ ACL_autoresearch_skills/
         ├── worktree_lab.py
         ├── scientific_regression.py
         ├── evals_analyzer.py
+        ├── run_state.py
+        ├── stage_gate.py
+        ├── experiment_integrity.py
+        ├── provider_probe.py
+        ├── budget_guard.py
+        ├── watchdog.py
         ├── audit_snapshot.py
         ├── gpu_status.py
         ├── gpu_plan.py
@@ -169,6 +183,7 @@ ACL_autoresearch_skills/
 - `acl-paper-contract.md`：ACL 论文结构、表格、图片、引用和工件要求；
 - `react-and-review.md`：审稿循环、拒稿风险和修订策略；
 - `prose-quality.md`：本地化的 claim-first 写作、去 AI 味、去防御性写作和分节文风规则；
+- `run-control.md`：可恢复 done/accepted 状态、阶段 evidence、完整性/provider/预算/watchdog gate 和 checkpoint 语义；
 - `scientific-control-plane.md`：统一契约、搜索/验收分离、handoff、科学回归、趋势分析和 fork 调度；
 - `stats-and-logging.md`：token、耗时、GPU、运行状态和统计记录；
 - `gpu-orchestration.md`：多 GPU、共驻任务和安全资源规划；
@@ -185,6 +200,12 @@ ACL_autoresearch_skills/
 - `worktree_lab.py`：为 fork-and-flush 调度、创建 Git worktree、记录协议哈希和 winner；
 - `scientific_regression.py`：比较 baseline/candidate 的指标与 split/evaluator/泄漏不变量，输出 `STABLE / REVISE`；
 - `evals_analyzer.py`：分析 `results.tsv` 的平台期、keep/discard、Guard 失败和指标振荡；
+- `run_state.py`：维护 `pending/running/done/accepted`、断点恢复和接受凭证；
+- `stage_gate.py`：检查阶段 evidence 和 artifact，阻止静默跳步；
+- `experiment_integrity.py`：检查 GT provenance、结果文件和 eval wiring；
+- `provider_probe.py`：检查 provider 配置和 chat/JSON 能力，失败时 fail-closed；
+- `budget_guard.py`：检查 token、成本、GPU 时间和 reviewer 调用预算；
+- `watchdog.py`：检测停滞心跳，不判定研究质量；
 - `gpu_status.py`：查看 GPU、显存、利用率和现有进程；
 - `gpu_plan.py`：规划多卡和共驻任务，避免终止其他人的进程；
 - `record_stats.py`：以原子方式更新阶段、耗时、GPU、token 和产物记录；
@@ -315,6 +336,7 @@ git grep -n -I -E 'sk-[A-Za-z0-9_-]{20,}|github_pat_|hf_[A-Za-z0-9]{30,}|BEGIN .
 - 模板来源与校验信息：[`run-autoresearch-paper/assets/ACL_TEMPLATE_PROVENANCE.md`](run-autoresearch-paper/assets/ACL_TEMPLATE_PROVENANCE.md)；
 - 统计与 token 记录：[`run-autoresearch-paper/references/stats-and-logging.md`](run-autoresearch-paper/references/stats-and-logging.md)；
 - 写作与审稿质量：[`run-autoresearch-paper/references/prose-quality.md`](run-autoresearch-paper/references/prose-quality.md)；
+- 运行控制与恢复：[`run-autoresearch-paper/references/run-control.md`](run-autoresearch-paper/references/run-control.md)；
 - 科学控制面：[`run-autoresearch-paper/references/scientific-control-plane.md`](run-autoresearch-paper/references/scientific-control-plane.md)；
 - ARR 提交检查：[`run-autoresearch-paper/references/arr-submission-compliance.md`](run-autoresearch-paper/references/arr-submission-compliance.md)。
 - 经验与失败模式：[`run-autoresearch-paper/references/autoresearch-retrospective.md`](run-autoresearch-paper/references/autoresearch-retrospective.md)。

@@ -428,5 +428,214 @@ class WorktreeLabTest(unittest.TestCase):
             self.assertEqual(json.loads(early.stdout)["trigger"], "early")
 
 
+class RunStateTest(unittest.TestCase):
+    def test_done_accept_resume_and_progress(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            state = base / "state.json"
+            artifact = base / "idea_review.md"
+            artifact.write_text("reviewed\n", encoding="utf-8")
+            run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "start",
+                 "--state", str(state), "--root", str(base), "--run-id", "run-1",
+                 "--phases", "idea_review,paper_gate"],
+                base,
+            )
+            done = run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "set",
+                 "--state", str(state), "--phase", "idea_review",
+                 "--status", "done", "--artifact", "idea_review.md"],
+                base,
+            )
+            self.assertIn('"next": "idea_review"', done.stdout)
+            accepted = run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "accept",
+                 "--state", str(state), "--phase", "idea_review",
+                 "--verdict-id", "gate:1", "--reviewer", "deterministic:test",
+                 "--reviewer-kind", "deterministic"],
+                base,
+            )
+            self.assertIn('"next": "paper_gate"', accepted.stdout)
+            resumed = run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "resume",
+                 "--state", str(state)],
+                base,
+            )
+            self.assertIn('"resume_phase": "paper_gate"', resumed.stdout)
+            status = run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "status",
+                 "--state", str(state)],
+                base,
+            )
+            self.assertIn('"accepted": 1', status.stdout)
+
+
+class StageGateTest(unittest.TestCase):
+    def test_evidence_required_for_acceptance(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            state = base / "state.json"
+            evidence = base / "stage_evidence.jsonl"
+            artifact = base / "review.md"
+            artifact.write_text("reviewed\n", encoding="utf-8")
+            run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "start",
+                 "--state", str(state), "--root", str(base), "--run-id", "run-2",
+                 "--phases", "idea_review"],
+                base,
+            )
+            run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "set",
+                 "--state", str(state), "--phase", "idea_review",
+                 "--status", "done", "--artifact", "review.md"],
+                base,
+            )
+            run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "accept",
+                 "--state", str(state), "--phase", "idea_review",
+                 "--verdict-id", "gate:2", "--reviewer", "deterministic:test",
+                 "--reviewer-kind", "deterministic"],
+                base,
+            )
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "stage_gate.py"), "check",
+                 "--state", str(state), "--evidence", str(evidence)],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+            run(
+                [sys.executable, str(SCRIPTS / "stage_gate.py"), "record",
+                 "--evidence", str(evidence), "--phase", "idea_review",
+                 "--artifact", "review.md", "--verdict", "PASS",
+                 "--reviewer", "deterministic:test",
+                 "--reviewer-kind", "deterministic", "--verdict-id", "gate:2"],
+                base,
+            )
+            passed = run(
+                [sys.executable, str(SCRIPTS / "stage_gate.py"), "check",
+                 "--state", str(state), "--evidence", str(evidence),
+                 "--review-phases", "idea_review"],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+
+
+class ExperimentIntegrityTest(unittest.TestCase):
+    def test_real_gt_pass_and_model_output_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            (base / "eval.py").write_text(
+                "macro_f1 = 1\nprint(macro_f1)\n", encoding="utf-8"
+            )
+            (base / "splits.json").write_text('{"test": 1}\n', encoding="utf-8")
+            (base / "test.jsonl").write_text('{"label": 1}\n', encoding="utf-8")
+            (base / "result.json").write_text('{"macro_f1": 0.7}\n', encoding="utf-8")
+            spec = base / "integrity.json"
+            payload = {
+                "eval_script": "eval.py",
+                "split_file": "splits.json",
+                "ground_truth": {
+                    "source_type": "dataset_label",
+                    "path": "test.jsonl",
+                    "field": "label",
+                },
+                "metrics": [
+                    {"name": "macro_f1", "result_file": "result.json",
+                     "json_path": "macro_f1"}
+                ],
+            }
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            passed = run(
+                [sys.executable, str(SCRIPTS / "experiment_integrity.py"), "check",
+                 "--spec", str(spec), "--root", str(base)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            payload["ground_truth"]["source_type"] = "model_output"
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "experiment_integrity.py"), "check",
+                 "--spec", str(spec), "--root", str(base)],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
+class ProviderProbeTest(unittest.TestCase):
+    def test_missing_key_blocks_static_probe(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            config = base / "providers.json"
+            config.write_text(json.dumps({"providers": [{
+                "name": "example",
+                "type": "openai_chat",
+                "base_url": "https://example.invalid/v1",
+                "model": "test-model",
+                "api_key_env": "THIS_ENV_SHOULD_NOT_EXIST_12345",
+                "requires": ["chat"],
+            }]}), encoding="utf-8")
+            result = run(
+                [sys.executable, str(SCRIPTS / "provider_probe.py"), "check",
+                 "--config", str(config)],
+                base,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', result.stdout)
+
+
+class BudgetGuardTest(unittest.TestCase):
+    def test_warn_and_block(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            budget = base / "budget.json"
+            usage = base / "usage.json"
+            budget.write_text('{"max_total_tokens": 100}\n', encoding="utf-8")
+            usage.write_text('{"total_tokens": 90}\n', encoding="utf-8")
+            warned = run(
+                [sys.executable, str(SCRIPTS / "budget_guard.py"), "check",
+                 "--budget", str(budget), "--usage", str(usage)],
+                base,
+                check=False,
+            )
+            self.assertEqual(warned.returncode, 1)
+            self.assertIn('"verdict": "WARN"', warned.stdout)
+            usage.write_text('{"total_tokens": 110}\n', encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "budget_guard.py"), "check",
+                 "--budget", str(budget), "--usage", str(usage)],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
+class WatchdogTest(unittest.TestCase):
+    def test_stale_run_detection(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            state = base / "state.json"
+            run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "start",
+                 "--state", str(state), "--root", str(base), "--run-id", "run-3",
+                 "--phases", "idea_review"],
+                base,
+            )
+            result = run(
+                [sys.executable, str(SCRIPTS / "watchdog.py"), "check",
+                 "--state", str(state), "--stale-seconds", "1",
+                 "--now", "2030-01-01T00:00:00+00:00"],
+                base,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('"status": "STALE"', result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

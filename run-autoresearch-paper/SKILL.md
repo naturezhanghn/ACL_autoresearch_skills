@@ -92,6 +92,45 @@ claim audit -> independent review -> human release decision
 An improved search metric is not a result claim. A green Guard is not proof of
 behavior preservation. `units_remaining = 0` is not permission to submit.
 
+## Research Run Control
+
+Long runs use `scripts/run_state.py` to separate execution from acceptance:
+
+```text
+pending → running → done
+                    ├─→ accepted
+                    └─→ failed / blocked
+skipped
+```
+
+`done` means the artifact exists. `accepted` means an independent deterministic,
+cross-family, or human gate recorded a verdict and trace. A same-family review
+may guide revision, but it is provisional and cannot mark a phase accepted.
+`done`-but-unaccepted phases are audited again on resume.
+
+```bash
+python3 scripts/run_state.py start \
+  --state logs/runs/run-001.json --root . --run-id run-001 \
+  --phases "idea_review,data_gate,pilot,experiment,analysis,paper_gate,citation_audit,independent_review,submission_prep"
+python3 scripts/run_state.py resume --state logs/runs/run-001.json
+```
+
+Record stage evidence with `scripts/stage_gate.py`; missing evidence or a
+missing artifact blocks the run. Validate GT provenance and metric result files
+with `scripts/experiment_integrity.py` before using results as paper evidence.
+Use `provider_probe.py`, `budget_guard.py`, and `watchdog.py` to fail closed on
+provider drift, budget overruns, and stale runs.
+
+The default `auto_proceed: true` makes ordinary checkpoints non-blocking:
+report, record, and continue in the same turn. Only explicit cost, ethics,
+irreversible-action, or user-requested checkpoints may block. Do not implement
+auto-proceed as “ask and continue if the user is silent.”
+
+Keep the workflow as one owning ACL skill. Stage logic stays in local scripts
+and references; do not split every stage into an implicitly discoverable skill.
+Integrity warnings and provisional verdicts stay in logs and gate artifacts;
+they do not become defensive prose in the paper.
+
 ## Operating Modes
 
 Select the mode from the request before taking action:
@@ -270,6 +309,8 @@ logs/metric-loop-001/results.tsv` and `scripts/scientific_regression.py compare
 --spec logs/scientific-regression.yaml`. Use
 `scripts/worktree_lab.py schedule` before creating fork branches; record split
 and evaluator hashes in the worktree manifest.
+Before results enter the paper, run
+`scripts/experiment_integrity.py check --spec experiment-integrity.yaml`.
 
 Required before leaving this phase:
 
@@ -382,6 +423,8 @@ For routed ACL research phases, use `scripts/acl_orchestrator.py` and persist
 predicate, units, pending verification, checkpoints, and blockers. For
 plateau-triggered parallel rounds, use `scripts/worktree_lab.py` and require
 identical data, seeds, evaluation, Guard, and budgets across branches.
+For long runs, `run_state.py` plus `stage_gate.py` is the authoritative
+done/accepted ledger. A phase that is only `done` is not submission evidence.
 
 ## References
 
@@ -396,6 +439,7 @@ identical data, seeds, evaluation, Guard, and budgets across branches.
 - `references/acl-orchestrator.md`: ACL archetypes, units, plateau, and state routing.
 - `references/worktree-lab.md`: fresh-context worktrees and fork selection rules.
 - `references/scientific-control-plane.md`: unified contract, search/acceptance separation, handoff, regression, evals, and fork scheduling.
+- `references/run-control.md`: resumable done/accepted states, stage evidence, integrity/provider/budget/watchdog gates, and checkpoint semantics.
 - `references/autoresearch-retrospective.md`: observed successes, failure catalogue, anti-oracle/prior gates, and audit repair order.
 - `references/arr-submission-compliance.md`: ARR desk-reject avoidance, checklist, AI disclosure, service contributor, and resubmission rules.
 - `assets/acl-style-files-master/`: bundled official ACL LaTeX style files and examples.

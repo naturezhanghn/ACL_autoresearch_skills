@@ -92,6 +92,13 @@ logs/orchestrator-state.json
 logs/checkpoints/cycle-*.json
 logs/handoff.json
 
+logs/runs/<run_id>.json
+logs/stage_evidence.jsonl
+logs/integrity_report.json
+logs/provider_capabilities.json
+logs/budget_report.json
+logs/watchdog.json
+
 logs/scientific-regression.yaml
 logs/scientific-regression.json
 
@@ -105,6 +112,8 @@ logs/fork-round-*/
 - `holdout.json`：独立验收证据，不能作为搜索信号。
 - `handoff.json`：循环或 orchestrator 阶段的机器可读输出。
 - `orchestrator-state.json`：进度 units、pending verification、plateau 和 hop 结果。
+- `runs/<run_id>.json` 区分 `done` 和 `accepted`；`stage_evidence.jsonl` 记录 accepted artifact 和 verdict provenance。
+- Integrity、provider、budget、watchdog 报告都是执行 gate，不是论文质量分数。
 - `scientific-regression.json`：指标回归和协议不变量变化；`evals.json`：TSV 趋势和平台期诊断。
 - `manifest.json`/`winner.json`：分支协议、任务、指标和选中 commit；不等于合并或论文录用。
 

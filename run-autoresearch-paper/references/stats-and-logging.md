@@ -94,6 +94,13 @@ logs/orchestrator-state.json
 logs/checkpoints/cycle-*.json
 logs/handoff.json
 
+logs/runs/<run_id>.json
+logs/stage_evidence.jsonl
+logs/integrity_report.json
+logs/provider_capabilities.json
+logs/budget_report.json
+logs/watchdog.json
+
 logs/scientific-regression.yaml
 logs/scientific-regression.json
 
@@ -108,6 +115,10 @@ logs/fork-round-*/
 - `handoff.json` is the machine-readable output of a loop or orchestrator stage.
 - `orchestrator-state.json` records progress units, pending verification,
   plateau, and hop outcomes.
+- `runs/<run_id>.json` separates `done` from `accepted`; `stage_evidence.jsonl`
+  records the accepted artifact and verdict provenance.
+- Integrity, provider, budget, and watchdog reports are execution gates, not
+  paper quality scores.
 - `scientific-regression.json` records metric regressions and changed protocol
   invariants; `evals.json` records TSV trends and plateau diagnosis.
 - `manifest.json` and `winner.json` record branch parity, assignments, metrics,

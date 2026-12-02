@@ -1,0 +1,13 @@
+eval_script: code/evaluate.py
+split_file: data/splits.json
+ground_truth:
+  source_type: dataset_label
+  path: data/test.jsonl
+  field: label
+metrics:
+  - name: macro_f1
+    result_file: results/main.json
+    json_path: macro_f1
+  - name: exact_match
+    result_file: results/main.json
+    json_path: exact_match
