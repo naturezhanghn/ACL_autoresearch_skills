@@ -160,7 +160,22 @@ thresholds.
 Before claiming a numeric style threshold, build or cite an ACL-specific
 corpus. Until then, treat the checker as a warning system.
 
-## 9. Final Gate
+## 9. Derivation Claims
+
+For a theorem, lemma, approximation, bound, or complexity result:
+
+- use `proof` only for a complete proof under stated assumptions;
+- use `approximately`, `under the assumption`, or `in the tested regime` for an
+  approximation;
+- state the scope and the failure condition;
+- point to `logs/derivation/derivation.yaml` and the generated checks;
+- keep the full derivation in the Appendix when the main paper only needs the
+  result and a proof sketch.
+
+Read `references/math-derivation.md` and run `check_derivation.py` and
+`math_check.py` before promotion.
+
+## 10. Final Gate
 
 - Every headline claim has an artifact.
 - Every numeric claim has a direction, dataset, and comparison.
@@ -168,5 +183,7 @@ corpus. Until then, treat the checker as a warning system.
 - Abstract and Introduction have no defensive limitations.
 - `[TODO]` items are listed in `report.md`.
 - `check_claim_map.py --strict` passes.
+- Derivation claims have a derivation contract, executable checks, and a paper
+  location.
 - The draft has been read aloud and edited for paragraph-level logic, not only
   phrase-level warnings.

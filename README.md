@@ -77,6 +77,10 @@ Idea review 关注研究价值、重叠风险、数据可得性和实验是否�
 
 `idea-lab.md` 把方向探索变成知识矩阵、gap 分类、候选证据、full-text novelty review 和 meta-review；`claim-and-style.md` 规定 claim 证据阶梯和 headline/supporting/table-only 数字；`figure-contract.md` 要求 brief→facts→spec→figure plan，每张图只承担一个 claim。对应脚本为 `check_idea_report.py`、`check_claim_map.py`、`check_draft_style.py`、`check_figure_spec.py`。
 
+### 11. 数学推导控制面
+
+理论、损失、算法、近似、界和复杂度推导使用 `math-derivation.md`：符号表、假设 ledger、推导步骤、边界/falsification、SymPy/数值/梯度检查都写成 artifact。`check_derivation.py` 检查契约，`math_check.py` 执行可计算检查；没有通过推导 gate 的数学 claim 不进入 Abstract/Introduction。
+
 ## 工作流
 
 ```text
@@ -138,6 +142,8 @@ ACL_autoresearch_skills/
     │   ├── idea-lab.example.yaml
     │   ├── paper-claim-map.example.yaml
     │   ├── figure-spec.example.yaml
+    │   ├── derivation-spec.example.yaml
+    │   ├── math-checks.example.yaml
     │   ├── acl-style-files-master/      # 完整 AutoResearch / ACL LaTeX 模板
     │   └── acl-style-files-master.zip   # 原始归档
     ├── schemas/                         # contract / run state / evidence / integrity / provider / budget / loop / worktree
@@ -156,6 +162,7 @@ ACL_autoresearch_skills/
     │   ├── idea-lab.md
     │   ├── claim-and-style.md
     │   ├── figure-contract.md
+    │   ├── math-derivation.md
     │   ├── scientific-control-plane.md
     │   └── stats-and-logging.md
     └── scripts/
@@ -178,6 +185,8 @@ ACL_autoresearch_skills/
         ├── check_claim_map.py
         ├── check_draft_style.py
         ├── check_figure_spec.py
+        ├── check_derivation.py
+        ├── math_check.py
         ├── audit_snapshot.py
         ├── gpu_status.py
         ├── gpu_plan.py
@@ -202,6 +211,7 @@ ACL_autoresearch_skills/
 - `idea-lab.md`：知识矩阵、六类 gap、候选生成、full-text novelty review 和 proposal gate；
 - `claim-and-style.md`：claim 证据阶梯、数字角色、Abstract/Introduction 纪律和 ACL style 检查；
 - `figure-contract.md`：brief/facts/spec、Figure 1 类型、method overview、结果图 placeholder 和矢量输出；
+- `math-derivation.md`：符号、假设、推导步骤、数学检查和 paper placement；
 - `scientific-control-plane.md`：统一契约、搜索/验收分离、handoff、科学回归、趋势分析和 fork 调度；
 - `stats-and-logging.md`：token、耗时、GPU、运行状态和统计记录；
 - `gpu-orchestration.md`：多 GPU、共驻任务和安全资源规划；
@@ -228,6 +238,8 @@ ACL_autoresearch_skills/
 - `check_claim_map.py`：检查每个 claim 是否有真实 artifact 支撑；
 - `check_draft_style.py`：报告 AI 味和防御性写作模式；
 - `check_figure_spec.py`：检查 figure plan、placeholder 和结果图 source；
+- `check_derivation.py`：检查符号/假设/推导/检查/论文位置契约；
+- `math_check.py`：执行 symbolic/numeric/gradient/boundary/monotonicity/limit 检查；
 - `gpu_status.py`：查看 GPU、显存、利用率和现有进程；
 - `gpu_plan.py`：规划多卡和共驻任务，避免终止其他人的进程；
 - `record_stats.py`：以原子方式更新阶段、耗时、GPU、token 和产物记录；

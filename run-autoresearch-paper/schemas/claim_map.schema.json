@@ -28,6 +28,7 @@
               "type": "object",
               "required": ["path"],
               "properties": {
+                "kind": {"enum": ["experiment", "table", "figure", "derivation", "proof", "analysis"]},
                 "path": {"type": "string", "minLength": 1},
                 "json_path": {"type": "string"},
                 "metric": {"type": "string"},

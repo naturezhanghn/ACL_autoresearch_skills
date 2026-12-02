@@ -10,6 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = SKILL_ROOT / "scripts"
@@ -784,6 +786,56 @@ class FigureSpecTest(unittest.TestCase):
             )
             self.assertEqual(blocked.returncode, 3)
             self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
+class DerivationTest(unittest.TestCase):
+    def test_contract_and_missing_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            example = SKILL_ROOT / "assets" / "derivation-spec.example.yaml"
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_derivation.py"), "check",
+                 "--spec", str(example), "--root", str(SKILL_ROOT), "--strict"],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            payload = yaml.safe_load(example.read_text(encoding="utf-8"))
+            payload["checks"] = []
+            bad = base / "bad-derivation.json"
+            bad.write_text(json.dumps(payload), encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "check_derivation.py"), "check",
+                 "--spec", str(bad), "--root", str(SKILL_ROOT), "--strict"],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
+class MathCheckTest(unittest.TestCase):
+    def test_example_pass_and_wrong_expected_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            example = SKILL_ROOT / "assets" / "math-checks.example.yaml"
+            passed = run(
+                [sys.executable, str(SCRIPTS / "math_check.py"), "check",
+                 "--spec", str(example)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            payload = yaml.safe_load(example.read_text(encoding="utf-8"))
+            payload["checks"][1]["expected"] = "17"
+            bad = base / "bad-checks.json"
+            bad.write_text(json.dumps(payload), encoding="utf-8")
+            failed = run(
+                [sys.executable, str(SCRIPTS / "math_check.py"), "check",
+                 "--spec", str(bad)],
+                base,
+                check=False,
+            )
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn('"verdict": "FAIL"', failed.stdout)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ WORDING_STRENGTHS = {
     "single_setting", "explanation",
 }
 CLAIM_STATUSES = {"supported", "partial", "unsupported", "todo"}
+EVIDENCE_KINDS = {"experiment", "table", "figure", "derivation", "proof", "analysis"}
 
 
 def utc_now() -> str:
@@ -96,6 +97,8 @@ def check_claim_map(spec: dict[str, Any], root: Path, strict: bool) -> dict[str,
             path = resolve_path(root, path_value)
             if not path.exists():
                 errors.append(f"{cid}: evidence not found: {path_value}")
+            if item.get("kind") is not None and item.get("kind") not in EVIDENCE_KINDS:
+                errors.append(f"{cid}: invalid evidence kind {item.get('kind')!r}")
             if item.get("metric") and not str(item.get("run_id", "")).strip():
                 warnings.append(f"{cid}: metric evidence has no run_id")
 

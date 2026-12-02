@@ -281,6 +281,22 @@ Before drafting, write `logs/claim_map.yaml` from
 Every headline claim points to a saved table, figure, experiment, proof, or
 analysis. Run `python3 scripts/check_claim_map.py check --spec logs/claim_map.yaml --root . --strict`.
 
+When the paper has a mathematical task definition, objective, proof, bound,
+approximation, or complexity claim, create `logs/derivation/derivation.yaml`
+from `assets/derivation-spec.example.yaml` and read
+`references/math-derivation.md`. Run:
+
+```bash
+python3 scripts/check_derivation.py check \
+  --spec logs/derivation/derivation.yaml --root . --strict
+python3 scripts/math_check.py check \
+  --spec logs/derivation/checks.yaml \
+  --output logs/derivation/checks.json
+```
+
+The mathematical claim cannot enter the Abstract or Introduction until both
+checks are recorded and the derivation has a paper location.
+
 Before drafting, allocate section-level word budgets from
 `references/acl-paper-contract.md` section 2.1: Abstract 150-250, Introduction
 800-1,000, Related Work 500-700, Method 1,000-1,500, Experiments 1,000-1,500,
@@ -468,6 +484,7 @@ done/accepted ledger. A phase that is only `done` is not submission evidence.
 - `references/idea-lab.md`: knowledge matrix, gap taxonomy, candidate evidence, novelty review, meta-review, and pilot gate.
 - `references/claim-and-style.md`: claim ladder, number roles, Abstract/Introduction discipline, and ACL-aware style checks.
 - `references/figure-contract.md`: brief/facts/spec, figure types, placeholders, captions, and vector output.
+- `references/math-derivation.md`: symbols, assumptions, derivation steps, symbolic/numeric checks, and paper placement.
 - `references/arr-submission-compliance.md`: ARR desk-reject avoidance, checklist, AI disclosure, service contributor, and resubmission rules.
 - `assets/acl-style-files-master/`: bundled official ACL LaTeX style files and examples.
 - `assets/ideas-manifest.example.yaml`: optional ordered manifest.

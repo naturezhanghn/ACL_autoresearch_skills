@@ -109,6 +109,8 @@ Method 和 Experiments 稳定后再写。核对 headline number、model count、
 
 拆 task definition、data/representation、mechanism/architecture、training/inference、metric/algorithm details、complexity/implementation。Equation、符号、framework figure 和 code 一致。
 
+理论型 Method 增加 derivation unit：符号表、假设、objective/proposition、推导步骤、scope 和 code/proof 位置。读 `math-derivation.md`；proof-based claim 进入 Abstract/Introduction 前必须通过 `check_derivation.py` 和 `math_check.py`。
+
 ### Experiments
 
 拆 data/split、metric、baseline、main result、ablation、robustness/error analysis、qualitative examples。最终 metric 和 table CSV 不存在前不写结果叙事。

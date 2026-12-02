@@ -1,0 +1,65 @@
+schema_version: "1.0"
+title: "Example ACL derivation contract"
+problem: "Define the objective, assumptions, and the code-to-formula mapping."
+symbols:
+  - symbol: x
+    meaning: "input feature"
+    type: scalar
+    domain: "real"
+    unit: "none"
+    defined_in: "Method / Task"
+  - symbol: theta
+    meaning: "model parameter"
+    type: scalar
+    domain: "real"
+    unit: "none"
+    defined_in: "Method / Notation"
+assumptions:
+  - id: A1
+    statement: "The objective is differentiable on the optimization domain."
+    source: standard
+    why_needed: "The gradient derivation uses differentiability."
+    if_false: "Use a subgradient or a non-differentiable solver."
+    test: "Check the domain and the implemented gradient on random points."
+derivations:
+  - id: D1
+    claim: "The derivative of the squared objective is linear in the residual."
+    steps:
+      - equation: "L(theta) = (x - theta)^2"
+        justification: "Definition of the squared objective."
+      - equation: "dL/dtheta = -2(x - theta)"
+        justification: "Chain rule."
+    result: "dL/dtheta = 2(theta - x)"
+    scope: "Scalar x and theta in the declared domain."
+    falsification: "A finite-difference check disagrees beyond tolerance."
+checks:
+  - id: C1
+    type: symbolic
+    description: "Verify an algebraic identity."
+    lhs: "sin(x)**2 + cos(x)**2"
+    rhs: "1"
+  - id: C2
+    type: gradient
+    description: "Compare an analytic and finite-difference gradient."
+    expression: "(x - theta)**2"
+    variables: [x, theta]
+    point: {x: 2, theta: 1}
+    tolerance: 0.00001
+  - id: C3
+    type: boundary
+    description: "Check the zero-residual boundary."
+    expression: "2*(theta - x)"
+    substitutions: {x: 2, theta: 2}
+    expected: "0"
+  - id: C4
+    type: limit
+    description: "Check a simple asymptotic ratio."
+    expression: "(n**2 + 3*n) / n**2"
+    variable: n
+    point: oo
+    expected: "1"
+paper_locations:
+  body:
+    - "Method / Objective"
+  appendix:
+    - "Appendix A / Derivation"

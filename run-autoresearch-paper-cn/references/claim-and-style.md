@@ -137,7 +137,19 @@ Best-Paper-Writing-Skill 的语料是 CVPR/ICCV/NeurIPS。ACL 的 section 结构
 
 声称数值 style threshold 前，先建立或引用 ACL-specific corpus。否则只把 checker 当 warning system。
 
-## 9. Final Gate
+## 9. 推导类 Claim
+
+对于 theorem、lemma、approximation、bound 或 complexity result：
+
+- 只有完整 proof 且 assumptions 明确时才写 `proof`；
+- approximation 用 `approximately`、`under the assumption` 或 `in the tested regime`；
+- 写清 scope 和 failure condition；
+- 指向 `logs/derivation/derivation.yaml` 和 checks；
+- 正文只需结果和 proof sketch 时，完整推导放 Appendix。
+
+读 `references/math-derivation.md`，并在 promotion 前运行 `check_derivation.py` 与 `math_check.py`。
+
+## 10. Final Gate
 
 - 每个 headline claim 有 artifact；
 - 每个数字 claim 有 direction、dataset 和 comparison；
@@ -145,4 +157,5 @@ Best-Paper-Writing-Skill 的语料是 CVPR/ICCV/NeurIPS。ACL 的 section 结构
 - Abstract/Introduction 无防御性 limitation；
 - `[TODO]` 列在 `report.md`；
 - `check_claim_map.py --strict` 通过；
+- 推导类 claim 有 derivation contract、可执行检查和 paper location；
 - 已朗读并修改段落级逻辑，不只是 phrase warning。

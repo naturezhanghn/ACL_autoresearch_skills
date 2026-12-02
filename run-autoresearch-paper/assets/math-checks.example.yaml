@@ -1,0 +1,33 @@
+checks:
+  - id: C1
+    type: symbolic
+    lhs: "sin(x)**2 + cos(x)**2"
+    rhs: "1"
+  - id: C2
+    type: numeric
+    expression: "x**2 + 2*x + 1"
+    variables: {x: 3}
+    expected: "16"
+  - id: C3
+    type: gradient
+    expression: "(x - theta)**2"
+    variables: [x, theta]
+    point: {x: 2, theta: 1}
+    tolerance: 0.00001
+  - id: C4
+    type: boundary
+    expression: "exp(-x)"
+    substitutions: {x: 0}
+    expected: "1"
+  - id: C5
+    type: monotonicity
+    expression: "x**2"
+    variable: x
+    interval: [0, 5]
+    direction: increasing
+  - id: C6
+    type: limit
+    expression: "(n**2 + 3*n) / n**2"
+    variable: n
+    point: oo
+    expected: "1"

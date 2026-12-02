@@ -138,6 +138,11 @@ Split into task definition, data/representation, mechanism/architecture, trainin
 inference, metric/algorithmic details, complexity/implementation. Keep equations and
 symbols consistent with the framework figure and code.
 
+For a theory-bearing Method, add a derivation unit: symbol table, assumptions,
+objective/proposition, derivation steps, scope, and the code appendix or proof
+location. Read `math-derivation.md`; `check_derivation.py` and `math_check.py`
+must pass before a proof-based claim enters the Abstract or Introduction.
+
 ### Experiments
 
 Split into data/splits, metrics, baselines, main result, ablation, robustness/error

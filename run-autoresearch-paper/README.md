@@ -222,6 +222,10 @@ Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summ
 
 对应的确定性检查器是 `check_idea_report.py`、`check_claim_map.py`、`check_draft_style.py` 和 `check_figure_spec.py`。它们只做结构和证据检查，不替代人工质量判断。
 
+### 10. 数学推导控制面
+
+理论、损失、算法、近似、界和复杂度推导使用 `references/math-derivation.md`：`derivation-spec` 记录符号、假设、推导步骤、边界、falsification 和论文位置；`check_derivation.py` 检查结构完整性；`math_check.py` 用 SymPy 做 symbolic/numeric/gradient/boundary/monotonicity/limit 检查；推导 evidence 可以进入 claim map，并在 `run_state` 中形成 `derivation → derivation_code_check` 阶段。
+
 ## 阶段说明
 
 ### Phase 0：预执行优化
@@ -272,6 +276,7 @@ run-autoresearch-paper/
 │   ├── idea-lab.md                  # knowledge matrix, gaps, candidates, novelty/meta-review
 │   ├── claim-and-style.md           # claim ladder, numeric roles, ACL prose checks
 │   ├── figure-contract.md           # brief/facts/spec, figure plan, placeholders
+│   ├── math-derivation.md           # symbols, assumptions, derivation steps, math checks
 │   └── scientific-control-plane.md  # contract, handoff, regression, evals, fork schedule
 └── scripts/
     ├── init_idea_run.py             # 初始化单个想法的输出骨架和统计文件
@@ -293,6 +298,8 @@ run-autoresearch-paper/
     ├── check_claim_map.py           # claim-to-evidence gate
     ├── check_draft_style.py         # AI 味/防御性写作警告
     ├── check_figure_spec.py         # figure plan 与 placeholder gate
+    ├── check_derivation.py          # 推导契约结构门
+    ├── math_check.py                # SymPy/数值/梯度/边界检查
     ├── audit_snapshot.py            # 只读 PDF/artifact/review/stats 快照
     ├── gpu_status.py                # 读取 GPU、进程、显存和利用率
     ├── gpu_plan.py                  # 生成共驻 GPU 调度计划
@@ -315,7 +322,9 @@ run-autoresearch-paper/
     ├── idea-intake.example.yaml
     ├── idea-lab.example.yaml
     ├── paper-claim-map.example.yaml
-    └── figure-spec.example.yaml
+    ├── figure-spec.example.yaml
+    ├── derivation-spec.example.yaml
+    └── math-checks.example.yaml
 ```
 
 运行集成测试：

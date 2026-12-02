@@ -230,6 +230,18 @@ python3 scripts/check_claim_map.py check \
   --spec logs/claim_map.yaml --root . --strict
 ```
 
+论文包含数学 task definition、objective、proof、bound、approximation 或 complexity claim 时，按 `assets/derivation-spec.example.yaml` 建 `logs/derivation/derivation.yaml`，读 `references/math-derivation.md`，并运行：
+
+```bash
+python3 scripts/check_derivation.py check \
+  --spec logs/derivation/derivation.yaml --root . --strict
+python3 scripts/math_check.py check \
+  --spec logs/derivation/checks.yaml \
+  --output logs/derivation/checks.json
+```
+
+两项检查记录前，数学 claim 不能进入 Abstract 或 Introduction。
+
 写作预算来自 `references/acl-paper-contract.md`：Abstract 150-250、Introduction 800-1,000、Related Work 500-700、Method 1,000-1,500、Experiments 1,000-1,500、Conclusion 150-200，参考文献约 30-50 篇。这些是 8 页 ACL 长文的规划目标，不替代官方页数和模板规则。
 
 写作前读 `references/section-by-section-authoring.md` 和 `references/prose-quality.md`。每次只写一个 section 或 subsection；不要一次生成整篇论文后再补证据。每个单元按“提纲 → 单节草稿 → 数字/引用核对 → 词数/范围检查 → prose/claim 修正 → 整合编译 → 下一节”执行，并保留 section ledger。
@@ -386,6 +398,7 @@ stats JSON 和 timeline
 - `references/idea-lab.md`：知识矩阵、gap、候选、novelty/meta-review 和 pilot gate。
 - `references/claim-and-style.md`：claim ladder、数字角色、Abstract/Introduction 纪律和 ACL style 检查。
 - `references/figure-contract.md`：brief/facts/spec、figure plan、placeholder 和矢量输出。
+- `references/math-derivation.md`：符号、假设、推导步骤、SymPy/数值检查和论文位置。
 - `references/arr-submission-compliance.md`：ARR desk-reject 规避、Checklist、AI 披露、service contributor 和 resubmission。
 - `assets/acl-style-files-master/`：内置官方 ACL LaTeX 样式和示例。
 - `assets/ideas-manifest.example.yaml`：可选 idea 顺序清单。

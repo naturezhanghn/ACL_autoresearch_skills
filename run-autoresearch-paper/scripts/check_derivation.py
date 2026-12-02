@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Validate a mathematical derivation contract before it enters the paper."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from contract_lib import load_structured
+
+
+SCHEMA_VERSION = "1.0"
+ASSUMPTION_SOURCES = {"paper", "data", "standard", "inferred", "empirical"}
+CHECK_TYPES = {
+    "symbolic", "numeric", "gradient", "boundary", "monotonicity",
+    "dimensional", "complexity", "limit",
+}
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    with temp.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    os.replace(temp, path)
+
+
+def resolve(root: Path, value: str) -> Path:
+    path = Path(value).expanduser()
+    return path if path.is_absolute() else (root / path).resolve()
+
+
+def check_derivation(spec: dict[str, Any], root: Path, strict: bool) -> dict[str, Any]:
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    for field in ("title", "problem"):
+        if not str(spec.get(field, "")).strip():
+            errors.append(f"missing {field}")
+
+    symbols = spec.get("symbols")
+    if not isinstance(symbols, list) or not symbols:
+        errors.append("symbols must be non-empty")
+        symbols = []
+    symbol_names: set[str] = set()
+    for index, symbol in enumerate(symbols, start=1):
+        if not isinstance(symbol, dict):
+            errors.append(f"symbols[{index}] must be an object")
+            continue
+        name = str(symbol.get("symbol", "")).strip()
+        if not name:
+            errors.append(f"symbols[{index}] missing symbol")
+            continue
+        if name in symbol_names:
+            errors.append(f"duplicate symbol: {name}")
+        symbol_names.add(name)
+        for field in ("meaning", "type", "domain"):
+            if not str(symbol.get(field, "")).strip():
+                errors.append(f"symbol {name} missing {field}")
+
+    assumptions = spec.get("assumptions")
+    if not isinstance(assumptions, list) or not assumptions:
+        errors.append("assumptions must be non-empty")
+        assumptions = []
+    assumption_ids: set[str] = set()
+    for index, assumption in enumerate(assumptions, start=1):
+        if not isinstance(assumption, dict):
+            errors.append(f"assumptions[{index}] must be an object")
+            continue
+        aid = str(assumption.get("id", "")).strip()
+        if not aid:
+            errors.append(f"assumptions[{index}] missing id")
+            continue
+        if aid in assumption_ids:
+            errors.append(f"duplicate assumption id: {aid}")
+        assumption_ids.add(aid)
+        if assumption.get("source") not in ASSUMPTION_SOURCES:
+            errors.append(f"{aid}: invalid source")
+        for field in ("statement", "why_needed", "if_false", "test"):
+            if not str(assumption.get(field, "")).strip():
+                errors.append(f"{aid}: missing {field}")
+
+    derivations = spec.get("derivations")
+    if not isinstance(derivations, list) or not derivations:
+        errors.append("derivations must be non-empty")
+        derivations = []
+    derivation_ids: set[str] = set()
+    for index, derivation in enumerate(derivations, start=1):
+        if not isinstance(derivation, dict):
+            errors.append(f"derivations[{index}] must be an object")
+            continue
+        did = str(derivation.get("id", "")).strip()
+        if not did:
+            errors.append(f"derivations[{index}] missing id")
+            continue
+        if did in derivation_ids:
+            errors.append(f"duplicate derivation id: {did}")
+        derivation_ids.add(did)
+        for field in ("claim", "result", "scope", "falsification"):
+            if not str(derivation.get(field, "")).strip():
+                errors.append(f"{did}: missing {field}")
+        steps = derivation.get("steps")
+        if not isinstance(steps, list) or not steps:
+            errors.append(f"{did}: steps must be non-empty")
+            continue
+        for step_index, step in enumerate(steps, start=1):
+            if not isinstance(step, dict):
+                errors.append(f"{did}: step[{step_index}] must be an object")
+                continue
+            for field in ("equation", "justification"):
+                if not str(step.get(field, "")).strip():
+                    errors.append(f"{did}: step[{step_index}] missing {field}")
+
+    checks = spec.get("checks")
+    if not isinstance(checks, list) or not checks:
+        errors.append("checks must be non-empty")
+        checks = []
+    check_types: set[str] = set()
+    check_ids: set[str] = set()
+    for index, check in enumerate(checks, start=1):
+        if not isinstance(check, dict):
+            errors.append(f"checks[{index}] must be an object")
+            continue
+        cid = str(check.get("id", "")).strip()
+        if not cid:
+            errors.append(f"checks[{index}] missing id")
+            continue
+        if cid in check_ids:
+            errors.append(f"duplicate check id: {cid}")
+        check_ids.add(cid)
+        kind = check.get("type")
+        if kind not in CHECK_TYPES:
+            errors.append(f"{cid}: invalid check type")
+        else:
+            check_types.add(kind)
+        if not str(check.get("description", "")).strip():
+            errors.append(f"{cid}: missing description")
+        artifact = check.get("artifact")
+        if isinstance(artifact, str) and artifact and not resolve(root, artifact).exists():
+            errors.append(f"{cid}: artifact not found: {artifact}")
+    if not check_types & {"symbolic", "numeric", "gradient", "boundary", "monotonicity"}:
+        warnings.append("no symbolic/numeric/gradient/boundary/monotonicity check")
+    if strict and len(check_types) < 2:
+        errors.append("strict mode needs at least two check types")
+
+    locations = spec.get("paper_locations")
+    if not isinstance(locations, dict):
+        errors.append("paper_locations must be an object")
+    else:
+        for field in ("body", "appendix"):
+            if not isinstance(locations.get(field), list):
+                errors.append(f"paper_locations.{field} must be a list")
+        if not locations.get("body") and not locations.get("appendix"):
+            errors.append("at least one paper location is required")
+
+    verdict = "BLOCKED" if errors else "WARN" if warnings else "PASS"
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "checked_at": utc_now(),
+        "root": str(root),
+        "verdict": verdict,
+        "symbol_count": len(symbol_names),
+        "assumption_count": len(assumption_ids),
+        "derivation_count": len(derivation_ids),
+        "check_count": len(check_ids),
+        "check_types": sorted(check_types),
+        "errors": errors,
+        "warnings": warnings,
+        "note": "PASS checks the derivation contract; it does not prove mathematical correctness.",
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p_check = sub.add_parser("check", help="check a derivation specification")
+    p_check.add_argument("--spec", required=True)
+    p_check.add_argument("--root", default=".")
+    p_check.add_argument("--strict", action="store_true")
+    p_check.add_argument("--output", default="")
+    p_check.set_defaults(func=cmd_check)
+    args = parser.parse_args()
+    try:
+        return args.func(args)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    root = Path(args.root).expanduser().resolve()
+    payload = check_derivation(
+        load_structured(Path(args.spec).expanduser().resolve()), root, args.strict
+    )
+    if args.output:
+        atomic_write_json(Path(args.output).expanduser().resolve(), payload)
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0 if payload["verdict"] == "PASS" else 1 if payload["verdict"] == "WARN" else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

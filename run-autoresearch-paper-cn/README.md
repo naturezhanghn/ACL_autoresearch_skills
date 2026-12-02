@@ -204,6 +204,10 @@ Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summ
 
 确定性检查器：`check_idea_report.py`、`check_claim_map.py`、`check_draft_style.py`、`check_figure_spec.py`。它们只做结构和证据检查，不替代人工质量判断。
 
+### 10. 数学推导控制面
+
+理论、损失、算法、近似、界和复杂度推导使用 `references/math-derivation.md`：`derivation-spec` 记录符号、假设、推导步骤、边界、falsification 和论文位置；`check_derivation.py` 检查结构；`math_check.py` 用 SymPy 检查 symbolic/numeric/gradient/boundary/monotonicity/limit；推导 evidence 可进入 claim map，并形成 `derivation → derivation_code_check` 阶段。
+
 ## 阶段说明
 
 ### 阶段 0：执行前优化
@@ -254,6 +258,8 @@ run-autoresearch-paper-cn/
 │   ├── idea-lab.example.yaml
 │   ├── paper-claim-map.example.yaml
 │   ├── figure-spec.example.yaml
+│   ├── derivation-spec.example.yaml
+│   ├── math-checks.example.yaml
 │   ├── acl-style-files-master/
 │   └── acl-style-files-master.zip
 ├── references/
