@@ -1,6 +1,17 @@
 schema_version: "1.0"
 title: "Example ACL derivation contract"
 problem: "Define the objective, assumptions, and the code-to-formula mapping."
+report_path: assets/derivation-report.example.md
+verification_report_path: assets/math-verification.example.md
+assumption_sensitivity:
+  ambiguity: "Whether the residual is measured against the dataset label or a model prediction."
+  interpretations:
+    - "Use the dataset label as ground truth."
+    - "Use a model prediction as a proxy reference."
+  quick_check: "A proxy reference changes the metric definition and is not dataset-label fidelity."
+  chosen: "Use the dataset label."
+  why_chosen: "The paper's claim is about label fidelity, not proxy consistency."
+  marginal_effect: "The proxy interpretation changes the claim and must not be promoted."
 symbols:
   - symbol: x
     meaning: "input feature"
@@ -58,6 +69,11 @@ checks:
     variable: n
     point: oo
     expected: "1"
+formula_code_map:
+  - formula_id: D1
+    code_path: assets/derivation-code.example.py
+    function: squared_gradient
+    checks: [C2, C3]
 paper_locations:
   body:
     - "Method / Objective"

@@ -238,6 +238,8 @@ python3 scripts/check_derivation.py check \
 python3 scripts/math_check.py check \
   --spec logs/derivation/checks.yaml \
   --output logs/derivation/checks.json
+python3 scripts/check_math_verification.py check \
+  --report reviews/math_verification.md --strict
 ```
 
 两项检查记录前，数学 claim 不能进入 Abstract 或 Introduction。

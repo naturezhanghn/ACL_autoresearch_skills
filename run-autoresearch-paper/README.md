@@ -224,7 +224,7 @@ Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summ
 
 ### 10. 数学推导控制面
 
-理论、损失、算法、近似、界和复杂度推导使用 `references/math-derivation.md`：`derivation-spec` 记录符号、假设、推导步骤、边界、falsification 和论文位置；`check_derivation.py` 检查结构完整性；`math_check.py` 用 SymPy 做 symbolic/numeric/gradient/boundary/monotonicity/limit 检查；推导 evidence 可以进入 claim map，并在 `run_state` 中形成 `derivation → derivation_code_check` 阶段。
+理论、损失、算法、近似、界和复杂度推导使用 `references/math-derivation.md`：`derivation-spec` 记录 assumption sensitivity、符号、假设、公式-代码映射、推导步骤、边界、falsification 和论文位置；`check_derivation.py` 检查结构完整性；`math_check.py` 用 SymPy 做 symbolic/numeric/gradient/boundary/monotonicity/limit 检查；`check_math_verification.py` 检查数学验收报告；推导 evidence 可以进入 claim map，并在 `run_state` 中形成 `derivation → derivation_code_check` 阶段。
 
 ## 阶段说明
 
@@ -300,6 +300,7 @@ run-autoresearch-paper/
     ├── check_figure_spec.py         # figure plan 与 placeholder gate
     ├── check_derivation.py          # 推导契约结构门
     ├── math_check.py                # SymPy/数值/梯度/边界检查
+    ├── check_math_verification.py   # 数学验收报告结构门
     ├── audit_snapshot.py            # 只读 PDF/artifact/review/stats 快照
     ├── gpu_status.py                # 读取 GPU、进程、显存和利用率
     ├── gpu_plan.py                  # 生成共驻 GPU 调度计划
@@ -324,7 +325,10 @@ run-autoresearch-paper/
     ├── paper-claim-map.example.yaml
     ├── figure-spec.example.yaml
     ├── derivation-spec.example.yaml
-    └── math-checks.example.yaml
+    ├── math-checks.example.yaml
+    ├── derivation-code.example.py
+    ├── derivation-report.example.md
+    └── math-verification.example.md
 ```
 
 运行集成测试：

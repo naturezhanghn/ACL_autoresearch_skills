@@ -79,7 +79,7 @@ Idea review 关注研究价值、重叠风险、数据可得性和实验是否�
 
 ### 11. 数学推导控制面
 
-理论、损失、算法、近似、界和复杂度推导使用 `math-derivation.md`：符号表、假设 ledger、推导步骤、边界/falsification、SymPy/数值/梯度检查都写成 artifact。`check_derivation.py` 检查契约，`math_check.py` 执行可计算检查；没有通过推导 gate 的数学 claim 不进入 Abstract/Introduction。
+理论、损失、算法、近似、界和复杂度推导使用 `math-derivation.md`：assumption sensitivity、符号表、假设 ledger、公式-代码映射、推导步骤、边界/falsification、SymPy/数值/梯度检查都写成 artifact。`check_derivation.py` 检查契约，`math_check.py` 执行可计算检查，`check_math_verification.py` 检查数学验收报告；没有通过推导 gate 的数学 claim 不进入 Abstract/Introduction。
 
 ## 工作流
 
@@ -144,6 +144,9 @@ ACL_autoresearch_skills/
     │   ├── figure-spec.example.yaml
     │   ├── derivation-spec.example.yaml
     │   ├── math-checks.example.yaml
+    │   ├── derivation-code.example.py
+    │   ├── derivation-report.example.md
+    │   ├── math-verification.example.md
     │   ├── acl-style-files-master/      # 完整 AutoResearch / ACL LaTeX 模板
     │   └── acl-style-files-master.zip   # 原始归档
     ├── schemas/                         # contract / run state / evidence / integrity / provider / budget / loop / worktree
@@ -187,6 +190,7 @@ ACL_autoresearch_skills/
         ├── check_figure_spec.py
         ├── check_derivation.py
         ├── math_check.py
+        ├── check_math_verification.py
         ├── audit_snapshot.py
         ├── gpu_status.py
         ├── gpu_plan.py
@@ -240,6 +244,7 @@ ACL_autoresearch_skills/
 - `check_figure_spec.py`：检查 figure plan、placeholder 和结果图 source；
 - `check_derivation.py`：检查符号/假设/推导/检查/论文位置契约；
 - `math_check.py`：执行 symbolic/numeric/gradient/boundary/monotonicity/limit 检查；
+- `check_math_verification.py`：检查数学验收报告的 required sections 和占位符；
 - `gpu_status.py`：查看 GPU、显存、利用率和现有进程；
 - `gpu_plan.py`：规划多卡和共驻任务，避免终止其他人的进程；
 - `record_stats.py`：以原子方式更新阶段、耗时、GPU、token 和产物记录；

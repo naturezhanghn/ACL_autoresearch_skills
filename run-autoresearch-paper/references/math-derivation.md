@@ -35,6 +35,15 @@ Start from `assets/derivation-spec.example.yaml`.
 ```yaml
 title: "..."
 problem: "..."
+report_path: "logs/derivation/derivation.md"
+verification_report_path: "reviews/math_verification.md"
+assumption_sensitivity:
+  ambiguity: "..."
+  interpretations: ["...", "..."]
+  quick_check: "..."
+  chosen: "..."
+  why_chosen: "..."
+  marginal_effect: "..."
 symbols:
   - symbol: x
     meaning: "input feature"
@@ -62,12 +71,31 @@ checks:
   - id: C1
     type: symbolic|numeric|gradient|boundary|monotonicity|dimensional|complexity|limit
     description: "..."
+formula_code_map:
+  - formula_id: D1
+    code_path: code/derive.py
+    function: derive_gradient
+    checks: [C1]
 paper_locations:
   body: ["Method / Objective"]
   appendix: ["Appendix A / Derivation"]
 ```
 
-## 3. Symbols and Assumptions
+## 3. Assumption Sensitivity
+
+Before committing to an interpretation, record:
+
+- the ambiguity;
+- at least two interpretations;
+- a quick check that distinguishes them;
+- the chosen interpretation;
+- why it is chosen;
+- what would change in later results if it were false.
+
+This prevents a later subproblem from erasing the marginal effect of a new
+condition.
+
+## 4. Symbols and Assumptions
 
 Every symbol has:
 
@@ -90,7 +118,7 @@ Every assumption has:
 An inferred assumption without a test is a warning. It must be made explicit in
 the paper or marked as a limitation.
 
-## 4. Derivation Steps
+## 5. Derivation Steps
 
 Each step records:
 
@@ -112,7 +140,19 @@ The final result needs:
 - a falsification test;
 - a paper location.
 
-## 5. Checks
+## 6. Formula-Code Mapping
+
+Every implemented derivation should map to:
+
+- the formula/derivation id;
+- the code path;
+- the function;
+- the linked check ids.
+
+This prevents the paper's equation and the code's equation from silently
+diverging.
+
+## 7. Checks
 
 Use `scripts/math_check.py` for executable checks:
 
@@ -134,20 +174,23 @@ Supported check types:
 
 No finite set of checks proves a general theorem. Record that limitation.
 
-## 6. Structural Gate
+## 8. Structural Gate
 
 ```bash
 python3 scripts/check_derivation.py check \
   --spec logs/derivation/derivation.yaml \
   --root . --strict \
   --output logs/derivation/derivation_gate.json
+python3 scripts/check_math_verification.py check \
+  --report reviews/math_verification.md --strict \
+  --output logs/derivation/math_verification_gate.json
 ```
 
 `BLOCKED` means the symbol table, assumptions, derivation steps, checks, or
 paper locations are incomplete. `PASS` is only a contract check; it does not
 prove the mathematics.
 
-## 7. Paper Placement
+## 9. Paper Placement
 
 Use this split:
 
@@ -160,7 +203,7 @@ The main paper should contain enough derivation to understand the mechanism.
 Appendix-only proofs must still be referenced from the main text and listed in
 the claim map.
 
-## 8. Claim Map Integration
+## 10. Claim Map Integration
 
 An evidence item can have `kind: derivation` or `kind: proof`:
 
@@ -174,7 +217,7 @@ evidence:
 `check_claim_map.py --strict` must pass before the claim is promoted into the
 Abstract or Introduction.
 
-## 9. Derivation Failure Modes
+## 11. Derivation Failure Modes
 
 - assumption missing or hidden;
 - symbol defined differently in text, equation, code, and figure;
@@ -190,7 +233,7 @@ Abstract or Introduction.
 When one of these occurs, repair the derivation or narrow the claim. Do not
 polish around the inconsistency.
 
-## 10. Run-State Phases
+## 12. Run-State Phases
 
 For a theory-bearing paper, use:
 

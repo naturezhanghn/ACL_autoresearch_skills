@@ -153,6 +153,65 @@ def check_derivation(spec: dict[str, Any], root: Path, strict: bool) -> dict[str
     if strict and len(check_types) < 2:
         errors.append("strict mode needs at least two check types")
 
+    sensitivity = spec.get("assumption_sensitivity")
+    if not isinstance(sensitivity, dict):
+        if strict:
+            errors.append("strict mode requires assumption_sensitivity")
+        else:
+            warnings.append("assumption_sensitivity is not documented")
+    else:
+        for field in ("ambiguity", "quick_check", "chosen", "why_chosen", "marginal_effect"):
+            if not str(sensitivity.get(field, "")).strip():
+                errors.append(f"assumption_sensitivity missing {field}")
+        interpretations = sensitivity.get("interpretations")
+        if not isinstance(interpretations, list) or len(interpretations) < 2:
+            errors.append("assumption_sensitivity needs at least two interpretations")
+
+    formula_map = spec.get("formula_code_map")
+    mapped_formulas: set[str] = set()
+    if not isinstance(formula_map, list):
+        if strict:
+            errors.append("strict mode requires formula_code_map")
+        else:
+            warnings.append("formula_code_map is not documented")
+        formula_map = []
+    for index, mapping in enumerate(formula_map, start=1):
+        if not isinstance(mapping, dict):
+            errors.append(f"formula_code_map[{index}] must be an object")
+            continue
+        formula_id = str(mapping.get("formula_id", "")).strip()
+        if formula_id not in derivation_ids:
+            errors.append(f"formula_code_map[{index}] unknown formula_id: {formula_id}")
+        else:
+            mapped_formulas.add(formula_id)
+        code_path = mapping.get("code_path")
+        if not isinstance(code_path, str) or not code_path:
+            errors.append(f"formula_code_map[{index}] missing code_path")
+        elif not resolve(root, code_path).exists():
+            errors.append(f"formula_code_map[{index}] code_path not found: {code_path}")
+        if not str(mapping.get("function", "")).strip():
+            errors.append(f"formula_code_map[{index}] missing function")
+        linked_checks = mapping.get("checks", [])
+        if linked_checks is not None:
+            if not isinstance(linked_checks, list):
+                errors.append(f"formula_code_map[{index}] checks must be a list")
+            else:
+                for check_id in linked_checks:
+                    if check_id not in check_ids:
+                        errors.append(f"formula_code_map[{index}] unknown check: {check_id}")
+    if strict:
+        missing_mappings = sorted(derivation_ids - mapped_formulas)
+        if missing_mappings:
+            errors.append(f"strict mode missing formula-code mappings: {missing_mappings}")
+
+    for field in ("report_path", "verification_report_path"):
+        value = spec.get(field)
+        if not isinstance(value, str) or not value:
+            if strict:
+                errors.append(f"strict mode requires {field}")
+        elif not resolve(root, value).exists():
+            errors.append(f"{field} not found: {value}")
+
     locations = spec.get("paper_locations")
     if not isinstance(locations, dict):
         errors.append("paper_locations must be an object")

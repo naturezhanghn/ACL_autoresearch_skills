@@ -29,6 +29,15 @@ logs/derivation/
 ```yaml
 title: "..."
 problem: "..."
+report_path: "logs/derivation/derivation.md"
+verification_report_path: "reviews/math_verification.md"
+assumption_sensitivity:
+  ambiguity: "..."
+  interpretations: ["...", "..."]
+  quick_check: "..."
+  chosen: "..."
+  why_chosen: "..."
+  marginal_effect: "..."
 symbols:
   - symbol: x
     meaning: "input feature"
@@ -56,12 +65,30 @@ checks:
   - id: C1
     type: symbolic|numeric|gradient|boundary|monotonicity|dimensional|complexity|limit
     description: "..."
+formula_code_map:
+  - formula_id: D1
+    code_path: code/derive.py
+    function: derive_gradient
+    checks: [C1]
 paper_locations:
   body: ["Method / Objective"]
   appendix: ["Appendix A / Derivation"]
 ```
 
-## 3. 符号与假设
+## 3. 假设敏感性
+
+定下解释前记录：
+
+- ambiguity；
+- 至少两种 interpretations；
+- 能区分解释的 quick check；
+- 选择的 interpretation；
+- 为什么选；
+- 如果为假，后续结果会怎样变化。
+
+这防止后续子问题新增条件却没有边际效果。
+
+## 4. 符号与假设
 
 每个符号要有：
 
@@ -83,7 +110,7 @@ paper_locations:
 
 没有测试的 inferred assumption 是 warning，必须在论文中明示或列为 limitation。
 
-## 4. 推导步骤
+## 5. 推导步骤
 
 每步记录：
 
@@ -103,7 +130,18 @@ code reference（如果实现）
 - falsification test；
 - paper location。
 
-## 5. 检查
+## 6. 公式-代码映射
+
+每个已实现推导映射到：
+
+- formula/derivation id；
+- code path；
+- function；
+- linked check ids。
+
+这防止论文公式和代码公式悄悄分叉。
+
+## 7. 检查
 
 ```bash
 python3 scripts/math_check.py check \
@@ -123,18 +161,21 @@ python3 scripts/math_check.py check \
 
 有限检查不能证明一般定理，必须记录这一限制。
 
-## 6. 结构门
+## 8. 结构门
 
 ```bash
 python3 scripts/check_derivation.py check \
   --spec logs/derivation/derivation.yaml \
   --root . --strict \
   --output logs/derivation/derivation_gate.json
+python3 scripts/check_math_verification.py check \
+  --report reviews/math_verification.md --strict \
+  --output logs/derivation/math_verification_gate.json
 ```
 
 `BLOCKED` 表示符号、假设、推导、检查或 paper location 不完整；`PASS` 只是契约检查，不是数学正确性证明。
 
-## 7. 论文位置
+## 9. 论文位置
 
 - **Method / Problem Formulation**：task、symbols、objective、constraints。
 - **Method / Theory**：一到两个核心 proposition/derivation。
@@ -143,7 +184,7 @@ python3 scripts/check_derivation.py check \
 
 正文要足够解释机制；Appendix-only proof 必须从正文引用并进入 claim map。
 
-## 8. Claim Map 集成
+## 10. Claim Map 集成
 
 Evidence 可写：
 
@@ -156,7 +197,7 @@ evidence:
 
 `check_claim_map.py --strict` 通过后，数学 claim 才能进入 Abstract/Introduction。
 
-## 9. 常见失败
+## 11. 常见失败
 
 - assumption 缺失或隐藏；
 - 正文、公式、代码、图中的符号定义不同；
@@ -171,7 +212,7 @@ evidence:
 
 出现这些问题时，修推导或收窄 claim，不要用 prose 抹平。
 
-## 10. Run-State 阶段
+## 12. Run-State 阶段
 
 理论论文建议：
 

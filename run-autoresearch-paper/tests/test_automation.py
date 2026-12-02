@@ -838,5 +838,29 @@ class MathCheckTest(unittest.TestCase):
             self.assertIn('"verdict": "FAIL"', failed.stdout)
 
 
+class MathVerificationTest(unittest.TestCase):
+    def test_report_sections(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            example = SKILL_ROOT / "assets" / "math-verification.example.md"
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_math_verification.py"), "check",
+                 "--report", str(example), "--strict"],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            text = example.read_text(encoding="utf-8").replace("## Symbols", "## Notation")
+            broken = base / "broken.md"
+            broken.write_text(text, encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "check_math_verification.py"), "check",
+                 "--report", str(broken), "--strict"],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
