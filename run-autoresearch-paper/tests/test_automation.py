@@ -637,5 +637,154 @@ class WatchdogTest(unittest.TestCase):
             self.assertIn('"status": "STALE"', result.stdout)
 
 
+class IdeaReportTest(unittest.TestCase):
+    def test_example_passes_and_missing_novelty_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            example = SKILL_ROOT / "assets" / "idea-lab.example.yaml"
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_idea_report.py"), "check",
+                 "--report", str(example), "--min-fulltexts", "3"],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            # Use a copied JSON report so the fixture remains YAML-only.
+            report = {
+                "research_direction": "example",
+                "knowledge_matrix": [
+                    {"paper_id": f"P0{i}", "problem": "p", "method": "m",
+                     "data": "d", "metric": "x", "claim": "c",
+                     "limitation": "l", "read_fulltext": True}
+                    for i in range(1, 4)
+                ],
+                "gaps": [{
+                    "gap_id": "G1", "kind": "method", "claim": "gap",
+                    "supporting_papers": ["P01"], "page_refs": ["p.1"],
+                    "closest_read": ["P02"], "check_queries": ["query"],
+                    "source": "inferred",
+                }],
+                "candidates": [{
+                    "idea_id": "I1", "innovation_type": "old_problem_new_method",
+                    "problem": "p", "mechanism": "m", "closest_work": ["P02"],
+                    "minimal_experiment": {"data": "d", "metrics": ["x"]},
+                    "falsification": "f", "data_route": "d", "metric": "x",
+                    "based_on_gaps": ["G1"],
+                }],
+                "novelty_reviews": [],
+                "decision": {"selected_idea": "I1", "gate": "PASS", "reason": "r"},
+            }
+            report_path = base / "report.json"
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "check_idea_report.py"), "check",
+                 "--report", str(report_path), "--min-fulltexts", "3"],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
+class ClaimMapTest(unittest.TestCase):
+    def test_claim_evidence_and_todo(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            (base / "results").mkdir()
+            (base / "results" / "main.json").write_text('{"f1": 0.7}\n', encoding="utf-8")
+            spec = base / "claims.json"
+            payload = {
+                "claims": [{
+                    "id": "C1", "text": "method improves f1", "type": "headline",
+                    "wording_strength": "controlled_experiment", "status": "supported",
+                    "evidence": [{"path": "results/main.json", "metric": "f1",
+                                  "run_id": "run-1"}],
+                }]
+            }
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_claim_map.py"), "check",
+                 "--spec", str(spec), "--root", str(base)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            payload["claims"][0]["evidence"][0]["path"] = "results/missing.json"
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "check_claim_map.py"), "check",
+                 "--spec", str(spec), "--root", str(base)],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
+class DraftStyleTest(unittest.TestCase):
+    def test_ai_patterns_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            clean = base / "clean.md"
+            clean.write_text(
+                "Recent work studies the problem under controlled conditions, and our method "
+                "improves the measured metric while preserving the original evaluation protocol.\n",
+                encoding="utf-8",
+            )
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_draft_style.py"), "check", str(clean)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            noisy = base / "noisy.md"
+            noisy.write_text(
+                "This is not only fast but also robust — it is pivotal. "
+                "Extensive experiments demonstrate the effectiveness, making it useful.\n",
+                encoding="utf-8",
+            )
+            warned = run(
+                [sys.executable, str(SCRIPTS / "check_draft_style.py"), "check", str(noisy)],
+                base,
+            )
+            self.assertIn('"verdict": "WARN"', warned.stdout)
+            self.assertIn("dashes", warned.stdout)
+
+
+class FigureSpecTest(unittest.TestCase):
+    def test_figure_contract_and_result_source(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            (base / "metric.json").write_text('{"x": 1}\n', encoding="utf-8")
+            spec = base / "figures.json"
+            payload = {"figures": [{
+                "id": "fig1", "claim": "mechanism removes failure",
+                "type": "diagnosis", "place": "page 1", "status": "draw-now",
+                "panels": ["prior", "ours"], "materials": ["metric.json"],
+                "caption_takeaway": "The mechanism removes the failure.",
+                "source": "metric.json",
+            }, {
+                "id": "fig2", "claim": "ablation reduces metric",
+                "type": "ablation", "place": "Section 5", "status": "placeholder",
+                "panels": ["with", "without"], "materials": ["ablation.csv"],
+                "caption_takeaway": "Removing the module reduces the metric.",
+                "placeholder_description": "Awaiting verified CSV.",
+            }]}
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            passed = run(
+                [sys.executable, str(SCRIPTS / "check_figure_spec.py"), "check",
+                 "--spec", str(spec), "--root", str(base)],
+                base,
+            )
+            self.assertIn('"verdict": "PASS"', passed.stdout)
+            payload["figures"][1]["status"] = "final"
+            spec.write_text(json.dumps(payload), encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "check_figure_spec.py"), "check",
+                 "--spec", str(spec), "--root", str(base)],
+                base,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn('"verdict": "BLOCKED"', blocked.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

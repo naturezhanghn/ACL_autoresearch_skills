@@ -1,0 +1,66 @@
+schema_version: "1.0"
+research_direction: "Example ACL research direction"
+knowledge_matrix:
+  - paper_id: P01
+    problem: "Example problem"
+    method: "Example method"
+    data: "Example dataset"
+    metric: "Example metric"
+    claim: "Example claim"
+    limitation: "Example limitation"
+    quality_tier: high
+    read_fulltext: true
+  - paper_id: P02
+    problem: "Example problem"
+    method: "Example method"
+    data: "Example dataset"
+    metric: "Example metric"
+    claim: "Example claim"
+    limitation: "Example limitation"
+    quality_tier: medium
+    read_fulltext: true
+  - paper_id: P03
+    problem: "Example problem"
+    method: "Example method"
+    data: "Example dataset"
+    metric: "Example metric"
+    claim: "Example claim"
+    limitation: "Example limitation"
+    quality_tier: high
+    read_fulltext: true
+gaps:
+  - gap_id: G1
+    kind: method
+    claim: "Existing methods do not isolate the target mechanism."
+    supporting_papers: [P01, P03]
+    page_refs: ["P01:p.5", "P03:p.7"]
+    closest_read: [P02]
+    check_queries:
+      - "mechanism isolation benchmark"
+      - "controlled evaluation language model"
+    source: inferred
+    why_it_matters: "The gap makes the reported gain hard to attribute."
+candidates:
+  - idea_id: I1
+    innovation_type: old_problem_new_method
+    problem: "Attribute the gain to the proposed mechanism."
+    mechanism: "Add a matched-information control and mechanism-removal ablation."
+    closest_work: [P02, P03]
+    minimal_experiment:
+      data: "public development split"
+      baselines: ["strong baseline", "matched-information control"]
+      metrics: ["macro_f1", "delta"]
+    falsification: "The mechanism ablation does not reduce the gain."
+    data_route: "Public licensed dataset."
+    metric: "macro_f1"
+    risk: medium
+    based_on_gaps: [G1]
+novelty_reviews:
+  - idea_id: I1
+    status: clear
+    reviewer_kind: cross_family
+    verdict_id: "trace:idea-review-001"
+decision:
+  selected_idea: I1
+  gate: PASS
+  reason: "The gap is evidenced and the candidate has a falsifiable minimal experiment."

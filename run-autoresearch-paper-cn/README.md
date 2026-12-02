@@ -196,6 +196,14 @@ Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summ
 
 长任务使用 `scripts/run_state.py` 维护 `done / accepted / failed / blocked`。`done` 只表示 artifact 写完，`accepted` 必须有确定性、跨家族或人工 verdict。`stage_gate.py` 检查阶段 evidence；`experiment_integrity.py` 检查 GT provenance、结果文件和 eval wiring；`provider_probe.py`、`budget_guard.py`、`watchdog.py` 分别处理 provider 能力、预算和停滞。普通 checkpoint 默认非阻塞，只有成本、伦理、不可逆操作或用户明确要求时才阻塞。
 
+### 9. Idea Lab、Claim Gate 与 Figure Contract
+
+- `references/idea-lab.md`：知识矩阵、六类 gap、候选、full-text novelty review、proposal 和 meta-review。
+- `references/claim-and-style.md`：claim evidence ladder、headline/supporting/table-only 数字和 ACL prose gate。
+- `references/figure-contract.md`：brief/facts/spec、Figure 1 类型、method overview、结果图 placeholder 和矢量输出。
+
+确定性检查器：`check_idea_report.py`、`check_claim_map.py`、`check_draft_style.py`、`check_figure_spec.py`。它们只做结构和证据检查，不替代人工质量判断。
+
 ## 阶段说明
 
 ### 阶段 0：执行前优化
@@ -242,6 +250,10 @@ run-autoresearch-paper-cn/
 │   ├── experiment-integrity.example.yaml
 │   ├── providers.example.yaml
 │   ├── budget.example.yaml
+│   ├── idea-intake.example.yaml
+│   ├── idea-lab.example.yaml
+│   ├── paper-claim-map.example.yaml
+│   ├── figure-spec.example.yaml
 │   ├── acl-style-files-master/
 │   └── acl-style-files-master.zip
 ├── references/

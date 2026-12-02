@@ -2,6 +2,8 @@
 
 在起草、修改、压缩或演示改编任何论文文字前阅读。本文是本 skill 的本地写作标准，综合 press-release principle、CCF/Nature 式科学写作和去 AI 味编辑，不依赖外部 skill。
 
+Claim-to-evidence 强度和 headline/supporting/table-only 数字角色使用 `references/claim-and-style.md` 配合本文。
+
 ## 1. 围绕最强有证据贡献组织
 
 把论文视为科学发布会，而不是项目日志或防御性自审。先识别保存证据真正支持的最强贡献，再把问题、方法、结果和讨论围绕它组织。

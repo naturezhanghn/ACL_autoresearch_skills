@@ -1,0 +1,172 @@
+# Claim and Style Gate
+
+Use this reference before drafting Abstract, Introduction, Method, Experiments,
+or a substantial revision. It separates two questions:
+
+```text
+What is the strongest claim the evidence supports?
+How should that claim read in ACL prose?
+```
+
+`prose-quality.md` owns the prose voice. This file owns claim calibration,
+numeric roles, and the evidence map.
+
+## 1. Claim Wording Ladder
+
+Choose the highest rung that the saved evidence supports:
+
+| Evidence | Wording |
+| --- | --- |
+| proof | `We prove that ...` |
+| consistent results across benchmarks/settings | `We show / demonstrate that ...` |
+| controlled experiment or ablation | `Removing X reduces Y by Z`; `X is responsible for ...` |
+| single setting or correlation | `We observe that ...`; `This indicates ...` |
+| untested explanation | `likely because ...`; use sparingly |
+
+Do not use a higher rung because the result is interesting. Do not use a lower
+rung to sound modest when the evidence supports a stronger claim.
+
+## 2. Claim Map
+
+Create `logs/claim_map.yaml` before drafting:
+
+```yaml
+paper: "..."
+claims:
+  - id: C1
+    text: "..."
+    type: headline
+    wording_strength: controlled_experiment
+    scope: "..."
+    status: supported
+    evidence:
+      - path: results/main.json
+        json_path: macro_f1
+        metric: macro_f1
+        run_id: run_017
+```
+
+Allowed types:
+
+- `headline`: the one or two claims that carry the paper;
+- `supporting`: a claim used in the introduction or analysis;
+- `table_only`: a result that stays in a table and is not promoted in prose.
+
+Every claim must point to a saved artifact. A `metric` evidence item should
+carry a `run_id`.
+
+Check it:
+
+```bash
+python3 scripts/check_claim_map.py check \
+  --spec logs/claim_map.yaml \
+  --root . \
+  --strict
+```
+
+## 3. Number Roles
+
+Assign every number one role:
+
+- **headline**: the one or two numbers that support the title/abstract claim;
+- **supporting**: a small number in the introduction or result narrative;
+- **table_only**: ablation, secondary metric, per-dataset detail, or diagnostic.
+
+Do not fill a paragraph with table values. A result sentence should carry a
+claim and, when useful, one or two numbers with the benchmark and comparison.
+
+## 4. Abstract and Introduction
+
+### Abstract
+
+Default arc:
+
+```text
+setting → gap with reason → method/insight → one or two validated results
+```
+
+Keep the Abstract concrete. Do not put limitations, failure cases, or defensive
+qualifiers there. A missing result stays `[TODO]`.
+
+### Introduction
+
+Use four units:
+
+1. problem and setting;
+2. concrete gap and why it persists;
+3. proposed insight and mechanism;
+4. evidence-backed contributions.
+
+Every contribution points to a later table, figure, experiment, proof, or
+analysis. Name the closest work and one checkable difference.
+
+## 5. Wording Conditions
+
+Use these words only with a concrete follow-up:
+
+| Word | Required follow-up |
+| --- | --- |
+| novel/new | what is new, compared with what |
+| efficient/fast | time, FLOPs, memory, or cost |
+| robust/general/scalable | tested range or condition |
+| significant | statistical test or exact delta |
+| state-of-the-art | named baselines and benchmark |
+| first | precise scope supported by related work |
+
+Do not write a bare `has attracted increasing attention`, `extensive
+experiments demonstrate`, or `plays an important role`.
+
+## 6. Defensive Boundary
+
+Start with the strongest supported claim, not with a disclaimer. Put genuine
+limitations in the required Limitations section. Do not put a small disclaimer
+at the end of every paragraph, table caption, or abstract.
+
+Integrity warnings and provisional reviewer verdicts belong in logs, not in
+paper prose.
+
+## 7. Style Check
+
+Run:
+
+```bash
+python3 scripts/check_draft_style.py check \
+  paper/sec/0_abstract.tex paper/sec/1_intro.tex \
+  --output logs/draft_style.json
+```
+
+The checker reports:
+
+- em/en dashes and common LaTeX dash forms;
+- `not X but Y` patterns;
+- `key insight is` formulas;
+- boilerplate attention/experiment phrases;
+- empty role phrases;
+- defensive disclaimers;
+- trailing participial clauses (`..., making ...`);
+- unusually short or long mean sentence length.
+
+This is a candidate list for a human read, not a publication score. Inspect
+each warning in context. Do not zero every metric if doing so produces choppy or
+robotic prose.
+
+## 8. Corpus Caveat
+
+The Best-Paper-Writing-Skill corpus is CVPR/ICCV/NeurIPS. ACL papers differ in
+section conventions, related-work density, resource papers, multilingual work,
+and evaluation style. Use the structural lessons, not the exact CVPR percentage
+thresholds.
+
+Before claiming a numeric style threshold, build or cite an ACL-specific
+corpus. Until then, treat the checker as a warning system.
+
+## 9. Final Gate
+
+- Every headline claim has an artifact.
+- Every numeric claim has a direction, dataset, and comparison.
+- No unsupported SOTA/first/significant wording.
+- Abstract and Introduction have no defensive limitations.
+- `[TODO]` items are listed in `report.md`.
+- `check_claim_map.py --strict` passes.
+- The draft has been read aloud and edited for paragraph-level logic, not only
+  phrase-level warnings.

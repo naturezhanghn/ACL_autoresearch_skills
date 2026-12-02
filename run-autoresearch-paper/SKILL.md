@@ -165,6 +165,12 @@ recovering a failed run, or changing a gate after observing a failure. It record
 the successful patterns and concrete failure modes from the three supplied reports
 and the five-paper local run.
 
+For idea discovery, use `references/idea-lab.md`: build a knowledge matrix,
+classify gaps, generate bounded candidates, verify novelty from full text, and
+run an independent proposal review before pilot. `check_idea_report.py` blocks
+proposals built from fewer than three full-text papers or missing novelty
+evidence.
+
 ## Mandatory Preflight Gate
 
 Do not begin paper drafting, data construction, or large GPU jobs until all items below pass:
@@ -241,6 +247,10 @@ idea_optimized.md
 
 The idea is not ready for paper execution until the review says `accept-to-develop` or an equivalent explicit pass. Run the local review dimensions and evidence record in `references/idea-and-data-gate.md`; do not outsource the judgment to an external skill.
 
+If the run uses the Idea Lab, write `logs/idea_lab/idea-lab.json` and run
+`python3 scripts/check_idea_report.py check --report ... --min-fulltexts 3`.
+The candidate cannot enter pilot while the gate is `BLOCKED`.
+
 ## Phase 2: ACL Draft and Data Construction
 
 Use the bundled official ACL template in `assets/acl-style-files-master/`; do not
@@ -265,6 +275,11 @@ data preparation with:
 - a small smoke sample that proves the pipeline runs end to end.
 
 Produce the relevant LaTeX files, `data/dataset_card.md`, `data/splits.json`, and `logs/data_build.log`. Draft prose only through `references/prose-quality.md` and `references/section-by-section-authoring.md`; design the dataset/metric protocol through `references/idea-and-data-gate.md`.
+
+Before drafting, write `logs/claim_map.yaml` from
+`assets/paper-claim-map.example.yaml` and read `references/claim-and-style.md`.
+Every headline claim points to a saved table, figure, experiment, proof, or
+analysis. Run `python3 scripts/check_claim_map.py check --spec logs/claim_map.yaml --root . --strict`.
 
 Before drafting, allocate section-level word budgets from
 `references/acl-paper-contract.md` section 2.1: Abstract 150-250, Introduction
@@ -335,6 +350,11 @@ Write the experiments section only after the results and Method agree.
 
 Create 3-4 single-column result tables and 2-3 single-column result figures unless the venue or page budget requires fewer. Tables and figures must be derived from the same final result artifacts and must not contradict each other.
 
+Read `references/figure-contract.md` before drawing. Write a figure plan with a
+brief, facts, and spec; one claim per figure; result figures remain placeholders
+until real data exists. Validate the plan with
+`python3 scripts/check_figure_spec.py check --spec docs/figure/spec.yaml --root .`.
+
 Generate a teaser and a method framework figure when the user supplies an image prompt and style references. Route to the supplied prompt file's API or the available `imagegen` skill. The prompt file may contain API keys: read them at runtime only and never persist credentials into the skill, logs, or artifacts. Read the prompt file before invoking the image tool. Verify all labels, arrows, entities, and numbers against the Method; the figures are explanatory artifacts, not invented evidence.
 
 Store:
@@ -350,6 +370,10 @@ figures/final/*.pdf
 
 Reverse-update Related Work from the final Method and results. Then write Introduction, Abstract, and Conclusion in that order. Incorporate only the strongest supported contribution.
 Apply `references/prose-quality.md` to each of these units; do not add a new result or a defensive limitation paragraph while integrating.
+Use `references/claim-and-style.md` to keep the Abstract/Introduction at the
+strongest supported wording and to assign headline, supporting, and table-only
+numbers. Run `python3 scripts/check_draft_style.py check <files>` as a warning
+system, not a quality score.
 
 Use the same section-by-section loop for the reverse update: write and verify one
 subsection at a time, then recompile and check cross-section terminology and counts.
@@ -441,6 +465,9 @@ done/accepted ledger. A phase that is only `done` is not submission evidence.
 - `references/scientific-control-plane.md`: unified contract, search/acceptance separation, handoff, regression, evals, and fork scheduling.
 - `references/run-control.md`: resumable done/accepted states, stage evidence, integrity/provider/budget/watchdog gates, and checkpoint semantics.
 - `references/autoresearch-retrospective.md`: observed successes, failure catalogue, anti-oracle/prior gates, and audit repair order.
+- `references/idea-lab.md`: knowledge matrix, gap taxonomy, candidate evidence, novelty review, meta-review, and pilot gate.
+- `references/claim-and-style.md`: claim ladder, number roles, Abstract/Introduction discipline, and ACL-aware style checks.
+- `references/figure-contract.md`: brief/facts/spec, figure types, placeholders, captions, and vector output.
 - `references/arr-submission-compliance.md`: ARR desk-reject avoidance, checklist, AI disclosure, service contributor, and resubmission rules.
 - `assets/acl-style-files-master/`: bundled official ACL LaTeX style files and examples.
 - `assets/ideas-manifest.example.yaml`: optional ordered manifest.

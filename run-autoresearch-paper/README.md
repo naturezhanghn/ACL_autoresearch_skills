@@ -214,6 +214,14 @@ Metric Loop 额外写 `results.tsv`、`loop_state.json`、`holdout.json`、`summ
 
 `scripts/stage_gate.py` 检查每阶段 evidence；`scripts/experiment_integrity.py` 检查 GT provenance、结果文件和 eval wiring；`provider_probe.py` 校验 provider/JSON 能力；`budget_guard.py` 控制 token/成本/GPU 时间；`watchdog.py` 只检测停滞，不判定质量。普通 checkpoint 默认非阻塞；只有成本、伦理、不可逆操作或用户明确要求时才阻塞。
 
+### 9. Idea Lab、Claim Gate 与 Figure Contract
+
+- `references/idea-lab.md`：知识矩阵、六类 gap、候选生成、full-text novelty review、proposal 和 meta-review。
+- `references/claim-and-style.md`：claim evidence ladder、headline/supporting/table-only 数字角色和 ACL prose gate。
+- `references/figure-contract.md`：brief/facts/spec、Figure 1 类型、method overview、结果图 placeholder 和矢量输出。
+
+对应的确定性检查器是 `check_idea_report.py`、`check_claim_map.py`、`check_draft_style.py` 和 `check_figure_spec.py`。它们只做结构和证据检查，不替代人工质量判断。
+
 ## 阶段说明
 
 ### Phase 0：预执行优化
@@ -261,6 +269,9 @@ run-autoresearch-paper/
 │   ├── section-by-section-authoring.md # eight-part, unit-by-unit writing loop
 │   ├── prose-quality.md             # claim-first, anti-defensive, de-AI prose standard
 │   ├── run-control.md               # resumable states, evidence gates, integrity/provider/budget/watchdog
+│   ├── idea-lab.md                  # knowledge matrix, gaps, candidates, novelty/meta-review
+│   ├── claim-and-style.md           # claim ladder, numeric roles, ACL prose checks
+│   ├── figure-contract.md           # brief/facts/spec, figure plan, placeholders
 │   └── scientific-control-plane.md  # contract, handoff, regression, evals, fork schedule
 └── scripts/
     ├── init_idea_run.py             # 初始化单个想法的输出骨架和统计文件
@@ -278,6 +289,10 @@ run-autoresearch-paper/
     ├── provider_probe.py            # provider 能力与 fail-closed 检查
     ├── budget_guard.py              # token/成本/GPU/审稿预算
     ├── watchdog.py                  # 停滞检测（不判定质量）
+    ├── check_idea_report.py         # Idea Lab 证据与 novelty gate
+    ├── check_claim_map.py           # claim-to-evidence gate
+    ├── check_draft_style.py         # AI 味/防御性写作警告
+    ├── check_figure_spec.py         # figure plan 与 placeholder gate
     ├── audit_snapshot.py            # 只读 PDF/artifact/review/stats 快照
     ├── gpu_status.py                # 读取 GPU、进程、显存和利用率
     ├── gpu_plan.py                  # 生成共驻 GPU 调度计划
@@ -296,7 +311,11 @@ run-autoresearch-paper/
     ├── scientific-regression.example.yaml
     ├── experiment-integrity.example.yaml
     ├── providers.example.yaml
-    └── budget.example.yaml
+    ├── budget.example.yaml
+    ├── idea-intake.example.yaml
+    ├── idea-lab.example.yaml
+    ├── paper-claim-map.example.yaml
+    └── figure-spec.example.yaml
 ```
 
 运行集成测试：

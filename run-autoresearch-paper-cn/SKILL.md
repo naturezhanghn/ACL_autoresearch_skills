@@ -125,6 +125,8 @@ python3 scripts/audit_snapshot.py --root <IDEAS_ROOT> --output <AUDIT_SNAPSHOT>
 
 审计已有组合、恢复失败运行或改变 gate 之前，先读 `references/autoresearch-retrospective.md`。
 
+Idea 发现使用 `references/idea-lab.md`：知识矩阵、六类 gap、候选、full-text novelty review、proposal 和 meta-review。`check_idea_report.py` 会阻止全文不足 3 篇或 novelty 证据缺失的候选进入 pilot。
+
 ## 强制预检门
 
 在写作、构建数据或启动大规模 GPU 任务之前，以下全部通过：
@@ -191,6 +193,15 @@ idea_optimized.md
 
 只有审核明确给出 `accept-to-develop` 或等价通过，才进入论文执行。审核维度和证据记录使用 `references/idea-and-data-gate.md`。
 
+如果使用 Idea Lab，写 `logs/idea_lab/idea-lab.json` 并运行：
+
+```bash
+python3 scripts/check_idea_report.py check \
+  --report logs/idea_lab/idea-lab.json --min-fulltexts 3
+```
+
+`BLOCKED` 的候选不能进入 pilot。
+
 ## 阶段 2：ACL 草稿与数据构建
 
 使用内置官方 ACL 模板：
@@ -211,6 +222,13 @@ python3 scripts/setup_acl_template.py --target <idea-dir>/paper --engine latex
 - 能证明端到端可运行的小样本 smoke sample。
 
 产出 `data/dataset_card.md`、`data/splits.json` 和 `logs/data_build.log`。数据/指标协议参考 `references/idea-and-data-gate.md`。
+
+写作前用 `assets/paper-claim-map.example.yaml` 建 `logs/claim_map.yaml`，读 `references/claim-and-style.md`。每个 headline claim 必须指向保存的表、图、实验、证明或分析。运行：
+
+```bash
+python3 scripts/check_claim_map.py check \
+  --spec logs/claim_map.yaml --root . --strict
+```
 
 写作预算来自 `references/acl-paper-contract.md`：Abstract 150-250、Introduction 800-1,000、Related Work 500-700、Method 1,000-1,500、Experiments 1,000-1,500、Conclusion 150-200，参考文献约 30-50 篇。这些是 8 页 ACL 长文的规划目标，不替代官方页数和模板规则。
 
@@ -268,6 +286,13 @@ python3 scripts/experiment_integrity.py check \
 
 除非 venue 或页数预算要求更少，否则制作 3-4 张单栏结果表和 2-3 张单栏结果图。表格和图必须来自同一最终结果 artifact，不能互相矛盾。
 
+画图前读 `references/figure-contract.md`，写 brief/facts/spec；每张图只承担一个 claim，结果图没有真实数据时保持 placeholder。运行：
+
+```bash
+python3 scripts/check_figure_spec.py check \
+  --spec docs/figure/spec.yaml --root .
+```
+
 当用户提供图像生成说明和风格参考时，生成 teaser 和方法框架图。路由到指定说明文件的 API 或 `imagegen` skill。prompt 文件可能包含 API key：只在运行时读取，不写入 skill、日志或 artifact。调用前读完整说明；生成后逐项核对标签、箭头、实体和数字。图是解释工件，不能承担不存在的证据。
 
 保存：
@@ -286,6 +311,7 @@ figures/final/*.pdf
 同样按 section-by-section 循环处理：每次写一个 subsection，随后编译并检查跨 section 术语和计数。不要用一次响应重写整篇论文。
 
 对 Introduction、Abstract 和 Conclusion 应用 `references/prose-quality.md`；整合时不得加入新结果或防御性 limitation 段。
+使用 `references/claim-and-style.md` 保持最强有支持 wording，并分配 headline/supporting/table-only 数字。运行 `check_draft_style.py` 作为 warning system，而不是质量分数。
 
 逐条审计引用：
 
@@ -357,6 +383,9 @@ stats JSON 和 timeline
 - `references/scientific-control-plane.md`：统一契约、搜索/验收分离、handoff、回归、evals 和 fork 调度。
 - `references/run-control.md`：可恢复 done/accepted 状态、阶段 evidence、完整性/provider/预算/watchdog gate 和 checkpoint 语义。
 - `references/autoresearch-retrospective.md`：成功/失败模式、anti-oracle/prior gate 和审计修复顺序。
+- `references/idea-lab.md`：知识矩阵、gap、候选、novelty/meta-review 和 pilot gate。
+- `references/claim-and-style.md`：claim ladder、数字角色、Abstract/Introduction 纪律和 ACL style 检查。
+- `references/figure-contract.md`：brief/facts/spec、figure plan、placeholder 和矢量输出。
 - `references/arr-submission-compliance.md`：ARR desk-reject 规避、Checklist、AI 披露、service contributor 和 resubmission。
 - `assets/acl-style-files-master/`：内置官方 ACL LaTeX 样式和示例。
 - `assets/ideas-manifest.example.yaml`：可选 idea 顺序清单。

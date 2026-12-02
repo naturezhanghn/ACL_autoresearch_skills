@@ -5,6 +5,9 @@ paper text. It is the local writing standard for this skill; it synthesizes the
 press-release principle, CCF/Nature-style scientific writing, and de-AI editing
 without importing an external skill.
 
+For claim-to-evidence strength and headline/supporting/table-only number roles,
+use `references/claim-and-style.md` together with this file.
+
 ## 1. Organize Around the Strongest Verified Contribution
 
 Treat the paper as a scientific presentation, not a project log or a defensive

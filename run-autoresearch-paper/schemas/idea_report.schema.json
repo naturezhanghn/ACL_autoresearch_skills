@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/acl-autoresearch/idea-report.schema.json",
+  "title": "ACL Idea Lab report",
+  "type": "object",
+  "required": ["research_direction", "knowledge_matrix", "gaps", "candidates", "novelty_reviews", "decision"],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "research_direction": {"type": "string", "minLength": 1},
+    "knowledge_matrix": {"type": "array", "minItems": 3, "items": {"type": "object"}},
+    "gaps": {"type": "array", "items": {"type": "object"}},
+    "candidates": {"type": "array", "items": {"type": "object"}},
+    "novelty_reviews": {"type": "array", "items": {"type": "object"}},
+    "decision": {
+      "type": "object",
+      "required": ["selected_idea", "gate", "reason"],
+      "properties": {
+        "selected_idea": {"type": "string"},
+        "gate": {"enum": ["PASS", "REVISE", "BLOCK"]},
+        "reason": {"type": "string"}
+      }
+    }
+  }
+}
