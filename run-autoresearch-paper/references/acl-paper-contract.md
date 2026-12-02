@@ -4,7 +4,18 @@ Read before drafting, figure generation, citation audit, compilation, and final 
 
 ## 1. Template and Review Mode
 
-Extract the supplied ACL template archive into `paper/` and use its official style files without modification. Compile in anonymous review mode. Keep the author block, acknowledgements, self-citations, repository links, and metadata anonymous.
+Use the bundled official template at
+`../assets/acl-style-files-master/` (relative to this reference file). Prepare the
+paper directory with:
+
+```bash
+python3 scripts/setup_acl_template.py --target <idea-dir>/paper --engine latex
+```
+
+The full upstream template and its original ZIP are bundled with the skill. Use
+`--engine lualatex` only when the paper needs XeLaTeX/LuaLaTeX. Do not modify the
+official style files. Compile in anonymous review mode. Keep the author block,
+acknowledgements, self-citations, repository links, and metadata anonymous.
 
 The default ACL long-paper contract is:
 

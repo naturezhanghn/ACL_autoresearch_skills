@@ -21,7 +21,8 @@ Resolve these values from the user request or project manifest:
 ```text
 IDEAS_ROOT          root containing one folder per idea
 IDEA_MANIFEST       optional ordered manifest; otherwise discover idea.txt/idea.md
-ACL_TEMPLATE_ZIP    official ACL-style template archive
+ACL_TEMPLATE_DIR    bundled ACL style files; default: assets/acl-style-files-master
+ACL_TEMPLATE_ZIP    optional externally supplied archive override
 IMAGE_PROMPT_FILE   image-generation instruction file, when supplied
 STYLE_TEASER        optional teaser style reference
 STYLE_FRAMEWORK     optional framework style reference
@@ -123,7 +124,19 @@ The idea is not ready for paper execution until the review says `accept-to-devel
 
 ## Phase 2: ACL Draft and Data Construction
 
-Extract the supplied ACL template. In review mode, write Related Work and Method only after the preflight gate passes. In parallel, implement deterministic data preparation with:
+Use the bundled official ACL template in `assets/acl-style-files-master/`; do not
+download a replacement unless the user explicitly asks to refresh it. Prepare the
+paper directory with:
+
+```bash
+python3 scripts/setup_acl_template.py --target <idea-dir>/paper --engine latex
+```
+
+Use `--engine lualatex` only when the paper needs XeLaTeX/LuaLaTeX. The script
+copies the style dependencies and creates `paper/main.tex`; it refuses to overwrite
+existing files unless `--force` is explicit. In review mode, write Related Work and
+Method only after the preflight gate passes. In parallel, implement deterministic
+data preparation with:
 
 - source manifest and licenses;
 - train/dev/test split code and actual split counts;
@@ -193,7 +206,11 @@ Produce `reviews/citation_audit.csv` and a verified `paper/refs.bib`. Use `ccf-i
 
 ## Phase 6: Compile, Mock Review, and Final Gate
 
-Compile the ACL PDF from the official template. Check page count, Limitations, anonymity, references, appendices, fonts, tables, figures, and artifact links. Run a strict ACL mock review; fix the top three rejection risks and repeat until the manuscript passes or a genuine blocker remains.
+Compile the ACL PDF from the bundled template's `main.tex` (initially copied from
+`acl_latex.tex` or `acl_lualatex.tex`). Check page count, Limitations, anonymity,
+references, appendices, fonts, tables, figures, and artifact links. Run a strict
+ACL mock review; fix the top three rejection risks and repeat until the manuscript
+passes or a genuine blocker remains.
 
 Final artifacts must include:
 
@@ -214,7 +231,13 @@ Read `references/acl-paper-contract.md` and `references/react-and-review.md` bef
 
 When exact token totals are a required deliverable, establish a usage-aware model wrapper or exported provider logs before Phase 0. Do not start a run that cannot satisfy this requirement. Record prompt and completion usage for every lifecycle call. If the host cannot expose usage, mark the run blocked rather than fabricating counts. Record wall-clock time, stage durations, GPU utilization, memory, commands, run IDs, and artifact paths.
 
-Use `scripts/init_idea_run.py` to create the output skeleton, `scripts/gpu_status.py` to inspect devices, `scripts/gpu_plan.py` to plan full-utilization co-resident launches, `scripts/token_ledger.py` to record per-call usage and aggregate exact token totals, and `scripts/record_stats.py` to update the canonical stats file. A run that cannot account tokens is blocked, not estimated. Read `references/stats-and-logging.md`.
+Use `scripts/init_idea_run.py` to create the output skeleton,
+`scripts/setup_acl_template.py` to install the bundled ACL template into the paper
+directory, `scripts/gpu_status.py` to inspect devices, `scripts/gpu_plan.py` to plan
+full-utilization co-resident launches, `scripts/token_ledger.py` to record per-call
+usage and aggregate exact token totals, and `scripts/record_stats.py` to update the
+canonical stats file. A run that cannot account tokens is blocked, not estimated.
+Read `references/stats-and-logging.md`.
 
 ## References
 
@@ -224,4 +247,5 @@ Use `scripts/init_idea_run.py` to create the output skeleton, `scripts/gpu_statu
 - `references/react-and-review.md`: iteration limits, mock-review protocol, and stopping rules.
 - `references/stats-and-logging.md`: statistics schema and provenance.
 - `references/arr-submission-compliance.md`: ARR desk-reject avoidance, checklist, AI disclosure, service contributor, and resubmission rules.
+- `assets/acl-style-files-master/`: bundled official ACL LaTeX style files and examples.
 - `assets/ideas-manifest.example.yaml`: optional ordered manifest.

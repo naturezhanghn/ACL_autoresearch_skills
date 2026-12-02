@@ -87,7 +87,9 @@ ACL_autoresearch_skills/
     ├── SKILL.md
     ├── README.md
     ├── assets/
-    │   └── ideas-manifest.example.yaml
+    │   ├── ideas-manifest.example.yaml
+    │   ├── acl-style-files-master/      # 完整 AutoResearch / ACL LaTeX 模板
+    │   └── acl-style-files-master.zip   # 原始归档
     ├── references/
     │   ├── acl-paper-contract.md
     │   ├── arr-submission-compliance.md
@@ -98,6 +100,7 @@ ACL_autoresearch_skills/
     │   └── stats-and-logging.md
     └── scripts/
         ├── init_idea_run.py
+        ├── setup_acl_template.py
         ├── gpu_status.py
         ├── gpu_plan.py
         ├── record_stats.py
@@ -121,6 +124,7 @@ ACL_autoresearch_skills/
 ### `scripts/`
 
 - `init_idea_run.py`：创建单个 idea 的论文、数据、代码、表格、图片、日志、审稿和 artifact 目录；
+- `setup_acl_template.py`：把自带 ACL 模板装配到指定 `paper/` 目录，默认生成 `main.tex`；
 - `gpu_status.py`：查看 GPU、显存、利用率和现有进程；
 - `gpu_plan.py`：规划多卡和共驻任务，避免终止其他人的进程；
 - `record_stats.py`：以原子方式更新阶段、耗时、GPU、token 和产物记录；
@@ -145,7 +149,18 @@ cp -R ACL_autoresearch_skills/run-autoresearch-paper \
 
 重新加载 Codex 后，通过 `/skills` 或对应客户端的 skill 列表确认 `run-autoresearch-paper` 已出现。
 
-### 3. 典型触发方式
+### 3. 装配内置 AutoResearch / ACL 模板
+
+```bash
+cd ACL_autoresearch_skills
+python3 run-autoresearch-paper/scripts/setup_acl_template.py \
+  --target /path/to/your-paper/paper \
+  --engine latex
+```
+
+默认模板是 `run-autoresearch-paper/assets/acl-style-files-master/`，无需联网下载。需要 LuaLaTeX/XeLaTeX 时把 `--engine` 改为 `lualatex`。脚本默认不覆盖已有文件，只有显式 `--force` 才会覆盖。
+
+### 4. 典型触发方式
 
 ```text
 用 run-autoresearch-paper 把这个 idea 做成 ACL 长论文；
@@ -233,6 +248,8 @@ git grep -n -I -E 'sk-[A-Za-z0-9_-]{20,}|github_pat_|hf_[A-Za-z0-9]{30,}|BEGIN .
 - skill 的完整原理和执行说明：[`run-autoresearch-paper/README.md`](run-autoresearch-paper/README.md)；
 - 可执行规则：[`run-autoresearch-paper/SKILL.md`](run-autoresearch-paper/SKILL.md)；
 - ACL 写作与图表合同：[`run-autoresearch-paper/references/acl-paper-contract.md`](run-autoresearch-paper/references/acl-paper-contract.md)；
+- 内置 ACL 模板：[`run-autoresearch-paper/assets/acl-style-files-master/README.md`](run-autoresearch-paper/assets/acl-style-files-master/README.md)；
+- 模板来源与校验信息：[`run-autoresearch-paper/assets/ACL_TEMPLATE_PROVENANCE.md`](run-autoresearch-paper/assets/ACL_TEMPLATE_PROVENANCE.md)；
 - 统计与 token 记录：[`run-autoresearch-paper/references/stats-and-logging.md`](run-autoresearch-paper/references/stats-and-logging.md)；
 - ARR 提交检查：[`run-autoresearch-paper/references/arr-submission-compliance.md`](run-autoresearch-paper/references/arr-submission-compliance.md)。
 

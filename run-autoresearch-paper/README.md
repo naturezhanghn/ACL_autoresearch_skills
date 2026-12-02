@@ -6,6 +6,39 @@
 
 skill 的核心原则是证据先行。想法只有在问题、最近工作差异、数据来源、指标、基线、计算资源和方法路径都能落到具体记录时，才进入执行阶段。实验结果、引用信息、图表数字和统计量必须来自实际产物。无法获得的 token 使用量、缺失的实验结果和未核实的文献信息保留为缺失或阻塞状态，不用估计值或生成内容填充。
 
+## 内置 AutoResearch / ACL 模板
+
+skill 自带完整的官方 ACL LaTeX 模板，不需要在每次任务开始时重新下载：
+
+```text
+assets/
+├── acl-style-files-master/
+│   ├── acl.sty
+│   ├── acl_natbib.bst
+│   ├── acl_latex.tex
+│   ├── acl_lualatex.tex
+│   ├── anthology.bib.txt
+│   ├── custom.bib
+│   ├── formatting.md
+│   ├── README.md
+│   └── tests/regression/run_tests.py
+└── acl-style-files-master.zip
+```
+
+创建论文目录时运行：
+
+```bash
+python3 scripts/setup_acl_template.py \
+  --target <idea-dir>/paper \
+  --engine latex
+```
+
+脚本会把 `acl.sty`、`acl_natbib.bst`、`anthology.bib.txt`、`custom.bib` 和模板文档复制到论文目录，并生成 `paper/main.tex`。默认使用 `acl_latex.tex`；需要 XeLaTeX/LuaLaTeX 时用 `--engine lualatex`。目标文件已存在时脚本拒绝覆盖，只有显式传入 `--force` 才会改写。
+
+模板文件是完整的 ACL 样式资料；本地编译仍需要标准 TeX Live 依赖（例如 `inconsolata`、`microtype`、`natbib`、`hyperref`、`geometry`、`caption`、`lineno`），Overleaf 通常已经提供这些包。
+
+模板用于论文装配，不代表可以直接修改官方样式文件。提交前仍要按当前 ACL/ARR 规则检查页数、匿名、Limitations、Responsible NLP Checklist、AI 使用披露和 artifact 要求。
+
 ## 研究对象与边界
 
 skill 面向一个或多个研究想法，最终产物按想法隔离保存。每个想法拥有自己的论文、数据、代码、表格、图片、日志、审稿记录和发布工件。这样可以追踪一个主张由哪份数据、哪次运行和哪条引用支持，也可以避免多个想法共享未验证的中间结论。
@@ -103,10 +136,14 @@ ACL PDF、代码、数据、日志与统计工件
 run-autoresearch-paper/
 ├── SKILL.md                         # 可执行的阶段规则与输出契约
 ├── README.md                        # 原理、边界、流程和安全约束
-├── assets/                          # 可选的 manifest 示例
+├── assets/                          # manifest 示例与内置 ACL 模板
+│   ├── ideas-manifest.example.yaml
+│   ├── acl-style-files-master/      # 内置官方 ACL LaTeX 模板
+│   └── acl-style-files-master.zip   # 原始模板归档
 ├── references/                      # 按阶段加载的详细合同和检查规则
 └── scripts/
     ├── init_idea_run.py             # 初始化单个想法的输出骨架和统计文件
+    ├── setup_acl_template.py        # 把内置 ACL 模板装配到 paper/
     ├── gpu_status.py                # 读取 GPU、进程、显存和利用率
     ├── gpu_plan.py                  # 生成共驻 GPU 调度计划
     ├── record_stats.py              # 原子更新统计记录
