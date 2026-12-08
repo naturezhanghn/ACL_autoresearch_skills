@@ -1,6 +1,6 @@
 # Figure Responsibilities in Writing
 
-A complete paper has a dedicated teaser and framework in the main body (project convention). The writing branch owns the figure's claim, body placement, caption, and citation. Rendering and statistical rules belong to [acl-paper-figures](../../acl-paper-figures/SKILL.md); when installed separately, call it by its registered skill name.
+A complete paper has a dedicated teaser, framework, and result figures in the main body (project convention). The writing branch owns each figure's claim, body placement, caption, and citation. Rendering and statistical rules belong to [acl-paper-figures](../../acl-paper-figures/SKILL.md); when installed separately, call it by its registered skill name.
 
 The handoff includes the current method/symbols, verified result files, claim IDs, the question the figure answers, data splits/denominators, final column width, and available references. Main results, ablations, data analysis, efficiency, calibration, and error analysis choose plots by the research question; see [Plot selection](../../acl-paper-figures/references/data-plots.md).
 

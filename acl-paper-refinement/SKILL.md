@@ -120,7 +120,7 @@ Read [references/rewrite-playbook.md](references/rewrite-playbook.md).
 
 ### 5. Regenerate Figures
 
-Route rendering to `acl-paper-figures` with the review finding, revised method or data, and final slot width. For a full-paper redraw include both teaser and framework.
+Route rendering to `acl-paper-figures` with the review finding, revised method or data, and final slot width. For a full-paper redraw include the teaser, framework, and result figures.
 
 - Concept figures preserve the established visual language and use a reference
   image.

@@ -103,10 +103,10 @@ skills:
   role: specialist
   stage: figures
   entrypoint: acl-paper-figures/SKILL.md
-  summary: Unified concept, statistical, qualitative and table rendering with traceable
-    analysis and print validation.
+  summary: Teaser/framework concept figures plus data/result plots, qualitative panels,
+    and matching tables with traceable analysis and print validation.
   triggers:
-  - draw or redraw teaser and framework
+  - draw or redraw teaser, framework, and data/result figures
   - analyze saved experimental results
   - plot main results, ablations, distributions, calibration or risk coverage
   - render matched result tables and qualitative comparisons

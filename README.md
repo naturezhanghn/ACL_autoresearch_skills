@@ -55,7 +55,7 @@ cp -R acl-*/ "$skills_dir/"
 ```text
 用 $acl-autoresearch 把这个 idea 做成一篇 8 页正文的 ACL 长论文。
 用 $acl-data-collection 按这些来源构建一个许可清晰、可复现的数据集。
-用 $acl-paper-figures 根据这个方法和结果画 teaser 和 framework。
+用 $acl-paper-figures 根据这个方法和结果画 teaser、framework 和结果展示图（主结果、消融、分布、校准等）。
 用 $acl-paper-writing 根据这些证据写摘要、引言、方法和实验。
 用 $acl-paper-refinement 按审稿意见修订这篇论文，并告诉我是否可以投 ARR。
 ```

@@ -1,10 +1,15 @@
 ---
 name: acl-paper-figures
-description: "Create evidence-grounded ACL figures and matching tables: teaser/framework illustrations, dataset distributions, main results, ablations, uncertainty, calibration, risk-coverage, efficiency and error analyses. Use for drawing, redrawing or analyzing saved experimental results; does not run experiments or invent measurements."
+description: "Create evidence-grounded ACL figures and matching tables: teaser/framework concept figures plus data/result figures for dataset distributions, main results, ablations, uncertainty, calibration, risk-coverage, efficiency and error analyses. Use for drawing, redrawing or analyzing saved experimental results; does not run experiments or invent measurements."
 ---
 # ACL Paper Figures
 
-Turn a research question and saved evidence into reproducible, readable figures. This is the single figure entry point: concept figures, statistical plots, qualitative panels, and tables share an evidence ledger but do not mix rendering methods.
+Turn a research question and saved evidence into reproducible, readable figures. This is the single figure entry point and it owns two coupled branches:
+
+- **Concept figures**: teaser, framework, or system schematic.
+- **Data/result figures**: main comparison, ablation, distribution, uncertainty, calibration, risk-coverage, efficiency, error analysis, qualitative panel, and matching table.
+
+Both branches share one evidence ledger but do not mix rendering methods.
 
 ## Choose a Branch
 
@@ -12,7 +17,7 @@ Turn a research question and saved evidence into reproducible, readable figures.
 |---|---|---|
 | Explain the problem, contribution, mechanism, or system | Teaser / framework / system; generated concept art or deterministic vector schematic | [Visual style](references/visual-style.md), [Concept workflow](references/concept-workflow.md) |
 | Raw seeds, paired samples, or independent groups | `scripts/analyze_results.py`: mean, paired, reliability, risk-coverage, confusion | [Statistical contract](references/statistical-analysis.md) |
-| Verified result table or data sample | `scripts/render_data.py`: 11 vector plot types | [Plot selection](references/data-plots.md) |
+| Verified result table or data sample | `scripts/render_data.py`: 11 vector plot types for main results, ablations, distributions, trends, calibration, risk-coverage, and error slices | [Plot selection](references/data-plots.md) |
 | Real inputs, labels, model outputs, error types | Qualitative panel with sample IDs; prefer LaTeX tables for long text | [Qualitative panels](references/qualitative-panels.md) |
 | Result table shared with a figure | `scripts/export_table.py`: booktabs table with explicit column order | [Plot selection](references/data-plots.md) |
 | Replace a figure, place it in the paper, check the final PDF | Candidate -> inspect -> place -> compile -> layout audit | [Delivery contract](references/figure-delivery.md) |

@@ -55,7 +55,7 @@ Reload Codex and the skills appear as `acl-autoresearch`, `acl-data-collection`,
 ```text
 Use $acl-autoresearch to turn this idea into a validated 8-page ACL long paper.
 Use $acl-data-collection to build a licensed, reproducible dataset from these sources.
-Use $acl-paper-figures to draw a teaser and framework from this method and these results.
+Use $acl-paper-figures to draw a teaser, framework, and data/result figures (main results, ablations, distributions, calibration, and so on) from this method and these results.
 Use $acl-paper-writing to draft the abstract, introduction, method, and experiments from this evidence.
 Use $acl-paper-refinement to revise this paper from the reviews and tell me whether it is ready for ARR.
 ```
