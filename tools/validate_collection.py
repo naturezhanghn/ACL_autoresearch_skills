@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import ast
+import json
+from jsonschema import Draft202012Validator
 import re
 import sys
 from pathlib import Path
@@ -13,7 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "SKILLS.yaml"
-TEXT_SUFFIXES = {".md", ".py", ".yaml", ".yml", ".tex", ".txt", ".csv", ".jsonl"}
+TEXT_SUFFIXES = {".md", ".py", ".yaml", ".yml", ".tex", ".txt", ".csv", ".jsonl", ".json"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 LOCAL_CODE_PATH_RE = re.compile(
@@ -112,6 +114,11 @@ def main() -> int:
                     fail(errors, f"{readme_name}: missing local target {target!r}")
                 elif resolved is not None:
                     checked_paths.append(resolved)
+
+    if (ROOT / "docs").exists():check_markdown_links(ROOT / "docs", errors, checked_paths)
+    for schema in ROOT.glob("acl-*/schemas/*.schema.json"):
+        try:Draft202012Validator.check_schema(json.loads(schema.read_text()))
+        except Exception as exc:fail(errors, f"{schema.relative_to(ROOT)}: invalid schema ({type(exc).__name__})")
 
     if not MANIFEST.is_file():
         print(f"ERROR: missing {MANIFEST.name}")

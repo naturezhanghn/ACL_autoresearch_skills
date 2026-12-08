@@ -33,7 +33,7 @@ def main():
             if isinstance(v,(dict,list,bool)):p.error('Invalid table cell')
             if isinstance(v,float) and not math.isfinite(v):p.error('Non-finite table value')
             if isinstance(v,str) and v.strip().lower() in {'nan','inf','+inf','-inf','infinity','+infinity','-infinity'}:p.error('Non-finite table value')
-            if isinstance(v,str) and re.fullmatch(r'[+-]?(?:[0-9]+\.[0-9]*|[0-9]*\.[0-9]+|[0-9]+[eE][+-]?[0-9]+)(?:[eE][+-]?[0-9]+)?',v.strip()):
+            if isinstance(v,str) and re.fullmatch(r'[+-]?(?:(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+)',v.strip()):
                 v=float(v)
                 if not math.isfinite(v):p.error('Non-finite table value')
             cells.append('--' if v is None else escape(f'{v:.{a.digits}f}' if isinstance(v,float) else v))

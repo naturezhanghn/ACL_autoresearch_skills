@@ -3,6 +3,8 @@ import importlib.util
 import json
 import tempfile
 import unittest
+import subprocess
+import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('analysis',ROOT/'scripts/analyze_results.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -42,5 +44,23 @@ class AnalysisTest(unittest.TestCase):
         self.assertIsNone(next(r for r in out if r['truth']=='C')['rate'])
         with self.assertRaises(ValueError):m.analyze([{'id':'a','g':'X','p':'B'}],options('confusion'))
 
+
+class ExportTest(unittest.TestCase):
+    def call(self, name, *args):
+        return subprocess.run([sys.executable,str(ROOT/'scripts'/name),*map(str,args)],capture_output=True,text=True)
+    def test_export_rejects_nonfinite_and_rounds_csv(self):
+        with tempfile.TemporaryDirectory() as td:
+            d=Path(td);p=d/'data.json';p.write_text('[{"value": NaN}]')
+            out=d/'table.tex';bad=self.call('export_table.py',p,out,'--columns','value')
+            self.assertNotEqual(bad.returncode,0);self.assertFalse(out.exists())
+            p=d/'data.csv';p.write_text('value\n0.1234567\n1e2e3\n001\n')
+            good=self.call('export_table.py',p,out,'--columns','value','--digits','2')
+            self.assertEqual(good.returncode,0,good.stderr);self.assertIn('0.12',out.read_text());self.assertNotIn('0.1234567',out.read_text());self.assertIn('1e2e3',out.read_text());self.assertIn('001',out.read_text())
+            again=self.call('export_table.py',p,out,'--columns','value')
+            self.assertNotEqual(again.returncode,0)
+    def test_missing_source_has_clean_failure(self):
+        with tempfile.TemporaryDirectory() as td:
+            d=Path(td);v=self.call('render_data.py','hist',d/'missing.csv',d/'fig.pdf','--x','value')
+            self.assertNotEqual(v.returncode,0);self.assertNotIn('Traceback',v.stderr);self.assertFalse((d/'fig.pdf').exists())
 
 if __name__=='__main__':unittest.main()

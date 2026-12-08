@@ -101,3 +101,18 @@ python3 -B tools/validate_collection.py
 ```
 
 The validator checks skill metadata, local links, scripts, naming, and the ARR readiness gate definition. It does not prove scientific quality or acceptance.
+
+## Analysis and plotting system
+
+The figure specialist is the single owner of concept generation, numeric analysis, vector plots, qualitative panels and matching tables. It supports 5 explicit analyses (mean bootstrap, paired bootstrap, reliability, tie-aware risk/coverage, confusion) and 11 plot kinds. See [the function hierarchy](docs/function-map.md), [statistical contract](acl-paper-figures/references/statistical-analysis.md), and [plot commands](acl-paper-figures/references/data-plots.md). Existing research orchestration, evidence gates and CLI entry points remain in place. Schemas and 27 core regression tests were recovered from the legacy workflow.
+
+```bash
+python3 tools/build_function_map.py --check
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s acl-autoresearch/tests -v
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s acl-paper-figures/tests -v
+python3 acl-paper-figures/scripts/demo_figures.py --output /tmp/acl-figures-new
+```
+
+The demo uses labeled synthetic fixtures, not research results. Paper body length and the teaser/framework pair are project conventions; always check the current venue rules. Appendix length follows the evidence need. The [validation record](docs/validation.md) distinguishes structural checks, executed tests and visual review.
+
+[Architecture generation spec](docs/architecture.spec.json) · [Generation and visual-review receipt](docs/architecture.metadata.json)
