@@ -100,13 +100,37 @@ def check_markdown_links(
                 checked.append(resolved)
 
 
+def check_examples(errors: list[str]) -> None:
+    """Keep distributed templates and offline fixtures aligned with their input schemas."""
+    skill = ROOT / "acl-autoresearch"
+    examples = {
+        "experiment-contract": "experiment_contract",
+        "program-driven-contract": "experiment_contract",
+        "paper-claim-map": "claim_map",
+        "idea-lab": "idea_report",
+        "derivation-spec": "derivation_spec",
+        "figure-spec": "figure_spec",
+        "math-checks": "math_checks",
+    }
+    for folder in (skill / "assets", skill / "tests/fixtures/assets"):
+        for path in sorted(folder.glob("*.example.yaml")):
+            schema_name = examples.get(path.name.split(".")[0])
+            if schema_name is None:
+                continue
+            schema = json.loads((skill / "schemas" / f"{schema_name}.schema.json").read_text())
+            for problem in Draft202012Validator(schema).iter_errors(yaml.safe_load(path.read_text())):
+                fail(errors, f"{path.relative_to(ROOT)}: {problem.json_path}: {problem.message}")
+
+
 def main() -> int:
     errors: list[str] = []
     checked_paths: list[Path] = []
 
     for readme_name in ("README.md", "README.en.md"):
         root_readme = ROOT / readme_name
-        if root_readme.is_file():
+        if not root_readme.is_file():
+            fail(errors, f"missing {readme_name}")
+        else:
             text = root_readme.read_text(encoding="utf-8")
             for target in MARKDOWN_LINK_RE.findall(text):
                 resolved = resolve_local_reference(target, root_readme, ROOT)
@@ -115,7 +139,9 @@ def main() -> int:
                 elif resolved is not None:
                     checked_paths.append(resolved)
 
-    if (ROOT / "docs").exists():check_markdown_links(ROOT / "docs", errors, checked_paths)
+    check_examples(errors)
+    if (ROOT / "docs").exists():
+        check_markdown_links(ROOT / "docs", errors, checked_paths)
     for schema in ROOT.glob("acl-*/schemas/*.schema.json"):
         try:Draft202012Validator.check_schema(json.loads(schema.read_text()))
         except Exception as exc:fail(errors, f"{schema.relative_to(ROOT)}: invalid schema ({type(exc).__name__})")

@@ -113,12 +113,29 @@ class MetricLoopTest(unittest.TestCase):
             self.assertIn('"status": "discard"', discarded.stdout)
             self.assertEqual((repo / "metric.txt").read_text().strip(), "0.6")
 
+            (repo / "metric.txt").write_text("0.9\n")
+            dirty = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "finalize", "--run-dir", str(run_dir)],
+                repo, check=False,
+            )
+            self.assertIn("clean selected candidate", dirty.stderr)
+            (repo / "metric.txt").write_text("0.6\n")
             final = run(
                 [sys.executable, str(SCRIPTS / "metric_loop.py"), "finalize",
                  "--run-dir", str(run_dir)],
                 repo,
             )
             self.assertIn('"holdout_metric": 0.6', final.stdout)
+            receipt = json.loads(final.stdout)
+            repeated = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "finalize", "--run-dir", str(run_dir)], repo,
+            )
+            self.assertEqual(receipt, json.loads(repeated.stdout))
+            stopped = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "run-iteration", "--run-dir", str(run_dir),
+                 "--description", "observe whether search is still open"], repo, check=False,
+            )
+            self.assertIn("search is closed", stopped.stderr)
             summary = run(
                 [sys.executable, str(SCRIPTS / "metric_loop.py"), "summary",
                  "--run-dir", str(run_dir)],
@@ -417,6 +434,7 @@ class ScientificRegressionTest(unittest.TestCase):
                         "direction": "higher_is_better",
                         "metrics": {
                             "macro_f1": {"baseline": 0.70, "candidate": 0.72},
+                            "latency": {"baseline": 24, "candidate": 21, "direction": "lower"},
                             "exact_match": {"baseline": 0.50, "candidate": 0.50},
                         },
                         "invariants": {
@@ -1199,16 +1217,18 @@ class FigureSpecTest(unittest.TestCase):
                 base,
             )
             self.assertIn('"verdict": "PASS"', passed.stdout)
+            from matplotlib.figure import Figure
+            Figure().savefig(base / "figure.pdf")
             for figure in payload["figures"]:
                 figure["status"] = "final"
-                figure["artifact"] = "metric.json"
+                figure["artifact"] = "figure.pdf"
                 figure["source"] = "metric.json"
             payload["figures"].append({
                 "id": "fig3", "claim": "method computation matches the equations",
                 "type": "method-overview", "place": "Method", "status": "final",
                 "panels": ["input", "computation"], "materials": ["method"],
                 "caption_takeaway": "The mechanism instantiates the stated equations.",
-                "artifact": "metric.json",
+                "artifact": "figure.pdf",
             })
             spec.write_text(json.dumps(payload), encoding="utf-8")
             complete = run(
@@ -1217,7 +1237,7 @@ class FigureSpecTest(unittest.TestCase):
                 base,
             )
             self.assertIn('"verdict": "PASS"', complete.stdout)
-            del payload["figures"][1]["artifact"]
+            payload["figures"][1]["artifact"] = "metric.json"
             payload["figures"][1]["status"] = "final"
             spec.write_text(json.dumps(payload), encoding="utf-8")
             blocked = run(

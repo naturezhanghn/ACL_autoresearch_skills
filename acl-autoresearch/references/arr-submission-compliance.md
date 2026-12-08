@@ -20,6 +20,9 @@ From the installed orchestrator, run:
 python3 scripts/check_arr_readiness.py --root <paper-project> --paper-type long
 ```
 
+A new full manuscript keeps its numbered Markdown mock reviews and matching JSON decisions. The latest review must pass on the delivered PDF and close all outstanding findings across at least two rounds. For an existing manuscript revised from supplied reviews, add `--review-triage <record>` and give the project-relative path to the completed concern, evidence, and revision record. Inspect the record against the rebuilt paper. The checker verifies the record is present and checks audited citation rows against active sources.
+
+
 The checker inspects the PDF and local evidence files. It writes `logs/arr_readiness.json` and `reviews/arr_readiness.md`. Set the compliance report’s final line to `Verdict: PASS` only when applicable items have passed. The full verdict is `READY_FOR_ARR_SUBMISSION` or `NEEDS_REVISION`. The author decides whether to submit.
 
 For a layout-only revision, `--page-only` writes `logs/page_check.json` and `reviews/page_check.md`. A successful page check reports `PAGE_CHECK_PASSED`. The full readiness receipt must be regenerated for the current PDF before delivery.

@@ -54,8 +54,10 @@ python3 scripts/run_state.py start \
   --state logs/runs/run-001.json \
   --root . \
   --run-id run-001 \
-  --phases "idea_review,data_gate,pilot,experiment,analysis,paper_gate,citation_audit,independent_review,arr_readiness"
+  --phases "idea_review,data_gate,pilot,experiment,analysis,figures,writing,paper_gate,citation_audit,independent_review,arr_readiness"
 ```
+
+At `figures`, set each delivered figure to `final` and run `check_figure_spec.py` to write `logs/figure_gate.json`. After writing and compiling, run `check_acl_quality.py --idea-dir . --output logs/paper_quality.json` using the installed script path from the idea directory. This pre-review check precedes citation audit and mock review. Reserve the strict portfolio snapshot for completed projects.
 
 Record execution:
 

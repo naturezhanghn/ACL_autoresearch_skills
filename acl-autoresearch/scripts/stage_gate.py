@@ -86,9 +86,12 @@ def check_gate(
     missing: list[str] = []
     invalid: list[str] = []
     accepted: list[str] = []
+    full_study = {"idea_review", "pilot", "independent_review", "arr_readiness"} <= state["phases"].keys()
     for name, phase in state["phases"].items():
         status = phase.get("status")
         if status == "skipped":
+            if full_study and name in {"data_gate", "pilot", "experiment", "analysis", "figures", "writing", "paper_gate", "citation_audit", "independent_review", "arr_readiness", "idea_review"}:
+                invalid.append(f"{name}: required full-paper phase skipped")
             continue
         if status != "accepted":
             missing.append(name)
@@ -115,6 +118,8 @@ def check_gate(
     for phase in latest:
         if phase not in state["phases"] and phase not in review_phases:
             invalid.append(f"unknown evidence phase: {phase}")
+    if not accepted:
+        missing.append("no phase accepted")
     verdict = "PASS" if not missing and not invalid else "BLOCKED"
     return {
         "schema_version": SCHEMA_VERSION,

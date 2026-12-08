@@ -36,7 +36,7 @@ card, and collection log. Report which research question, population and evaluat
 - An authenticated session or a runtime-provided `APIFY_TOKEN`.
 - A project-approved output directory, normally `<idea-dir>/data/`.
 
-Authenticate with one of:
+Use the host’s authenticated session when available. For an Apify collection, Codex can use a runtime token or the CLI login flow:
 
 ```bash
 apify login
@@ -72,8 +72,7 @@ annotation plan:
 storage and release plan:
 ```
 
-If the license or redistribution route is unresolved, collect only a bounded
-pilot and mark the release blocked.
+If collection is permitted but redistribution is unresolved, limit the pilot to the permitted scope and mark release blocked. When collection permission itself is unclear, resolve it or choose another source before collecting.
 
 ### 2. Select A Pattern And Actor
 
@@ -182,6 +181,8 @@ quarantine.jsonl
 The dataset card states the construct, population, collection window, languages,
 licenses, known exclusions, item counts, deduplication rule, split unit,
 annotation status, leakage checks, PII handling, and allowed release scope.
+
+For a comparative experiment, give the baseline and candidates the same versioned split manifest. Keep items from the same split unit together. Record which units were available for search and which were reserved for confirmation. If cleaning changes the eligible population, version the snapshot and recompute both sides of the comparison.
 
 ### 7. Hand Off To The Data Gate
 

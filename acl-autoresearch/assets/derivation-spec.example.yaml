@@ -20,7 +20,7 @@ derivations:
   - id: D1
     claim: Overall released accuracy equals coverage times conditional accuracy.
     result: U = C * A
-    scope: Binary correctness with a well-defined release set.
+    scope: Binary correctness and a nonempty release set. With no released items the conditional accuracy is undefined.
     falsification: A duplicated or missing released item breaks the denominator.
     steps:
       - equation: U = correct / total
@@ -40,12 +40,12 @@ checks:
     expected: 0.4
   - id: C2
     type: boundary
-    description: Zero coverage yields zero overall released accuracy.
+    description: At full coverage the overall correct fraction equals answered-item accuracy.
     expression: C * A
     substitutions:
-      C: 0
+      C: 1
       A: 0.8
-    expected: 0
+    expected: 0.8
 assumption_sensitivity:
   ambiguity: Whether abstentions enter the conditional accuracy denominator.
   interpretations:
@@ -55,6 +55,17 @@ assumption_sensitivity:
   chosen: Conditional accuracy over answered items only.
   why_chosen: This matches the stated release policy.
   marginal_effect: Report the alternative as a sensitivity if the ranking changes.
+# Fill the artifact path with an actual measurement from the planned comparison.
+experiment_verifications:
+  - derivation_id: D1
+    experiment: Compare the observed correct fraction over all items with coverage times answered-item accuracy.
+    metric: Absolute difference for a nonempty release set
+    artifact: logs/derivation/release_counts.json
+    run_id: Replace with the completed verification run ID.
+    result_path: absolute_difference
+    dataset: Replace with the evaluated split and its version.
+    paper_location: paper/sections/experiments.tex
+    prediction: Equality up to rounding under the same item and split definitions.
 math_results_path: logs/derivation/checks.json
 paper_locations:
   body:

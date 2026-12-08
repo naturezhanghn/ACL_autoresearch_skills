@@ -161,6 +161,8 @@ official page and template rules.
 
 Implement baselines, ablations, robustness checks, and the proposed method. Run real experiments, not fabricated placeholders. Compare complete configurations only. If results contradict the Method, revise the Method and rerun affected experiments; if results contradict the claimed contribution, narrow or reframe the claim.
 
+Record the baseline before changing the method. Use development evidence to choose among candidates and keep the budget, split and evaluator comparable. Confirm the frozen candidate against the baseline on held-out units and record differences, uncertainty and failed checks. Hand the confirmed run IDs to figures and writing. See [the bounded experiment protocol](references/experiment-loop.md).
+
 Required before leaving this phase:
 
 - primary metrics computed from real outputs;
@@ -230,7 +232,7 @@ mechanical checks, then verify claim support against primary sources.
 Compile the working main document with its established build command. Use the bundled template for a new project. Check page count, Limitations, anonymity,
 references, appendices, fonts, tables, figures, and artifact links. Run a strict
 ACL mock review for at least two rounds; fix the top three rejection risks each
-round and stop when the manuscript passes or a genuine blocker remains.
+round. Record each decision against the current PDF. A method finding reopens the pilot and affected experiments. Rebuild figures and text from those results, then have the revised paper reviewed again. Continue until the central contribution and evidence withstand review with all material findings closed, or report a concrete blocker. Follow the numbered decision format in [the feedback protocol](references/react-and-review.md).
 
 The page gate is exact. This project targets eight body pages for a long paper and four for a short paper before References. References and appendices are
 excluded from this count. A 6- or 7-page body is under-developed for this project
@@ -250,7 +252,7 @@ paper/source archive
 code archive
 data artifact or reproducible acquisition scripts
 figures and tables
-reviews/mock_review_round_<n>.md
+reviews/mock_review_round_<n>.md and matching .json decision
 reviews/arr_compliance.md
 reviews/responsible_nlp_checklist.md
 logs/arr_readiness.json

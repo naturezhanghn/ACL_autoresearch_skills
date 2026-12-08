@@ -29,7 +29,8 @@ idea
   -> acl-autoresearch
        data gate -> pilot -> experiments -> analysis
        figures -> writing -> citation audit -> mock review
-       -> ARR readiness verdict
+       review requests changes -> revise method or experiments, rerun affected comparisons, update paper -> mock review again
+       critical findings closed and re-review passed -> ARR readiness verdict
 
 existing paper + reviews
   -> acl-paper-refinement

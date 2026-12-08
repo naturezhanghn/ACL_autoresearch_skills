@@ -1,7 +1,9 @@
 # Schema example only. Replace every example value with source-backed records.
 schema_version: "1.0"
+research_direction: Replace with the research question and evaluation scope.
 knowledge_matrix:
-  - paper_id: paper_001
+  - &paper_fields
+    paper_id: paper_001
     problem: Replace with the problem studied by the paper.
     method: Replace with the mechanism the paper actually evaluates.
     data: Replace with datasets, languages, and split scope.
@@ -11,8 +13,13 @@ knowledge_matrix:
     url: https://example.org/replace-with-primary-record
     venue: Replace with venue
     year: "2026"
-    read_fulltext: true
+    read_fulltext: false
     quality_tier: medium
+  # Supply distinct, verified source details for these records before review.
+  - <<: *paper_fields
+    paper_id: paper_002
+  - <<: *paper_fields
+    paper_id: paper_003
 gaps:
   - gap_id: gap_001
     kind: method
@@ -66,6 +73,6 @@ novelty_reviews:
     reviewer_kind: unknown
 decision:
   selected_idea: idea_001
-  gate: BLOCKED
+  gate: BLOCK
   reason: Replace after the literature, novelty, and pilot review are complete.
   evidence_scope: Replace with the claim this example can support before experiments.

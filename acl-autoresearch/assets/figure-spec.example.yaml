@@ -1,9 +1,9 @@
 figures:
   - id: fig1
-    claim: "Prior methods fail under the target condition and the proposed mechanism resolves it."
+    claim: "Describe the observed contrast that motivates the study."
     type: diagnosis
     place: "page 1, full width"
-    status: draw-now
+    status: draft
     panels:
       - "prior failure"
       - "our mechanism"
@@ -12,10 +12,18 @@ figures:
       - "real prior output"
       - "mechanism description"
       - "run_017 metric"
-    caption_takeaway: "The failure appears under the target condition; the mechanism removes it."
+    caption_takeaway: "State what the verified comparison shows under the target condition."
     source: "runs/run_017/metrics.json"
     negative_constraints:
       - "do not imply gains on untested domains"
+  - id: framework
+    type: method-overview
+    place: Method
+    status: draft
+    claim: Explain how the method maps an input to its output.
+    panels: ["input", "operation", "output"]
+    materials: ["verified method definition and implementation"]
+    caption_takeaway: Replace with the actual operation and its assumptions.
   - id: fig2
     claim: "Does removing the module change the measured outcome?"
     type: ablation

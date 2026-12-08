@@ -1,4 +1,4 @@
-# acl-paper-writing matplotlib style (see references/figures.md §5, §7).
+# acl-paper-writing matplotlib style.
 # Sizes are for print: column 3.0 in, full width 6.3 in (ACL A4); use plot_style.figure().
 font.family: sans-serif
 font.sans-serif: Helvetica, Arial, DejaVu Sans

@@ -22,7 +22,7 @@ Start an existing paper with review comments in `acl-paper-refinement`. Triage e
 | Result interpretation | Multiple runs and reference config | `evals_analyzer` finds stalls or failure modes; `scientific_regression` compares candidate and baseline; read with ablations and slices | Keep, rerun, or narrow the claim -> figures and paper |
 | Evidence archive | Verified runs, method, and figure plan | `check_figure_spec` checks the figure plan; `check_claim_map` checks claim-to-evidence paths; `acl-paper-figures` renders results | One version of tables, figures, and evidence map -> writing/refinement |
 | Writing and citation audit | Figures, evidence map and verified sources | Draft the active sections with `acl-paper-writing`, compile them, and audit each cited claim against its source. Use `check_citation_audit` to verify the audit records. | Compiled draft and citation audit -> mock review |
-| Mock review and revision | Compiled draft, citation audit and experiment artifacts | Follow the [mock-review protocol](../acl-autoresearch/references/react-and-review.md). Address the strongest concerns, update affected text or figures and rebuild. | Review records and revised manuscript -> final page and ARR checks |
+| Mock review and revision | Compiled draft, citation audit and experiment artifacts | Follow the [mock-review protocol](../acl-autoresearch/references/react-and-review.md). Address the strongest concerns, update affected text or figures and rebuild. | REVISE -> earliest affected method/pilot, experiment or manuscript stage -> independent review again. PASS on the current PDF with findings closed -> final page and ARR checks |
 | Delivery | Compiled body, review records, and checklist | `check_acl_quality` checks the research artifact; `check_arr_readiness` returns the ARR readiness verdict | Fix list or one final PDF plus the author-facing report |
 
 ## Cross-Stage Support
@@ -48,6 +48,20 @@ Start an existing paper with review comments in `acl-paper-refinement`. Triage e
 | Refinement: triage | Reviews and current paper -> verify each concern, record score changes, bind evidence -> claim/experiment list | [Triage](../acl-paper-refinement/references/review-triage.md), [Evidence ledger](../acl-paper-refinement/references/evidence-ledger.md), [Experiment alignment](../acl-paper-refinement/references/experiment-alignment.md) |
 | Refinement: revision | Verified concerns -> rewrite, regenerate, or replace -> compile and check labels/page count; `check_single_pdf` verifies one PDF | [Rewrite](../acl-paper-refinement/references/rewrite-playbook.md), [Figures](../acl-paper-refinement/references/figures.md), [Packaging](../acl-paper-refinement/references/gates-and-packaging.md) |
 | Refinement: ARR readiness | Final paper and artifacts -> `check_arr_readiness` -> author-facing verdict | [ARR readiness](../acl-paper-refinement/references/arr-readiness-gate.md) |
+
+## How the experimental loop fits the five skills
+
+The Codex edition of `uditgoenka/autoresearch` provides a bounded software experiment loop. The following mappings apply its checks to an ACL study. [Reviewed upstream edition](https://github.com/uditgoenka/autoresearch/tree/3b18f5e030bb55a46ba4bab3b397e2bf49465cb0/.agents/skills/autoresearch)
+
+| Upstream commands | ACL application |
+|---|---|
+| `plan`, `autoresearch` | Define one falsifiable comparison, run the baseline, vary one factor, record the guard and keep/discard decision on development data. |
+| `probe`, `scenario` | Identify ambiguous sampling rules and plausible failure slices during design. Freeze units and splits at the data gate. |
+| `debug`, `fix`, `regression` | Reproduce a suspected failure on the same inputs, repair it in isolation and rerun both sides if the evaluator changed. Record whether larger or smaller is better for each metric. |
+| `evals` | Use the ledger to interpret search behavior. Figures and writing take paper-level estimates from the frozen candidate and matched comparison on independent data. |
+| `predict`, `reason` | Use alternative explanations to plan a discriminating experiment or review. A reviewer prediction is a hypothesis requiring evidence. |
+| `learn`, `ship` | Trace claims to working files and rebuild the delivery package. ACL delivery ends at one final PDF and the author-facing ARR verdict. |
+| `improve`, `security` | Product planning and application security have no role in estimating a paper result. The five ACL skills retain their research-specific scope. |
 
 ## Example Handoff
 

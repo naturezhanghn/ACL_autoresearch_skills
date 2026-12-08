@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from review_feedback import review_history
 from manuscript import manuscript_text
 
 try:
@@ -145,8 +146,10 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
     required: list[str] = []
     if phase_name == "idea_review":
         required = ["logs/idea_lab/idea_gate.json"]
+    elif phase_name == "figures":
+        required = ["logs/figure_gate.json"]
     elif phase_name == "paper_gate":
-        required = ["logs/audit_snapshot.json", "logs/figure_gate.json"]
+        required = ["logs/paper_quality.json", "logs/figure_gate.json"]
         if (root / "logs/derivation/derivation.yaml").is_file():
             required.extend(["logs/derivation/derivation_gate.json", "logs/derivation/math_verification_gate.json"])
         if (root / "logs/appendix_map.json").is_file():
@@ -155,6 +158,13 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
         required = ["logs/citation_audit_gate.json"]
     elif phase_name == "arr_readiness":
         required = ["logs/arr_readiness.json"]
+    if phase_name == "independent_review" or (phase_name == "arr_readiness" and any((root / "reviews").glob("mock_review_round_*.json"))):
+        try:
+            latest = review_history(root, root / "paper/main.pdf")
+            if latest["verdict"] != "PASS" or latest["round"] < 2:
+                failures.append("latest mock review requires further review or revision")
+        except (ValueError, OSError) as exc:
+            failures.append(str(exc))
     for relative in required:
         path = root / relative
         if not path.exists():
@@ -165,6 +175,8 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
         except (OSError, ValueError) as exc:
             failures.append(f"invalid gate receipt {relative}: {exc}")
             continue
+        if relative == "logs/figure_gate.json" and report.get("final") is not True:
+            failures.append(f"{relative}: rerun the figure check with the final figure set")
         verdict = report.get("verdict")
         allowed = {"READY_FOR_ARR_SUBMISSION"} if phase_name == "arr_readiness" else {"PASS", "ACCEPT", "ACCEPTED"}
         if verdict not in allowed:

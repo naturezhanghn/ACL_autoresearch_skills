@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from manuscript import manuscript_text
+from manuscript import bibliography_files, manuscript_text
 
 
 def sha256(path: Path) -> str:
@@ -120,7 +120,7 @@ def check(
         tex = ""
     if not tex:
         errors.append("paper/main.tex is missing")
-    if "\\bibliography" not in tex:
+    if not bibliography_files(tex_path, tex):
         errors.append("manuscript must contain a bibliography")
     has_formula = bool(
         re.search(r"\\begin\{(?:equation|align|gather|multline)\*?\}|\\\[|\\\(", tex)
@@ -236,6 +236,7 @@ def check(
         "schema_version": "1.0", "checked_at": datetime.now(timezone.utc).isoformat(),
         "idea_dir": str(idea), "verdict": verdict, "errors": errors, "warnings": warnings,
         "pdf": pdf, "literature": {"fulltext": evidence_total, "recent_fulltext": evidence_recent},
+        "active_tex_sha256": hashlib.sha256(tex.encode()).hexdigest() if tex else None,
         "source_sha256": sha256(tex_path) if tex_path.exists() else None,
         "note": "PASS means the artifact can enter independent review. It does not establish ACL acceptance.",
     }

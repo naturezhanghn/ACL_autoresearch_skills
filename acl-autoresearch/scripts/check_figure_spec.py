@@ -83,7 +83,7 @@ def check_figures(spec: dict[str, Any], root: Path) -> dict[str, Any]:
         if figure.get("status") == "final" and figure.get("type") in RESULT_TYPES:
             if not isinstance(source, str) or not source:
                 errors.append(f"{fid}: final result figure needs source artifact")
-            elif not resolve_path(root, source).exists():
+            elif not resolve_path(root, source).is_file():
                 errors.append(f"{fid}: source not found: {source}")
         if figure.get("type") in RESULT_TYPES and figure.get("status") == "draw-now":
             warnings.append(f"{fid}: result figure marked draw-now; verify real data")
@@ -91,16 +91,21 @@ def check_figures(spec: dict[str, Any], root: Path) -> dict[str, Any]:
     final = spec.get("final", False) or (
         figures and all(isinstance(figure, dict) and figure.get("status") == "final" for figure in figures)
     )
-    if final and any(figure.get("status") == "placeholder" for figure in figures):
-        errors.append("final paper cannot contain placeholder figures")
+    final_figures = [figure for figure in figures if isinstance(figure, dict)]
+    if final and any(figure.get("status") != "final" for figure in final_figures):
+        errors.append("every figure in a final paper must have final status")
     if final:
-        for index, figure in enumerate(figures, start=1):
+        for index, figure in enumerate(final_figures, start=1):
             artifact = figure.get("artifact")
             if not isinstance(artifact, str) or not artifact:
                 errors.append(f"figures[{index}]: final figure needs artifact")
-            elif not resolve_path(root, artifact).exists():
-                errors.append(f"figures[{index}]: artifact not found: {artifact}")
-        types = {figure.get("type") for figure in figures}
+            else:
+                rendered = resolve_path(root, artifact)
+                if not rendered.is_file() or not rendered.stat().st_size:
+                    errors.append(f"figures[{index}]: missing or empty rendered figure: {artifact}")
+                elif rendered.suffix.lower() not in {".pdf", ".png", ".svg", ".jpg", ".jpeg", ".eps"}:
+                    errors.append(f"figures[{index}]: expected a rendered figure file: {artifact}")
+        types = {figure.get("type") for figure in final_figures}
         if not types & {"figure1", "teaser", "diagnosis"}:
             errors.append("final plan needs a teaser/visual thesis")
         if "method-overview" not in types:
@@ -115,6 +120,7 @@ def check_figures(spec: dict[str, Any], root: Path) -> dict[str, Any]:
         "root": str(root),
         "verdict": verdict,
         "figure_count": len(seen),
+        "final": bool(final),
         "errors": errors,
         "warnings": warnings,
         "note": "PASS checks planning fields; it does not judge scientific or visual quality.",

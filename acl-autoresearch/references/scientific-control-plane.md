@@ -100,6 +100,8 @@ idea_review
 → pilot
 → experiment
 → analysis
+→ figures
+→ writing
 → paper_gate
 → citation_audit
 → independent_review
@@ -202,8 +204,8 @@ python3 scripts/worktree_lab.py create \
   --split-hash "$(sha256sum data/splits.json | cut -d' ' -f1)" \
   --evaluator-hash "$(sha256sum code/evaluate.py | cut -d' ' -f1)" \
   --seed 13 \
-  --goal "improve held-out macro-F1" \
-  --metric heldout_macro_f1 --direction higher_is_better \
+  --goal "improve development macro-F1" \
+  --metric dev_macro_f1 --direction higher_is_better \
   --assignment "typed token routing" \
   --assignment "retrieval auxiliary objective"
 ```
@@ -230,9 +232,10 @@ metrics:
     baseline: 0.612
     candidate: 0.628
     min_delta: 0.002
-  exact_match:
-    baseline: 0.441
-    candidate: 0.441
+  latency_ms:
+    direction: lower_is_better
+    baseline: 24
+    candidate: 21
 invariants:
   split_hash:
     baseline: "sha256:..."

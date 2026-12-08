@@ -9,6 +9,9 @@ gates:
     owner: acl-autoresearch
     script: acl-autoresearch/scripts/check_arr_readiness.py
     required_after: citation_audit
+    review_evidence:
+      new_paper: numbered reviews and decisions through a passing round on the current PDF
+      existing_paper: completed review triage or two numbered mock-review records
     terminal: true
     receipt: logs/arr_readiness.json
     body_pages:

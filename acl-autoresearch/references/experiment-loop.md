@@ -8,6 +8,18 @@ The loop never decides whether a paper is publishable. It only ranks local
 changes. `holdout_verify`, independent analysis, and human review decide whether
 the final evidence survives.
 
+## From a search result to a paper comparison
+
+At iteration zero, measure the baseline with the same split, evaluator version, seed policy and resource budget that candidates will use. State one hypothesis per change and the observation that would count against it. Log discarded runs and failed guards alongside improvements. For a noisy metric, set the minimum useful gain from baseline repeats or domain requirements before inspecting candidates.
+
+Select on development data. Freeze the selected commit and confirm on untouched evaluation units. For efficiency claims, run the baseline and selected method under matched hardware, batch size and input order. Report latency or cost alongside a task-quality measure and its own direction, uncertainty and tolerance. A failed guard remains a failed comparison even when the search score rises.
+
+For example, a faster reranker might simply score fewer queries. Use development latency for selection, preserve input coverage as a guard, then measure latency and retrieval quality on the same held-out query IDs for both systems. Send the matched results, including lost coverage or inconclusive changes, to plotting and writing.
+
+The `finalize` command checks the selected tree, closes search for that run and records the commit and tree in the holdout receipt. Repeating it returns the recorded measurement. If the holdout result motivates a new method, disclose the earlier observation and confirm the new study on fresh evidence.
+
+The baseline, guard and separate confirmation protocol draws on the pinned [autoresearch command](https://github.com/uditgoenka/autoresearch/blob/3b18f5e030bb55a46ba4bab3b397e2bf49465cb0/.agents/skills/autoresearch/autoresearch.md) and [optimization reference](https://github.com/uditgoenka/autoresearch/blob/3b18f5e030bb55a46ba4bab3b397e2bf49465cb0/.agents/skills/autoresearch/references/behavior-preserving-optimization.md).
+
 ## Required Configuration
 
 ```yaml
@@ -49,7 +61,7 @@ guided_fraction: 0.5
 - `min_delta` suppresses noise-sized "improvements".
 - When a candidate ties the incumbent metric, prefer the simpler patch only if
   the agent can justify it from the diff; the helper itself keeps only a metric
-  gain above `min_delta`.
+  positive gain of at least `min_delta`.
 
 ### Program-driven fixed-budget mode
 
@@ -94,7 +106,7 @@ python3 scripts/metric_loop.py run-iteration \
 2. commit only the current changes with an `experiment:` message;
 3. run Verify and optional Guard;
 4. parse the metric;
-5. keep a score improvement above `min_delta`;
+5. keep a positive gain of at least `min_delta`;
 6. revert every crash, guard failure, metric error, or non-improvement.
 
 Run independent holdout acceptance only after the loop:

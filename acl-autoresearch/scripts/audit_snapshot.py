@@ -16,7 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from manuscript import manuscript_text
+from manuscript import bibliography_files, manuscript_text
+from review_feedback import review_history
 
 
 def load_json(path: Path) -> dict | None:
@@ -167,10 +168,14 @@ def inspect_idea(
                 )
             if min_appendix > 0 and (pdf.get("appendix_pages") or 0) < min_appendix:
                 errors.append(f"expected at least {min_appendix} appendix pages; found {pdf.get('appendix_pages')}")
-            if not pdf.get("limitations_page") or pdf["limitations_page"] > pdf["references_page"]:
+            if not pdf.get("limitations_page") or not pdf.get("references_page") or pdf["limitations_page"] >= pdf["references_page"]:
                 errors.append("Limitations must precede References")
-        if review_files["mock_reviews"] < 2:
-            errors.append("at least two mock-review rounds are required")
+        try:
+            feedback = review_history(idea, idea / "paper/main.pdf")
+            if feedback["round"] < 2 or feedback["verdict"] != "PASS":
+                errors.append("final snapshot requires a passing re-review with all critical findings closed")
+        except (ValueError, OSError) as exc:
+            errors.append(f"mock review: {exc}")
         for name, present in review_files.items():
             if name != "mock_reviews" and not present:
                 errors.append(f"missing {name}")
@@ -223,9 +228,10 @@ def inspect_idea(
             except (OSError, ValueError) as exc:
                 errors.append(str(exc))
                 tex = ""
-            for marker in (["\\bibliography{"] + (["\\appendix"] if "appendix" in gates else [])):
-                if marker not in tex:
-                    errors.append(f"missing LaTeX marker: {marker}")
+            if not bibliography_files(tex_path, tex):
+                errors.append("missing active bibliography declaration")
+            if "appendix" in gates and "\\appendix" not in tex:
+                errors.append("missing LaTeX appendix marker")
             if re.search(r"\b(?:TODO|PLACEHOLDER)\b", tex):
                 errors.append("manuscript contains TODO/PLACEHOLDER")
     return {

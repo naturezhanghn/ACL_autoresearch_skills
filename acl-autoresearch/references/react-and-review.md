@@ -35,7 +35,7 @@ Stop a loop if a round only repeats the prior critique or changes wording withou
 ```text
 Idea/data rewrite: 5
 Experiment/method correction: 8
-Mock-review correction: 4
+Mock-review correction: review again after each material repair within the agreed research budget
 ```
 
 The user may set different caps. Hitting a cap without passing is a blocker, not a reason to lower the standard or fabricate results.
@@ -76,9 +76,35 @@ Also check:
 Run at least two rounds for a full manuscript. A single round is appropriate
 only for a targeted section revision.
 
-## 6. Stop Conditions
+## 6. Feed the verdict back into the study
 
-Declare complete only when:
+Write `reviews/mock_review_round_<n>.md` and a matching `.json` decision for each round, starting at 1. Review the compiled PDF. Record its actual SHA-256 (for example, `sha256sum paper/main.pdf`). Keep earlier rounds, run outputs and versions available. A short decision can look like this template:
+
+```json
+{
+  "round": 1,
+  "pdf_sha256": "<SHA-256 of the reviewed PDF>",
+  "assessment": "The baseline comparison uses a different retrieval budget.",
+  "verdict": "REVISE",
+  "findings": [{
+    "id": "R1",
+    "target": "experiment",
+    "issue": "The compute budget differs across the two methods.",
+    "criterion": "Compare both methods at matched budget and inspect query-level coverage.",
+    "status": "open"
+  }]
+}
+```
+
+Give each substantive concern a stable ID, a testable closure criterion and the earliest affected target. `data` revisits the data gate. `method` revises the mechanism and returns to the pilot before full experiments. `experiment` reruns affected comparisons. `analysis`, `figures`, `writing` and `citations` reopen those parts of the paper. For multiple open findings, the controller chooses the earliest target and repeats dependent stages through citation audit and independent review.
+
+Run `acl_orchestrator.py record --state logs/orchestrator-state.json --outcome progressed` at the review hop. Initialize the state with `--idea-dir` pointing to the working project. Inspect `review_feedback` in the new handoff. For separate phase-acceptance ledgers, start a new round-specific run-state file using the remaining phases, preserving the previous round’s receipts. Review the exact rebuilt PDF.
+
+In the next decision, use the same ID and criterion. Set `status` to `resolved` and give `evidence` as a project-relative file path. For a resolved method or experiment finding, include the verification `run_id` and point `evidence` to its saved output. State which result satisfied the criterion in the Markdown report. For a narrowed or withdrawn claim, use `scoped` and cite the revised text or supporting analysis. An omitted issue stays open. Use `BLOCKED` with an open finding for unavailable data, resources or judgments. Existing Markdown-only reviews can be archived and a new sequence started against the current manuscript, or their decisions transcribed from inspectable historical reviews and recorded PDF hashes.
+
+## 7. Stop Conditions
+
+Issue `PASS` when an independent reviewer can defend the contribution, closest-work comparison, experimental design and scope of the conclusions from the saved evidence. Record that judgment in `assessment`. A negative result can pass when its design and interpretation support a worthwhile contribution. Declare complete only when:
 
 - no unresolved top-three rejection issue remains;
 - every major claim has evidence;

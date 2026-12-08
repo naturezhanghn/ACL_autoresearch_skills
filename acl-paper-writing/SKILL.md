@@ -85,6 +85,8 @@ Read the matching guide before each unit:
 
 Use `references/routing.md` to choose the paper type and narrative route. Write in the authors' voice. Keep one canonical term per concept. Explain the mechanism, not just the module name.
 
+In Experiments, identify the rule used to select the candidate, the held-out population, the comparator and the uncertainty unit. Tie the headline sentence to the confirmation run. If the development gain disappears on held-out data, report the two observations with their scopes. For efficiency, report what happened to task quality and coverage at the stated workload.
+
 ### 4. Figures and Tables
 
 The writing branch owns each float's claim, placement, caption, and citation. The rendering branch is `acl-paper-figures`; use it for image generation, plots, and tables. This project's full-paper deliverable includes a teaser and a framework with distinct jobs; this is a project convention, not an ACL rule. Captions state the setting, comparison, denominator, and supported takeaway. Cite every float in the body.

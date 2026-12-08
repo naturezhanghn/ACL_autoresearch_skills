@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from contract_lib import load_structured, normalize_contract
+from run_state import state_lock
 
 
 SCHEMA_VERSION = "1.0"
@@ -353,13 +354,15 @@ def cmd_init(args: argparse.Namespace) -> int:
 def improvement(metric: float, incumbent: float, direction: str, min_delta: float) -> tuple[float, bool]:
     delta = metric - incumbent
     gain = delta if direction == "higher_is_better" else -delta
-    return delta, gain >= min_delta
+    return delta, gain > 0 and gain >= min_delta
 
 
 def cmd_run_iteration(args: argparse.Namespace) -> int:
     run_dir = Path(args.run_dir).expanduser().resolve()
     state = load_state(run_dir)
     config = json.loads((run_dir / "config_snapshot.json").read_text(encoding="utf-8"))
+    if state.get("frozen_commit") or state.get("holdout") is not None:
+        raise RuntimeError("search is closed after holdout confirmation begins")
     if state["iteration"] >= state["iterations"]:
         raise RuntimeError("iteration budget exhausted")
     repo = repo_root(config, args.repo)
@@ -444,6 +447,18 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     if not config["holdout_verify"]:
         raise RuntimeError("no holdout_verify configured")
     repo = repo_root(config, args.repo)
+    if state.get("holdout") is not None:
+        atomic_write_json(run_dir / "holdout.json", state["holdout"])
+        write_handoff(run_dir, state)
+        print(json.dumps(state["holdout"], indent=2, ensure_ascii=False))
+        return 0
+    # A revert may change HEAD while restoring the winning tracked tree.
+    head_tree = git(repo, "rev-parse", "HEAD^{tree}")
+    winning_tree = git(repo, "rev-parse", state["best_commit"] + "^{tree}")
+    if head_tree != winning_tree or exclude_run_dir(changed_files(repo), repo, run_dir):
+        raise RuntimeError("holdout requires the clean selected candidate tree")
+    state["frozen_commit"] = state["best_commit"]
+    save_state(run_dir, state)
     code, out, _err, elapsed = run_logged(
         config["holdout_verify"],
         repo,
@@ -456,16 +471,18 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     payload = {
         "timestamp": utc_now(),
         "holdout_metric": metric,
+        "candidate_commit": state["frozen_commit"],
+        "candidate_tree": winning_tree,
         "acceptance_metric": config.get("acceptance_metric", ""),
         "success_predicate": config.get("success_predicate", ""),
         "best_search_metric": state["best_metric"],
         "elapsed_sec": round(elapsed, 3),
         "note": "Holdout evidence is acceptance evidence, not another search signal.",
     }
-    atomic_write_json(run_dir / "holdout.json", payload)
     state["holdout"] = payload
     state["pending_verify"] = False
     save_state(run_dir, state)
+    atomic_write_json(run_dir / "holdout.json", payload)
     write_handoff(run_dir, state)
     print(json.dumps(payload, indent=2, ensure_ascii=False))
     return 0
@@ -539,6 +556,10 @@ def main() -> int:
 
     args = parser.parse_args()
     try:
+        if args.command in {"run-iteration", "finalize", "summary"}:
+            state_path = Path(args.run_dir).expanduser().resolve() / "loop_state.json"
+            with state_lock(state_path):
+                return args.func(args)
         return args.func(args)
     except Exception as exc:
         print(f"error: {exc}", file=sys.stderr)

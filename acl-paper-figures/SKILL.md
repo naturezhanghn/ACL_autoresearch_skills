@@ -32,6 +32,8 @@ Both branches share one evidence ledger but do not mix rendering methods.
 6. Return figures, captions, sources, commands, receipts, and open issues to writing/refinement. Visual polish does not create a new scientific score or trigger a rerun or upload.
 7. Write `reviews/visual_audit.md` with one row per figure: file, data or spec source, render command, print width, inspection result, and any open issue.
 
+For experiment figures, distinguish development search from held-out confirmation in the source table and caption. Draw a search trajectory from the iteration ledger, including discarded trials. Draw the paper’s main comparison from the frozen candidate and baseline on the same evaluation units. When cost and quality move in opposite directions, show both with their units.
+
 ## Tools and Installation
 
 Statistical tools use Python, NumPy, and Matplotlib. Concept generation needs an OpenAI-compatible SDK; PDF inspection may use PyMuPDF. The skill can be installed and used without the orchestrator.

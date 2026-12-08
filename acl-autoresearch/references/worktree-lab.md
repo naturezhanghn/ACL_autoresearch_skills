@@ -48,8 +48,8 @@ python3 scripts/worktree_lab.py create \
   --seed 13 \
   --assignment "replace scalar pooling with typed token routing" \
   --assignment "add an auxiliary retrieval objective" \
-  --goal "improve held-out macro-F1" \
-  --metric "heldout_macro_f1" \
+  --goal "improve development macro-F1" \
+  --metric "dev_macro_f1" \
   --direction higher_is_better
 ```
 

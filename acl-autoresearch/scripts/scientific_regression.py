@@ -61,12 +61,14 @@ def compare(spec: dict[str, Any]) -> dict[str, Any]:
         if tolerance < 0:
             raise ValueError(f"{name}.min_delta must be non-negative")
         delta = candidate - baseline
-        if direction == "higher_is_better":
+        metric_direction = normalize_direction(str(raw.get("direction", direction)))
+        if metric_direction == "higher_is_better":
             regressed = candidate < baseline - tolerance
         else:
             regressed = candidate > baseline + tolerance
         row = {
             "metric": name,
+            "direction": metric_direction,
             "baseline": baseline,
             "candidate": candidate,
             "delta": delta,
@@ -119,12 +121,12 @@ def markdown_report(payload: dict[str, Any]) -> str:
         f"- Hard regressions: {', '.join(payload['hard_regressions']) or 'none'}",
         f"- Invariant mismatches: {', '.join(payload['invariant_mismatches']) or 'none'}",
         "",
-        "| Metric | Baseline | Candidate | Delta | Regressed |",
-        "|---|---:|---:|---:|:---:|",
+        "| Metric | Direction | Baseline | Candidate | Delta | Regressed |",
+        "|---|---|---:|---:|---:|:---:|",
     ]
     for row in payload["metrics"]:
         lines.append(
-            f"| {row['metric']} | {row['baseline']} | {row['candidate']} | "
+            f"| {row['metric']} | {row['direction']} | {row['baseline']} | {row['candidate']} | "
             f"{row['delta']:+.6g} | {'yes' if row['regressed'] else 'no'} |"
         )
     if payload["invariants"]:

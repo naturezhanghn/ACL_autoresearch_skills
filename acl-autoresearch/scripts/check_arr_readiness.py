@@ -19,6 +19,8 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+from check_citation_audit import citation_coverage
+from review_feedback import review_history
 from manuscript import bibliography_files, manuscript_text
 
 
@@ -85,12 +87,14 @@ def paper_pdfs(root: Path) -> list[Path]:
 
 
 def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
-          min_last_page_chars: int, page_only: bool) -> dict:
+          min_last_page_chars: int, page_only: bool, review_triage: Path | None = None) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
     expected = expected_body if expected_body is not None else EXPECTED_BODY_PAGES[paper_type]
 
-    if not pdf.exists():
+    if not page_only and expected != EXPECTED_BODY_PAGES[paper_type]:
+        errors.append(f"full readiness requires {EXPECTED_BODY_PAGES[paper_type]} body pages for a {paper_type} paper")
+    if not pdf.is_file():
         errors.append(f"PDF is missing: {pdf}")
         return {
             "schema_version": SCHEMA_VERSION,
@@ -180,6 +184,23 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             bibs = []
         if not bibs:
             errors.append("No active bibliography declared by the working manuscript")
+        if source_text is not None and bibs:
+            citation_errors, _, _, _ = citation_coverage(artifacts["citation_audit"], source_text, bibs)
+            errors.extend(citation_errors)
+        checklist = artifacts["responsible_nlp_checklist"]
+        if checklist.is_file() and re.search(r"(?m)^\s*[-*]\s+\[ \]", checklist.read_text(encoding="utf-8")):
+            errors.append("Responsible NLP checklist contains unresolved items")
+        if review_triage is not None:
+            artifacts["review_triage"] = root / review_triage
+        if review_triage is None or any((root / "reviews").glob("mock_review_round_*.json")):
+            try:
+                review = review_history(root, pdf)
+                if review["round"] < 2 or review["verdict"] != "PASS":
+                    errors.append(f"mock review round {review['round']}: {review['verdict']}; acceptance requires closure and two rounds")
+                else:
+                    artifacts["final_mock_decision"] = root / "reviews" / f"mock_review_round_{review['round']}.json"
+            except (ValueError, OSError) as exc:
+                errors.append(f"mock review: {exc}")
         for index, bib in enumerate(bibs):
             artifacts["bib" if index == 0 else f"bib_{index + 1}"] = bib
         for name in sorted(artifacts.keys() - {"arr_report"}):
@@ -189,14 +210,12 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             if not ok:
                 errors.append(f"missing required ARR artifact: {path}")
 
-    duplicates = paper_pdfs(root)
+    duplicates = sorted(set(paper_pdfs(root)) | {pdf.resolve()})
     if len(duplicates) > 1:
         errors.append(
             "more than one paper PDF is present; keep one canonical PDF and move backups out of paper/: "
-            + ", ".join(str(path.relative_to(root)) for path in duplicates)
+            + ", ".join(str(path.relative_to(root)) if path.is_relative_to(root) else str(path) for path in duplicates)
         )
-    elif not duplicates:
-        warnings.append("no paper PDF found at the project root or paper/")
 
     payload = {
         "schema_version": SCHEMA_VERSION,
@@ -221,7 +240,7 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "last_body_page_substantive": last_ok,
         "last_body_page_has_float": has_float,
         "artifacts": artifact_status,
-        "paper_pdfs": [str(path.relative_to(root)) for path in duplicates],
+        "paper_pdfs": [str(path.relative_to(root)) if path.is_relative_to(root) else str(path) for path in duplicates],
         "errors": errors,
         "warnings": warnings,
         "official_rule": {
@@ -283,6 +302,7 @@ def main() -> int:
     parser.add_argument("--paper-type", choices=("long", "short"), default="long")
     parser.add_argument("--expected-body-pages", type=int, default=None)
     parser.add_argument("--min-last-page-chars", type=int, default=500)
+    parser.add_argument("--review-triage", type=Path, help="existing paper: completed reviewer concern / evidence / revision record, relative to --root")
     parser.add_argument("--page-only", action="store_true", help="check pages without ARR evidence files")
     parser.add_argument("--output", default=None, help="JSON report path; default logs/arr_readiness.json or logs/page_check.json")
     parser.add_argument("--report", default=None, help="author-facing Markdown report; default reviews/arr_readiness.md or reviews/page_check.md")
@@ -297,6 +317,7 @@ def main() -> int:
         args.expected_body_pages,
         args.min_last_page_chars,
         args.page_only,
+        args.review_triage,
     )
     default_name = "page_check" if args.page_only else "arr_readiness"
     output = Path(args.output).expanduser().resolve() if args.output else root / "logs" / f"{default_name}.json"

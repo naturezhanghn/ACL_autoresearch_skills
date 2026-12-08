@@ -9,7 +9,7 @@ tracks remaining evidence units.
 
 | Archetype | Trigger examples | Pipeline |
 |---|---|---|
-| `idea-to-paper` | new idea, research plan, full paper | idea_review → data_gate → pilot → experiment → analysis → paper_gate → citation_audit → independent_review → arr_readiness |
+| `idea-to-paper` | new idea, research plan, full paper | idea_review → data_gate → pilot → experiment → analysis → figures → writing → paper_gate → citation_audit → independent_review → arr_readiness |
 | `pilot` | feasibility, smoke test | data_gate → pilot → experiment → analysis |
 | `baseline-repro` | reproduce baseline, replication | baseline → debug → fix → regression → experiment |
 | `experiment-blocked` | failing experiment, bug, crash | debug → fix → regression → experiment → analysis |
@@ -63,6 +63,8 @@ python3 scripts/acl_orchestrator.py record \
   --artifact logs/idea_review_round_1.md \
   --notes "closest-work boundary and pilot route accepted"
 ```
+
+At `independent_review` the same `record` command reads the numbered decisions from the project’s `reviews/` directory. `REVISE` reopens the earliest affected phase and its successors. A method correction goes through the pilot and experiment again. The handoff lists open findings and their closure criteria. `BLOCKED` records the missing evidence. Follow the [review feedback protocol](react-and-review.md) before recording the next round. At `arr_readiness`, `record` checks the final receipt against the current manuscript and PDF.
 
 Use `--pending-verify` when a high-impact metric result has only passed the
 search signal. The next hop becomes `verify`. Clear it with

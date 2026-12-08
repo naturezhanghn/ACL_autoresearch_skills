@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from review_feedback import review_history
 from contract_lib import load_structured, normalize_contract
 
 
@@ -31,6 +32,8 @@ PIPELINES: dict[str, list[str]] = {
         "pilot",
         "experiment",
         "analysis",
+        "figures",
+        "writing",
         "paper_gate",
         "citation_audit",
         "independent_review",
@@ -51,6 +54,8 @@ HOP_PURPOSE = {
     "baseline": "reproduce the strongest baseline under the frozen protocol",
     "experiment": "run the full experiment, ablations, and robustness checks",
     "analysis": "derive claims only from saved result artifacts",
+    "figures": "render the teaser, framework and result figures from the verified method and analysis",
+    "writing": "draft the ACL manuscript and captions from the same evidence with acl-paper-writing",
     "paper_gate": "compile and validate the ACL paper/artifact package",
     "citation_audit": "resolve claim-to-source support and BibTeX accuracy",
     "independent_review": "run an isolated adversarial review",
@@ -201,6 +206,7 @@ def handoff_payload(state: dict[str, Any]) -> dict[str, Any]:
         "completed_hops": state["completed_hops"],
         "current_hop": state["current_hop"],
         "next_hop": next_hop(state),
+        "review_feedback": state.get("review_feedback"),
         "success_predicate": state.get("success_predicate", ""),
         "predicate_status": state.get("predicate_status", "not_applicable"),
         "contract": state.get("contract", ""),
@@ -270,7 +276,8 @@ def next_hop(state: dict[str, Any]) -> str:
     current = state.get("current_hop")
     if not current:
         values = numeric_units(state["units_remaining"])
-        if values and values[-1] == 0:
+        completed_delivery = state["completed_hops"] and state["completed_hops"][-1] == "arr_readiness"
+        if (not values and completed_delivery) or (values and values[-1] == 0):
             if state.get("predicate_status") in {"pending", "not_met"}:
                 return "verify"
             return "DONE"
@@ -392,12 +399,47 @@ def cmd_record(args: argparse.Namespace) -> int:
         state.setdefault("blockers", [])
         state["blockers"].append({"timestamp": utc_now(), "hop": hop, "outcome": args.outcome,
                                   "notes": args.notes})
-    if args.outcome == "progressed" and state["current_hop"] == hop:
+    advance = args.outcome == "progressed" and state["current_hop"] == hop
+    if advance and hop in {"independent_review", "arr_readiness"}:
+        root = Path(state.get("idea_dir") or ".").resolve()
+        if hop == "arr_readiness":
+            from run_state import stage_gate_checks
+            failures = stage_gate_checks({"root": str(root)}, hop)
+            if failures:
+                raise ValueError("; ".join(failures))
+        else:
+            feedback = review_history(root, root / "paper/main.pdf")
+            if feedback["round"] <= state.get("review_round", 0):
+                raise ValueError("record a new numbered mock review for this round")
+            state["review_round"] = feedback["round"]
+            entry["review"] = feedback
+            state["review_feedback"] = feedback
+            if feedback["verdict"] == "BLOCKED":
+                state["blockers"].append({"hop": hop, "review_round": feedback["round"],
+                                          "findings": feedback["open_issues"]})
+                advance = False
+            elif feedback["verdict"] == "REVISE":
+                start = feedback["resume_at"]
+                full = PIPELINES["idea-to-paper"]
+                # A manuscript-only run may now require new experiments.
+                completed = [phase for phase in state["completed_hops"] if phase in full[:full.index(start)]]
+                state["pipeline"] = completed + full[full.index(start):]
+                state["completed_hops"] = completed
+                state["current_hop"] = start
+                state["units_remaining"] = []
+                state["pending_verify"] = False
+                state["fork_rounds_since_progress"] = 0
+                state["predicate_status"] = "pending" if state.get("success_predicate") else "not_applicable"
+                advance = False
+            elif feedback["round"] < 2:
+                advance = False
+    if advance:
         state["completed_hops"].append(hop)
         remaining = [x for x in state["pipeline"] if x not in state["completed_hops"]]
         state["current_hop"] = remaining[0] if remaining else None
     state["cycle"] += 1
-    if args.clear_blockers and state["cycle"] > 0:
+    recorded_blocker = args.outcome in {"failed", "blocked"} or (entry.get("review") or {}).get("verdict") == "BLOCKED"
+    if args.clear_blockers and not recorded_blocker:
         state["blockers"] = []
     save_state(state_path, state, checkpoint=True)
     write_handoff(state_path, state)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -19,22 +20,10 @@ from manuscript import bibliography_files, manuscript_text
 
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="command", required=True)
-    check = sub.add_parser("check")
-    check.add_argument("--audit", required=True)
-    check.add_argument("--bib", action="append", help="bibliography path; repeat for multiple files, or infer from the working TeX")
-    check.add_argument("--tex", required=True)
-    check.add_argument("--root", required=True)
-    check.add_argument("--output", default="")
-    args = parser.parse_args()
-    if args.command != "check":
-        return 2
-    root = Path(args.root).resolve()
+def citation_coverage(audit_path: Path, tex: str, bib_paths: list[Path], *, require_trimmed_bib: bool = False):
+    """Check the actual manuscript citations against bibliography entries and source-audit rows."""
     errors: list[str] = []
-    audit_path = Path(args.audit)
-    if not audit_path.exists():
+    if not audit_path.is_file():
         errors.append("citation audit is missing")
         rows: list[dict[str, str]] = []
     else:
@@ -64,32 +53,54 @@ def main() -> int:
         if not (row.get("doi/url") or row.get("DOI/URL") or row.get("url") or "").strip():
             errors.append(f"{key}: missing DOI/URL")
 
-    def read(name: str) -> str:
-        path = Path(name)
-        if not path.exists():
-            errors.append(f"missing file: {name}")
+    def read(path: Path) -> str:
+        if not path.is_file():
+            errors.append(f"missing file: {path}")
             return ""
         return path.read_text(encoding="utf-8")
 
-    try:
-        tex = manuscript_text(Path(args.tex))
-    except (OSError, ValueError) as exc:
-        errors.append(str(exc))
-        tex = ""
-    bib_paths = args.bib or bibliography_files(Path(args.tex), tex)
     if not bib_paths:
         errors.append("No bibliography specified or declared in the manuscript")
     bib = "\n".join(read(path) for path in bib_paths)
     bib_keys = set(re.findall(r"@\w+\s*\{\s*([^,\s]+)", bib))
     cited: set[str] = set()
-    for group in re.findall(r"\\cite\w*\*?(?:\[[^\]]*\])*\{([^}]+)\}", tex):
+    for group in re.findall(r"\\(?:[Cc]ite\w*|nocite|parencite|textcite|autocite|footcite)\*?(?:\[[^\]]*\])*\s*\{([^}]+)\}", tex):
         cited.update(key.strip() for key in group.split(",") if key.strip())
+    if "*" in cited:
+        cited.discard("*")
+        cited.update(bib_keys)
+    if not cited:
+        errors.append("no active citation keys found in the manuscript")
     for key in sorted(cited - bib_keys):
         errors.append(f"cited key missing from BibTeX: {key}")
-    for key in sorted(bib_keys - cited):
-        errors.append(f"uncited BibTeX entry: {key}")
+    if require_trimmed_bib:
+        for key in sorted(bib_keys - cited):
+            errors.append(f"uncited BibTeX entry: {key}")
     for key in sorted(cited - audited):
         errors.append(f"citation not audited: {key}")
+    return errors, cited, bib_keys, audited
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    check = sub.add_parser("check")
+    check.add_argument("--audit", required=True)
+    check.add_argument("--bib", action="append", help="bibliography path; repeat for multiple files, or infer from the working TeX")
+    check.add_argument("--tex", required=True)
+    check.add_argument("--root", required=True)
+    check.add_argument("--output", default="")
+    args = parser.parse_args()
+    if args.command != "check":
+        return 2
+    root = Path(args.root).resolve()
+    try:
+        tex = manuscript_text(Path(args.tex))
+    except (OSError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 3
+    bib_paths = list(map(Path, args.bib)) if args.bib else bibliography_files(Path(args.tex), tex)
+    errors, cited, bib_keys, audited = citation_coverage(Path(args.audit), tex, bib_paths, require_trimmed_bib=True)
     if len(bib_keys) < 20:
         errors.append(
             f"expected at least 20 verified references for an ACL paper, "
@@ -122,6 +133,7 @@ def main() -> int:
         errors.append(f"expected at least six recent full-text literature records, found {recent}")
     payload = {
         "verdict": "PASS" if not errors else "BLOCKED",
+        "active_tex_sha256": hashlib.sha256(tex.encode()).hexdigest(),
         "cited_count": len(cited),
         "bib_count": len(bib_keys),
         "audited_count": len(audited),

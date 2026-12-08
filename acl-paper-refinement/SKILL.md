@@ -93,6 +93,10 @@ Use P0/P1/P2 staging, verify a known published metric before trusting a new
 baseline, and record adopt/scope/reject/blocked decisions. Read
 [references/experiment-alignment.md](references/experiment-alignment.md).
 
+For a mock-review decision, use the orchestrator’s [feedback protocol](../acl-autoresearch/references/react-and-review.md) to reopen the earliest affected stage. Return the rebuilt manuscript and closure evidence to the reviewer before the submission check.
+
+For a disputed experiment, trace the submitted claim back to the selection ledger, frozen candidate and confirmation result. Compare the versions of the split, evaluator, budget and baseline. A reviewer-inspired change chosen after seeing test outcomes needs fresh confirmation for a new generalization claim. Otherwise describe it as a post-hoc analysis and update the affected numbers, figures and prose together.
+
 ### 3. Select An Optional Domain Lens
 
 Load a domain contract only when it matches the paper:
@@ -166,6 +170,9 @@ The final page/ARR readiness check is read-only and fail-closed:
 python3 <acl-autoresearch>/scripts/check_arr_readiness.py \
   --root . --paper-type long
 ```
+
+A new full manuscript keeps its numbered Markdown mock reviews and matching JSON decisions. The latest review must pass on the delivered PDF and close all outstanding findings across at least two rounds. For an existing manuscript revised from supplied reviews, add `--review-triage <record>` and give the project-relative path to the completed concern, evidence, and revision record. Inspect the record against the rebuilt paper. The checker verifies the record is present and checks audited citation rows against active sources.
+
 
 When the companion is installed as a sibling, run
 `../acl-autoresearch/scripts/check_arr_readiness.py`. It returns
