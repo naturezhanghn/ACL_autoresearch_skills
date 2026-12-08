@@ -84,6 +84,10 @@ Typical distributed launch when supported:
 torchrun --nproc_per_node=<gpu-count> <entrypoint>
 ```
 
+For a program-driven fixed-budget run, pin one device with
+`CUDA_VISIBLE_DEVICES` and keep it fixed across baseline, candidates, and
+holdout. A device change invalidates the budget comparison.
+
 ## 4. Saturation Policy
 
 Set a configurable target, default 85% average SM utilization for compute-heavy phases.

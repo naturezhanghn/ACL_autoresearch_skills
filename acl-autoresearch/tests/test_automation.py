@@ -472,6 +472,7 @@ class EvalsAnalyzerTest(unittest.TestCase):
                 (5, 0.54, 0.0, "discard"),
                 (6, 0.54, 0.0, "discard"),
                 (7, 0.99, 0.44, "guard-fail"),
+                (8, 0.54, 0.0, "budget-error"),
             ]
             lines = [
                 "# metric_direction: higher_is_better",
@@ -493,6 +494,8 @@ class EvalsAnalyzerTest(unittest.TestCase):
             self.assertEqual(payload["best"], 0.55)
             self.assertIn("three_or_more_consecutive_discards", payload["anomalies"])
             self.assertIn("guard_failures", payload["anomalies"])
+            self.assertIn("fixed_budget_mismatches", payload["anomalies"])
+            self.assertEqual(payload["budget_errors"], 1)
 
 
 class WorktreeLabTest(unittest.TestCase):

@@ -150,6 +150,8 @@ def analyze(rows: list[dict[str, Any]], direction: str, plateau_window: int, min
         anomalies.append("verify_crashes")
     if status_counts.get("metric-error", 0):
         anomalies.append("metric_parse_errors")
+    if status_counts.get("budget-error", 0):
+        anomalies.append("fixed_budget_mismatches")
     if len(numeric_values) >= 4:
         signs = [1 if b > a else -1 if b < a else 0 for a, b in zip(numeric_values, numeric_values[1:])]
         sign_changes = sum(1 for a, b in zip(signs, signs[1:]) if a and b and a != b)
@@ -175,6 +177,7 @@ def analyze(rows: list[dict[str, Any]], direction: str, plateau_window: int, min
         "guard_failures": status_counts.get("guard-fail", 0),
         "crashes": status_counts.get("crash", 0),
         "metric_errors": status_counts.get("metric-error", 0),
+        "budget_errors": status_counts.get("budget-error", 0),
         "plateau_window": plateau_window,
         "max_plateau_run": max_plateau_run,
         "plateau_detected": max_plateau_run >= plateau_window,

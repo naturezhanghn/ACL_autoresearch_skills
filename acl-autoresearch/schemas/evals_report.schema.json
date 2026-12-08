@@ -17,6 +17,7 @@
     "guard_failures": {"type": "integer"},
     "crashes": {"type": "integer"},
     "metric_errors": {"type": "integer"},
+    "budget_errors": {"type": "integer"},
     "plateau_window": {"type": "integer"},
     "max_plateau_run": {"type": "integer"},
     "plateau_detected": {"type": "boolean"},

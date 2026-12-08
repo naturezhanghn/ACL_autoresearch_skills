@@ -81,8 +81,8 @@ budget_tolerance_seconds: 30
 search_metric: val_bpb
 acceptance_metric: heldout_val_bpb
 direction: lower_is_better
-verify: uv run train.py
-holdout_verify: uv run eval_holdout.py
+verify: python3 train.py
+holdout_verify: python3 eval_holdout.py
 metric_regex: 'val_bpb:\s*([0-9.]+)'
 iterations: 100
 min_delta: 0.0005
