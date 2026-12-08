@@ -4,4 +4,4 @@
 - `architecture.spec.json`: editable figure specification for the overview.
 - `workflows.md`: stage-by-stage handoff from idea to ARR readiness.
 
-Return to the [project README](../README.md) for installation and quick-start usage.
+Return to the [project README](../README.md) for invocation and quick-start usage.
