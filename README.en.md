@@ -28,9 +28,9 @@ Codex handles installation and skill invocation inside the conversation. You do 
 idea
   -> acl-autoresearch
        data gate -> pilot -> experiments -> analysis
-       figures -> writing -> citation audit -> mock review
+       figures -> writing -> revise each paragraph, sentence and table against the motivation -> citation audit -> mock review
        review requests changes -> revise method or experiments, rerun affected comparisons, update paper -> mock review again
-       critical findings closed and re-review passed -> ARR readiness verdict
+       critical findings closed and re-review passed -> verify eight full body pages before first delivery -> ARR readiness verdict
 
 existing paper + reviews
   -> acl-paper-refinement

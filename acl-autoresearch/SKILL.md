@@ -227,6 +227,10 @@ Produce `reviews/citation_audit.csv` and verify the bibliography loaded by the w
 `scripts/check_citation_audit.py` and `scripts/check_claim_map.py` for the
 mechanical checks, then verify claim support against primary sources.
 
+### Mandatory before the first idea-to-paper delivery
+
+For every new long paper, return to the approved research motivation after drafting. Apply the [first-delivery revision procedure](references/section-by-section-authoring.md#first-delivery-revision) to the working manuscript: edit every paragraph and sentence for its role in the argument, reconcile every table with its evidence and interpretation, then compile and fill both columns of page eight with substantive content. The first PDF offered to the user, including a draft for author review, must pass `scripts/check_arr_readiness.py --root <idea-dir> --first-delivery`. Until it passes, continue revising or report the specific blocker. Refresh the review after any later mock-review or layout edits.
+
 ## Phase 6: Compile, Mock Review, and Page Gate
 
 Compile the working main document with its established build command. Use the bundled template for a new project. Check page count, Limitations, anonymity,

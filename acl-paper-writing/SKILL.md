@@ -109,6 +109,8 @@ Fix every error. Warnings are review cues, not automatic rewrites. Then verify m
 - a full draft fits the selected paper-type target;
 - Limitations precedes References and contains no new results.
 
+For the first complete long paper generated from an idea, carry out the [motivation-based editorial pass](../acl-autoresearch/references/section-by-section-authoring.md#first-delivery-revision) before sharing the manuscript. Apply the decisions in the active LaTeX, rebuild the PDF, and run the first-delivery check. A section-only request stays at section scope.
+
 ### 6. Output
 
 Edit the section files included by the working main document. Preserve labels, bibliography keys and the baseline PDF. Return changed prose and evidence pointers for a section edit. A full manuscript handoff also includes:

@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from first_delivery import RECORD as FIRST_DELIVERY_RECORD
 from review_feedback import review_history
 from manuscript import manuscript_text
 
@@ -182,6 +183,13 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
         if verdict not in allowed:
             failures.append(f"{relative}: verdict {verdict or 'missing'}")
         if phase_name == "arr_readiness":
+            from_idea = "idea_review" in state.get("phases", {}) or state.get("archetype") == "idea-to-paper"
+            if from_idea and report.get("paper_type", "long") == "long":
+                editorial = report.get("first_delivery")
+                ledger = root / FIRST_DELIVERY_RECORD
+                if (not isinstance(editorial, dict) or not ledger.is_file()
+                        or editorial.get("record_sha256") != hashlib.sha256(ledger.read_bytes()).hexdigest()):
+                    failures.append(f"{relative}: missing or stale first-delivery motivation and layout check")
             pdf = Path(report.get("pdf") or root / "paper/main.pdf")
             if not pdf.is_absolute():
                 pdf = root / pdf

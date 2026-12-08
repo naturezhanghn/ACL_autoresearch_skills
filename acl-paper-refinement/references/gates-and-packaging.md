@@ -79,6 +79,8 @@ python3 "$AUTORESEARCH_DIR/scripts/check_arr_readiness.py" \
   --root . --paper-type long
 ```
 
+For existing work, add `--review-triage <record>` for supplied reviews or `--existing-paper` for numbered mock reviews. The default new-long-paper route also checks the first-delivery editorial record and page-eight fill.
+
 It writes `logs/arr_readiness.json` and `reviews/arr_readiness.md`, and returns
 `READY_FOR_ARR_SUBMISSION` or `NEEDS_REVISION`. It blocks readiness for a paper
 whose body misses the project target for the selected paper type, whose last body page is an

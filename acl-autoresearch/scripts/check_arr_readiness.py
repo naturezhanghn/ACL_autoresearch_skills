@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from check_citation_audit import citation_coverage
+import first_delivery
 from review_feedback import review_history
 from manuscript import bibliography_files, manuscript_text
 
@@ -87,19 +88,24 @@ def paper_pdfs(root: Path) -> list[Path]:
 
 
 def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
-          min_last_page_chars: int, page_only: bool, review_triage: Path | None = None) -> dict:
+          min_last_page_chars: int, page_only: bool, review_triage: Path | None = None,
+          first_only: bool = False, existing_paper: bool = False) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
     expected = expected_body if expected_body is not None else EXPECTED_BODY_PAGES[paper_type]
 
-    if not page_only and expected != EXPECTED_BODY_PAGES[paper_type]:
+    check_first = paper_type == "long" and (first_only or (not page_only and not existing_paper and review_triage is None))
+    if (not page_only or first_only) and expected != EXPECTED_BODY_PAGES[paper_type]:
         errors.append(f"full readiness requires {EXPECTED_BODY_PAGES[paper_type]} body pages for a {paper_type} paper")
     if not pdf.is_file():
         errors.append(f"PDF is missing: {pdf}")
+        missing_verdict = "PAGE_CHECK_FAILED" if page_only else "NEEDS_REVISION"
+        if first_only:
+            missing_verdict = "FIRST_DELIVERY_BLOCKED"
         return {
             "schema_version": SCHEMA_VERSION,
             "checked_at": datetime.now(timezone.utc).isoformat(),
-            "verdict": "PAGE_CHECK_FAILED" if page_only else "NEEDS_REVISION",
+            "verdict": missing_verdict,
             "readiness": "NOT_ASSESSED" if page_only else "REVISE",
             "author_message": "Page check failed: PDF missing." if page_only else "Needs revision: no readable final PDF was found.",
             "paper_type": paper_type,
@@ -164,6 +170,12 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
     }
     source_text = None
     artifact_status: dict[str, dict] = {}
+    editorial = None
+    if check_first:
+        try:
+            editorial = first_delivery.verify(root, pdf)
+        except (ValueError, OSError, ImportError, RuntimeError) as exc:
+            errors.append(f"first delivery: {exc}")
     if not page_only:
         report_ok, report_detail = read_arr_report(artifacts["arr_report"])
         artifact_status["arr_report"] = {
@@ -239,6 +251,7 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "last_body_page_non_whitespace_chars": last_chars,
         "last_body_page_substantive": last_ok,
         "last_body_page_has_float": has_float,
+        "first_delivery": editorial,
         "artifacts": artifact_status,
         "paper_pdfs": [str(path.relative_to(root)) if path.is_relative_to(root) else str(path) for path in duplicates],
         "errors": errors,
@@ -255,12 +268,19 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
     if page_only:
         payload.update(verdict="PAGE_CHECK_FAILED" if errors else "PAGE_CHECK_PASSED",
                        readiness="NOT_ASSESSED", author_message="Page check only. Full ARR readiness has not been assessed.")
+    if first_only:
+        payload.update(verdict="FIRST_DELIVERY_BLOCKED" if errors else "FIRST_DELIVERY_PASSED",
+                       readiness="NOT_ASSESSED", author_message="First-delivery check failed." if errors else
+                       "First-delivery editorial record and pagination passed. ARR readiness is checked separately.")
     return payload
 
 
 def write_author_report(path: Path, payload: dict) -> None:
+    title = "# Page check" if payload.get("readiness") == "NOT_ASSESSED" else "# ARR Readiness"
+    if payload["verdict"].startswith("FIRST_DELIVERY_"):
+        title = "# First-delivery check"
     lines = [
-        "# Page check" if payload.get("readiness") == "NOT_ASSESSED" else "# ARR Readiness",
+        title,
         "",
         f"**{payload['author_message']}**",
         "",
@@ -303,11 +323,16 @@ def main() -> int:
     parser.add_argument("--expected-body-pages", type=int, default=None)
     parser.add_argument("--min-last-page-chars", type=int, default=500)
     parser.add_argument("--review-triage", type=Path, help="existing paper: completed reviewer concern / evidence / revision record, relative to --root")
-    parser.add_argument("--page-only", action="store_true", help="check pages without ARR evidence files")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--first-delivery", action="store_true", help="verify the new long paper editorial record and full eight pages before sharing")
+    mode.add_argument("--existing-paper", action="store_true", help="existing manuscript using numbered mock reviews instead of triage")
+    mode.add_argument("--page-only", action="store_true", help="check pages without ARR evidence files")
     parser.add_argument("--output", default=None, help="JSON report path; default logs/arr_readiness.json or logs/page_check.json")
     parser.add_argument("--report", default=None, help="author-facing Markdown report; default reviews/arr_readiness.md or reviews/page_check.md")
     args = parser.parse_args()
 
+    if args.first_delivery and (args.paper_type != "long" or args.review_triage is not None):
+        parser.error("--first-delivery is for a new long paper")
     root = Path(args.root).expanduser().resolve()
     pdf = Path(args.pdf).expanduser().resolve() if args.pdf else root / "paper" / "main.pdf"
     payload = check(
@@ -316,10 +341,10 @@ def main() -> int:
         args.paper_type,
         args.expected_body_pages,
         args.min_last_page_chars,
-        args.page_only,
-        args.review_triage,
+        args.page_only or args.first_delivery,
+        args.review_triage, args.first_delivery, args.existing_paper,
     )
-    default_name = "page_check" if args.page_only else "arr_readiness"
+    default_name = "first_delivery_check" if args.first_delivery else ("page_check" if args.page_only else "arr_readiness")
     output = Path(args.output).expanduser().resolve() if args.output else root / "logs" / f"{default_name}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

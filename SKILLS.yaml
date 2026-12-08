@@ -12,6 +12,11 @@ gates:
     review_evidence:
       new_paper: numbered reviews and decisions through a passing round on the current PDF
       existing_paper: completed review triage or two numbered mock-review records
+    first_long_paper_delivery:
+      record: reviews/first_delivery.json
+      receipt: logs/first_delivery_check.json
+      coverage: motivation-based paragraph, sentence and table revision
+      last_page: both ACL body columns reach at least 90% of normal text height
     terminal: true
     receipt: logs/arr_readiness.json
     body_pages:

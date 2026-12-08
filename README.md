@@ -28,9 +28,9 @@ https://github.com/naturezhanghn/ACL_autoresearch_skills
 想法
   -> acl-autoresearch
        数据门 -> pilot -> 实验 -> 分析
-       图表 -> 写作 -> 引用审计 -> 模拟审稿
+       图表 -> 写作 -> 按研究动机逐段、逐句、逐表修订 -> 引用审计 -> 模拟审稿
        模拟审稿要求修订 -> 修正方法或实验、重跑受影响的比较、更新稿件 -> 再次模拟审稿
-       关键问题关闭并通过复审 -> ARR 就绪结论
+       关键问题关闭并通过复审 -> 首次交付前核验正文排满 8 页 -> ARR 就绪结论
 
 已有论文 + 审稿意见
   -> acl-paper-refinement

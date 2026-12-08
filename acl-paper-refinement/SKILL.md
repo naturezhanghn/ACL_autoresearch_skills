@@ -171,7 +171,7 @@ python3 <acl-autoresearch>/scripts/check_arr_readiness.py \
   --root . --paper-type long
 ```
 
-A new full manuscript keeps its numbered Markdown mock reviews and matching JSON decisions. The latest review must pass on the delivered PDF and close all outstanding findings across at least two rounds. For an existing manuscript revised from supplied reviews, add `--review-triage <record>` and give the project-relative path to the completed concern, evidence, and revision record. Inspect the record against the rebuilt paper. The checker verifies the record is present and checks audited citation rows against active sources.
+A new full manuscript keeps its numbered Markdown mock reviews and matching JSON decisions. The latest review must pass on the delivered PDF and close all outstanding findings across at least two rounds. The default full check includes the motivation and page-fill record for a new long paper. An existing manuscript using numbered reviews without a triage file uses `--existing-paper`. For an existing manuscript revised from supplied reviews, add `--review-triage <record>` and give the project-relative path to the completed concern, evidence, and revision record. Inspect the record against the rebuilt paper. The checker verifies the record is present and checks audited citation rows against active sources.
 
 
 When the companion is installed as a sibling, run

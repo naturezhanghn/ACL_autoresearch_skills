@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import first_delivery
 import check_arr_readiness as arr
 import acl_orchestrator as router
 from acl_orchestrator import PIPELINES, classify_goal
@@ -19,6 +20,18 @@ from manuscript import bibliography_files, manuscript_text
 
 
 class ManuscriptHandoffTest(unittest.TestCase):
+    def editorial_record(self, root, pdf):
+        record = first_delivery.snapshot(root, pdf)
+        record.update(motivation="Identify the correct comparison.", page_eight_inspection="Both columns end with study limitations.")
+        for unit in record["units"]:
+            unit["rationale"] = "Defines the matched comparison underlying the question."
+            if unit["kind"] == "table":
+                unit["evidence"] = "paper/refs.bib"
+            else:
+                unit["sentence_notes"] = ["Specifies the scope of inference." for _ in unit["sentences"]]
+        (root / first_delivery.RECORD).write_text(json.dumps(record))
+        return record
+
     def test_new_idea_and_existing_paper_enter_different_phases(self):
         self.assertEqual(classify_goal("turn the calibration idea into an ACL long paper"), "idea-to-paper")
         self.assertEqual(classify_goal("review an existing manuscript"), "paper-ready")
@@ -45,7 +58,7 @@ class ManuscriptHandoffTest(unittest.TestCase):
             reviews.mkdir()
             pdf = root / "paper/main.pdf"
             pdf.write_bytes(b"fixture")
-            (pdf.parent / "main.tex").write_text(r"\cite{study}\bibliography{refs}")
+            (pdf.parent / "main.tex").write_text(r"\begin{document}An inference \cite{study}.\bibliography{refs}\end{document}")
             (pdf.parent / "refs.bib").write_text("@article{study, title={A study}}")
             (reviews / "arr_compliance.md").write_text("Verdict: PASS")
             (reviews / "responsible_nlp_checklist.md").write_text("Licenses checked.")
@@ -59,9 +72,11 @@ class ManuscriptHandoffTest(unittest.TestCase):
                     "pdf_sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(), "findings": [],
                 }))
             pages = ["body " * 300] * 7 + ["Limitations\n" + "scope " * 300, "References\n"]
-            with patch.object(arr, "pdf_text", return_value=(9, pages, None)):
+            with patch.object(arr, "pdf_text", return_value=(9, pages, None)), patch.object(first_delivery, "occupied_depths", return_value=[.95, .96]):
                 def verdict(triage=None, expected=None):
                     return arr.check(root, pdf, "long", expected, 500, False, triage)["verdict"]
+                self.assertEqual(verdict(), "NEEDS_REVISION")
+                self.editorial_record(root, pdf)
                 self.assertEqual(verdict(), "READY_FOR_ARR_SUBMISSION")
                 self.assertEqual(verdict(expected=7), "NEEDS_REVISION")
                 (reviews / "mock_review_round_1.md").unlink()
@@ -126,7 +141,7 @@ class ManuscriptHandoffTest(unittest.TestCase):
             decision(2, "PASS", [dict(closed, run_id="matched-budget-rerun")])
             self.assertEqual(record(), 0)
             self.assertEqual(next_phase(), "arr_readiness")
-            (root / "paper/main.tex").write_text(r"\cite{study}\bibliography{refs}")
+            (root / "paper/main.tex").write_text(r"\begin{document}An inference \cite{study}.\bibliography{refs}\end{document}")
             (root / "paper/refs.bib").write_text("@article{study, title={A study}}")
             (reviews / "citation_audit.csv").write_text(
                 "key,title,authors,year,venue,claimed fact,source passage or page,support,url\n"
@@ -134,7 +149,8 @@ class ManuscriptHandoffTest(unittest.TestCase):
             (reviews / "arr_compliance.md").write_text("Verdict: PASS")
             (reviews / "responsible_nlp_checklist.md").write_text("Licenses checked.")
             pages = ["body " * 300] * 7 + ["Limitations\n" + "scope " * 300, "References\n"]
-            with patch.object(arr, "pdf_text", return_value=(9, pages, None)):
+            with patch.object(arr, "pdf_text", return_value=(9, pages, None)), patch.object(first_delivery, "occupied_depths", return_value=[.95, .96]):
+                self.editorial_record(root, pdf)
                 with patch.object(sys, "argv", ["arr", "--root", str(root)]):
                     self.assertEqual(arr.main(), 0)
             self.assertEqual(record(), 0)
@@ -142,6 +158,54 @@ class ManuscriptHandoffTest(unittest.TestCase):
             pdf.write_bytes(b"different PDF fixture")
             with self.assertRaisesRegex(ValueError, "current PDF"):
                 review_history(root, pdf)
+
+    def test_first_delivery_uses_rendered_columns_and_current_editorial_units(self):
+        import fitz
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "paper").mkdir()
+            (root / "reviews").mkdir()
+            pdf = root / "paper/main.pdf"
+            source = root / "paper/main.tex"
+            source.write_text(r"\begin{document}\input{body}\end{document}")
+            section = root / "paper/body.tex"
+            section.write_text("One question. Two answers.\n\n" + r"\begin{table*}An example.\end{table*}")
+            (root / "paper/refs.bib").write_text("Saved comparison.")
+            def render(short_right):
+                with fitz.open() as doc:
+                    for n in range(9):
+                        page = doc.new_page(width=595, height=842)
+                        if n == 8:
+                            page.insert_text((72, 90), "References")
+                            continue
+                        if n == 7:
+                            page.insert_text((72, 88), "Limitations")
+                        for x in (76, 316):
+                            end = 300 if short_right and x == 316 and n == 7 else 766
+                            for y in range(112, end, 14):
+                                page.insert_text((x, y), "Recorded analysis with evidence.")
+                    pdf.write_bytes(doc.tobytes())
+            def errors():
+                return arr.check(root, pdf, "long", None, 500, True, first_only=True)["errors"]
+            render(True)
+            self.editorial_record(root, pdf)
+            self.assertIn("column depths", " ".join(errors()))
+            render(False)
+            self.assertIn("stale", " ".join(errors()))
+            record = self.editorial_record(root, pdf)
+            self.assertEqual(errors(), [])
+            self.assertEqual([row["kind"] for row in record["units"]], ["passage", "table"])
+            record["units"][0]["sentence_notes"].pop()
+            ledger = root / first_delivery.RECORD
+            ledger.write_text(json.dumps(record))
+            self.assertIn("sentence", " ".join(errors()))
+            record = self.editorial_record(root, pdf)
+            record["units"][1]["evidence"] = "absent.csv"
+            ledger.write_text(json.dumps(record))
+            self.assertIn("table evidence", " ".join(errors()))
+            self.editorial_record(root, pdf)
+            section.write_text(section.read_text() + "\n\nA changed conclusion.")
+            self.assertIn("stale", " ".join(errors()))
 
     def test_nested_sources_and_active_bibliography(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -167,7 +231,7 @@ class ManuscriptHandoffTest(unittest.TestCase):
             receipt = root / "logs/arr_readiness.json"
             receipt.write_text("previous full report")
             pages = ["body " * 300] * 7 + ["Limitations\n" + "scope " * 300, "References\n"]
-            with patch.object(arr, "pdf_text", return_value=(9, pages, None)):
+            with patch.object(arr, "pdf_text", return_value=(9, pages, None)), patch.object(first_delivery, "occupied_depths", return_value=[.95, .96]):
                 with patch.object(sys, "argv", ["check", "--root", str(root), "--page-only"]):
                     self.assertEqual(arr.main(), 0)
             result = json.loads((root / "logs/page_check.json").read_text())

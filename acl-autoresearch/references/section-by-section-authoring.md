@@ -212,6 +212,25 @@ Before final compilation:
 - References are present and any supporting appendix is linked from the body;
 - source and PDF compile from the official template.
 
+### First-delivery revision
+
+This pass belongs between the first complete internal draft and the first user-facing long paper generated from an idea. Run it even if the author requests a draft before completing ARR declarations.
+
+1. Restate the approved motivation in the project's own terms: who faces which problem, what current evidence or methods leave unresolved, and which observation in this paper answers it. Use this as the editorial criterion. Briefly distinguish narrower conclusions required by the results.
+2. Traverse the working manuscript in reading order, from title and abstract through the appendix. For each paragraph identify what the reader learns here and why it belongs at this point. Then examine each sentence for its concrete role, evidentiary support, scope and transition. Rewrite, move, merge or remove material that fails; keep effective wording with a specific reason. Apply changes in the working source. A definition, negative result or limitation can serve the motivation without repeating it.
+3. Inspect every rendered table, including appendix and generated tables. Identify the question it answers. Reconcile headings, rows, units, denominators, splits and uncertainty with the source file, caption, and first in-text interpretation. For qualitative tables check the categories, examples and cited sources. Fix the table and dependent prose together. Drop redundant tables or move supplementary comparisons. Record substantial deletions or moves in the retained paragraph/table rationale or the section ledger.
+4. Compile in the official ACL layout. Adjust prose to the rendered length. If short, supply missing comparisons, method detail, uncertainty or error analysis supported by the evidence. If long, compress repetition or move secondary detail to the appendix. Review both columns of page 8 at print size: text, tables or figures should fill the normal text area down to the last few lines on each side. The project's mechanical tolerance is 90% of the normal column height on both sides. Check for internal white gaps, isolated floats and forced vertical space visually. Keep the template typography, margins, line spacing and float sizes appropriate for reading. References begin on page 9.
+5. From the installed `acl-autoresearch` directory run the following against the revised build:
+
+```sh
+python3 scripts/first_delivery.py --root "$PAPER_PROJECT"
+python3 scripts/check_arr_readiness.py --root "$PAPER_PROJECT" --first-delivery
+```
+
+Between the two commands, complete `reviews/first_delivery.json`. The first command inventories the expanded literal TeX inputs. Enter the motivation, a specific `rationale` for each retained passage or table, a `sentence_notes` decision for each sentence span, and a project-relative `evidence` file for each table. A note for a span containing multiple linguistic sentences must account for each one. Check headings, captions, macro-generated prose and table rows against the rendered PDF; describe any material represented by a macro in its owning unit. Record the substantive content and visual fit of both last-page columns in `page_eight_inspection`. The checker verifies coverage, source/PDF identity, table evidence paths and page geometry. The editor judges the argument and the actual revisions.
+
+If a source, table or PDF changes, rerun the inventory command. When a record already exists it prints a new blank inventory to stdout, preserving prior notes on disk. Reconcile it with the current record, retain notes only for text you rechecked, and rerun the gate. After a substantive change obtain the final mock decision on the rebuilt PDF. Only `FIRST_DELIVERY_PASSED` clears this step. Full ARR compliance is checked separately.
+
 ## 6. Stop Rules
 
 - If a section cannot be supported by a final artifact, stop and repair the artifact or

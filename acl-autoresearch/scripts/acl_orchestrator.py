@@ -404,7 +404,7 @@ def cmd_record(args: argparse.Namespace) -> int:
         root = Path(state.get("idea_dir") or ".").resolve()
         if hop == "arr_readiness":
             from run_state import stage_gate_checks
-            failures = stage_gate_checks({"root": str(root)}, hop)
+            failures = stage_gate_checks({"root": str(root), "archetype": state["archetype"]}, hop)
             if failures:
                 raise ValueError("; ".join(failures))
         else:

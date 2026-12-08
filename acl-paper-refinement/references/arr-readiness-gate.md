@@ -47,6 +47,8 @@ python3 "$SKILLS_ROOT/acl-autoresearch/scripts/check_arr_readiness.py" \
   --root "$PAPER_PROJECT" --paper-type long
 ```
 
+For a new long paper generated from an idea, the default full check also verifies the [first-delivery editorial record](../../acl-autoresearch/references/section-by-section-authoring.md#first-delivery-revision) on the current PDF. Existing manuscripts using numbered mock reviews without a triage file use `--existing-paper`.
+
 A new full manuscript keeps its numbered Markdown mock reviews and matching JSON decisions. The latest review must pass on the delivered PDF and close all outstanding findings across at least two rounds. For an existing manuscript revised from supplied reviews, add `--review-triage <record>` and give the project-relative path to the completed concern, evidence, and revision record. Inspect the record against the rebuilt paper. The checker verifies the record is present and checks audited citation rows against active sources.
 
 
