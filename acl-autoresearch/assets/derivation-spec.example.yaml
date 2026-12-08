@@ -1,0 +1,65 @@
+title: Example accuracy decomposition
+problem: State the quantity the derivation explains and the claim it supports.
+symbols:
+  - symbol: C
+    meaning: coverage
+    type: proportion
+    domain: "[0, 1]"
+  - symbol: A
+    meaning: accuracy on covered items
+    type: proportion
+    domain: "[0, 1]"
+assumptions:
+  - id: A1
+    source: paper
+    statement: Released accuracy is the product of coverage and conditional accuracy.
+    why_needed: The identity links the two reported quantities.
+    if_false: The decomposition and its derived comparisons do not apply.
+    test: Check that every released item contributes exactly once.
+derivations:
+  - id: D1
+    claim: Overall released accuracy equals coverage times conditional accuracy.
+    result: U = C * A
+    scope: Binary correctness with a well-defined release set.
+    falsification: A duplicated or missing released item breaks the denominator.
+    steps:
+      - equation: U = correct / total
+        justification: Definition of overall accuracy.
+      - equation: U = (correct / released) * (released / total)
+        justification: Multiply and divide by the released count.
+      - equation: U = A * C
+        justification: Substitute the conditional-accuracy and coverage definitions.
+checks:
+  - id: C1
+    type: numeric
+    description: Check a representative coverage and accuracy product.
+    expression: C * A
+    variables:
+      C: 0.5
+      A: 0.8
+    expected: 0.4
+  - id: C2
+    type: boundary
+    description: Zero coverage yields zero overall released accuracy.
+    expression: C * A
+    substitutions:
+      C: 0
+      A: 0.8
+    expected: 0
+assumption_sensitivity:
+  ambiguity: Whether abstentions enter the conditional accuracy denominator.
+  interpretations:
+    - Conditional accuracy over answered items only.
+    - Conditional accuracy over all released items, with abstentions counted wrong.
+  quick_check: Recompute both versions from the item-level ledger.
+  chosen: Conditional accuracy over answered items only.
+  why_chosen: This matches the stated release policy.
+  marginal_effect: Report the alternative as a sensitivity if the ranking changes.
+math_results_path: logs/derivation/checks.json
+paper_locations:
+  body:
+    - paper/sections/method.tex
+  appendix:
+    - paper/sections/appendix.tex
+  experiments:
+    - paper/sections/experiments.tex

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ACL Paper Figures"
+  short_description: "Draw concept figures, data analyses and measured result plots"
+  default_prompt: "Use $acl-paper-figures to choose and render a paper figure from my method, dataset or measured results."

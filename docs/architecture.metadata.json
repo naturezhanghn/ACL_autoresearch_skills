@@ -1,0 +1,23 @@
+{
+  "kind": "framework",
+  "model": "gpt-image-2.5-flare",
+  "elapsed_seconds": 32.8515419177711,
+  "prompt_sha256": "6b7b1ffdb8d42747be4afd8a42e8c696a9db54d557578716ae0c2b94157a9de3",
+  "reference_sha256": "9dd279737951f2098d67ad968c97a32306f5745814896fca545c28624fa820d8",
+  "image_sha256": "1a640b3453cae987f631124a886b65b425d6b8c892f44ff444e57d6714cb4e6f",
+  "usage": {
+    "input_tokens": 1676,
+    "input_tokens_details": {
+      "image_tokens": 1450,
+      "text_tokens": 226
+    },
+    "output_tokens": 1372,
+    "total_tokens": 3048,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    }
+  },
+  "spec": "docs/architecture.spec.json",
+  "output": "docs/architecture.png"
+}

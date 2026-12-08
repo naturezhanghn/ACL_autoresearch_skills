@@ -1,0 +1,71 @@
+# Schema example only. Replace every example value with source-backed records.
+schema_version: "1.0"
+knowledge_matrix:
+  - paper_id: paper_001
+    problem: Replace with the problem studied by the paper.
+    method: Replace with the mechanism the paper actually evaluates.
+    data: Replace with datasets, languages, and split scope.
+    metric: Replace with the primary metric.
+    claim: Replace with the strongest claim supported by the paper.
+    limitation: Replace with an admitted or directly evidenced limitation.
+    url: https://example.org/replace-with-primary-record
+    venue: Replace with venue
+    year: "2026"
+    read_fulltext: true
+    quality_tier: medium
+gaps:
+  - gap_id: gap_001
+    kind: method
+    claim: Replace with one inspectable missing capability.
+    supporting_papers:
+      - paper_001
+    page_refs:
+      - "Section 4, p. 6"
+    closest_read:
+      - paper_001
+    check_queries:
+      - Replace with one literature check query.
+    source: inferred
+candidates:
+  - idea_id: idea_001
+    innovation_type: old_problem_new_method
+    problem: Replace with the research problem.
+    mechanism: Replace with the proposed operation and expected effect.
+    falsification: Replace with the result that would reject the mechanism.
+    data_route: Replace with a licensed, scriptable data route.
+    metric: Replace with the primary metric.
+    control_metric: Replace with the control metric.
+    formalization: Replace with the objective, estimator, bound, or metric formula.
+    closest_work:
+      - paper_001
+    based_on_gaps:
+      - gap_001
+    minimal_experiment:
+      name: Replace with the smallest decisive pilot
+      data: Replace with the pilot slice
+      comparison: Replace with the strongest baseline
+      decision_rule: Replace with a numeric or binary stop rule
+    community_decision: Replace with the research or engineering decision this changes.
+    worthiness: Replace with the evidence the ACL community would gain.
+    venue_contract:
+      target: ACL long paper
+      decisive_evidence: Replace with the evidence a reviewer would require.
+    decision_if_supported: Replace with the next research action.
+    decision_if_refuted: Replace with a different next research action.
+    agenda_warrant:
+      why_now: Replace with the missing evidence or newly available resource.
+      expected_evidence_gain: Replace with the belief that would change.
+      estimated_cost_usd: 0
+      estimated_gpu_hours: 0
+      readiness: partial
+      oracle: Replace with the independent evaluation source.
+      stop_condition: Replace with the pilot stop condition.
+novelty_reviews:
+  - idea_id: idea_001
+    status: blocked
+    reviewer_kind: unknown
+decision:
+  selected_idea: idea_001
+  gate: BLOCKED
+  reason: Replace after the literature, novelty, and pilot review are complete.
+  evidence_scope: Replace with the claim this example can support before experiments.

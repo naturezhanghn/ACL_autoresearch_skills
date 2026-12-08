@@ -1,0 +1,146 @@
+# Experiment-To-Claim Alignment
+
+Use this reference before changing a method, adding a baseline, or scheduling a
+new run. The goal is to decide which experiment supports which sentence and what
+the cheapest decisive check is.
+
+## Required Table
+
+Create this table from the saved artifacts before editing the manuscript:
+
+| Experiment | Method variable or claim | Result location | Status | Action |
+|---|---|---|---|---|
+
+Use one status:
+
+- `aligned`: the result and the claim use the same variable, denominator, and
+  evaluation unit;
+- `partial`: the result exists, but the comparison, scope, or uncertainty is
+  incomplete;
+- `missing`: no run or no saved artifact;
+- `blocked`: an endpoint, human input, or resource is unavailable.
+
+## Four Questions Per Experiment
+
+1. Does it test the claimed mechanism or only a correlate?
+2. Is it paired on the same items, folds, seeds, and evaluation script?
+3. Can it be recomputed offline from saved ledgers?
+4. Does it change the headline or only a secondary interpretation?
+
+## P0 / P1 / P2 Staging
+
+### P0: Zero-Cost Integrity
+
+- terminology and action-space mapping;
+- stale numbers, tables, or captions;
+- scope and denominator consistency;
+- independence and dependence assumptions;
+- missing disclosures and explicit blocked experiments;
+- abstract, introduction, results, and conclusion claim alignment.
+
+### P1: Offline Recomputation
+
+- matched-coverage or matched-risk baselines;
+- risk-targeted thresholds and calibration checks;
+- subgroup, language, or source slices;
+- cost frontiers and common-budget sensitivity;
+- gate-selection stability across dev resamples;
+- existing retriever or candidate-budget sensitivities;
+- faithful recomputation on the same folds and seed.
+
+### P2: New Runs
+
+- a complete second retriever family;
+- a missing model in a matched manipulation;
+- a new external verifier or dataset;
+- a human semantic audit;
+- a learned selector or LoRA branch.
+
+Run P2 only after P1 shows that the missing evidence can change the claim. Do
+not start a larger model or new dataset to repair a weak decision target.
+
+## Diagnostic Patterns
+
+### Concentration
+
+When a full-pool average is diluted, define the subset where the mechanism should
+act and report:
+
+- the subset construction rule and sample size;
+- item-level wins and losses;
+- an exact paired test;
+- a group-macro or cluster-level interval.
+
+If the item-level result is significant but the cluster interval crosses zero,
+report both.
+
+### Cost
+
+Do not report coverage without the extra calls required to achieve it:
+
+- mean calls per policy;
+- coverage per call;
+- token or latency cost;
+- break-even penalty:
+
+```text
+(coverage_full - coverage_baseline) /
+(calls_full - calls_baseline)
+```
+
+If the ordering reverses at a plausible per-call cost, state the crossover.
+
+### Selective Risk
+
+Keep these quantities separate:
+
+- wrong-returned risk over all items;
+- risk among answered items;
+- release coverage;
+- the strongest matched-coverage constituent;
+- fixed-constituent accuracy with gate-only release.
+
+### Hierarchical Calibration
+
+- `max-source`: one threshold; the worst source must meet the target risk.
+- `per-source Bonferroni`: one threshold per source; usually very conservative.
+- Keep the global protocol as primary unless the hierarchical variant is the
+  paper's stated contribution; report its coverage cost.
+
+## Decision Table
+
+| Finding | Method change? | New run? | Action |
+|---|---|---|---|
+| Subset win, full-pool flat | No | No | Reframe as targeted benefit and add the subset protocol |
+| Cost worse than the baseline | No | No | Report the cost and narrow the utility claim |
+| Subgroup violation | Optional max-source variant | No | Add a sensitivity; keep the global result primary |
+| Programs share a checkpoint | Wording; optional cross-model check | Only for cross-model | State dependence; schedule the run if the claim requires it |
+| No official train split | No | Yes, or narrow scope | Reframe as a held-out calibration study or run train/test |
+| Missing external verifier | No | Yes, or narrow scope | Drop the broad claim or schedule P2 |
+| New selector ties its constituent | No | No | Call it release-set construction, not aggregation |
+
+## Fidelity Check Before A New Baseline
+
+1. Rebuild the existing feature matrix and folds from the saved pipeline.
+2. Recompute a published metric with the project's own scorer.
+3. Require a near-zero delta. For exact arithmetic use a strict tolerance; for
+   model-backed scores explain any sampling or endpoint difference.
+4. Only then add the new selector or sensitivity.
+
+If fidelity fails, fix the data or scoring path before interpreting the new
+baseline.
+
+## Record Format
+
+For every new or recomputed result, save:
+
+- model/provider/version or dated endpoint;
+- split and exact item count;
+- item IDs or a stable item-level file;
+- prompt/candidate/threshold/config hashes;
+- parse, retry, truncation, and length failures;
+- call, token, latency, and GPU accounting where relevant;
+- result JSON and item-level CSV;
+- a short decision note: `adopt`, `scope`, `reject`, or `blocked`.
+
+Link the record to the manuscript claim in the evidence ledger.

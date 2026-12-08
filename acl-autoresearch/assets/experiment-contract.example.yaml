@@ -1,0 +1,21 @@
+schema_version: "1.0"
+goal: Replace with one measurable research objective.
+scope:
+  - code/
+  - configs/
+search_metric: dev_macro_f1
+acceptance_metric: heldout_macro_f1
+direction: higher_is_better
+verify: python3 code/evaluate.py --split dev --output logs/dev_metrics.json
+guard:
+  - python3 -m compileall -q code
+holdout_verify: python3 code/evaluate.py --split test --output logs/test_metrics.json
+iterations: 25
+min_delta: 0.001
+metric_regex: ""
+command_timeout_sec: 1800
+repo_root: .
+success_predicate: ""
+forks: 4
+guided_fraction: 0.5
+notes: Replace the example commands and metric names with project-specific values.

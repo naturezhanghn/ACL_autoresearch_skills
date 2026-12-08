@@ -1,0 +1,30 @@
+figures:
+  - id: fig1
+    claim: "Prior methods fail under the target condition and the proposed mechanism resolves it."
+    type: diagnosis
+    place: "page 1, full width"
+    status: draw-now
+    panels:
+      - "prior failure"
+      - "our mechanism"
+      - "headline result"
+    materials:
+      - "real prior output"
+      - "mechanism description"
+      - "run_017 metric"
+    caption_takeaway: "The failure appears under the target condition; the mechanism removes it."
+    source: "runs/run_017/metrics.json"
+    negative_constraints:
+      - "do not imply gains on untested domains"
+  - id: fig2
+    claim: "The proposed module produces the measured gain."
+    type: ablation
+    place: "Section 5, single column"
+    status: placeholder
+    panels:
+      - "with module"
+      - "without module"
+    materials:
+      - "run_018 ablation CSV"
+    caption_takeaway: "Removing the module reduces the metric."
+    placeholder_description: "Awaiting the verified ablation CSV."

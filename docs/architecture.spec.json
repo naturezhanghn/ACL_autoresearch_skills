@@ -1,0 +1,7 @@
+{
+  "framework": {
+    "reference": "acl-paper-figures/assets/style/framework_reference.png",
+    "size": "1536x1024",
+    "prompt": "Draw a clean academic software architecture plate in a 3:2 landscape canvas, white background, readable sans-serif. Use reference only for colors. Title 'ACL Autoresearch Skills'. Top wide navy-outlined panel titled 'Research orchestrator' with five sequential milestones separated by arrows inside that panel only: Idea and data gates \u2192 Pilot and experiments \u2192 Evidence map \u2192 Manuscript review \u2192 ARR readiness. Lower half: four equal compact pastel cards in a 2 by 2 grid. Card 1: 'Data collection' with 'Sources \u2022 Provenance \u2022 Splits'. Card 2: 'Paper figures' with two parallel lines 'Method \u2192 Teaser and framework' and 'Measurements \u2192 Data and result plots'. Card 3: 'Paper writing' with 'Evidence \u2192 Sections and captions'. Card 4: 'Paper refinement' with 'Reviews \u2192 Revision and final PDF'. Include four small relevant icons. The panels show ownership rather than temporal sequence. Do not draw any connectors between panels. No extra words, axes, gradients or logos."
+  }
+}
