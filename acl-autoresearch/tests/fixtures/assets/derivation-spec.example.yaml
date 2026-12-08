@@ -1,0 +1,97 @@
+schema_version: "1.0"
+title: "Example ACL derivation contract"
+problem: "Define the objective, assumptions, and the code-to-formula mapping."
+theory_contribution: "State the non-trivial prediction or estimator the method adds to the ACL problem."
+nontriviality: "Explain why the result is not a restatement of a standard loss or metric and identify the closest standard result."
+counterexamples:
+  - "Describe an input or regime in which the claimed implication should fail."
+  - "Describe the ablation or adversarial condition that would falsify the mechanism."
+report_path: assets/derivation-report.example.md
+verification_report_path: assets/math-verification.example.md
+math_results_path: assets/math-check-results.example.json
+assumption_sensitivity:
+  ambiguity: "Whether the residual is measured against the dataset label or a model prediction."
+  interpretations:
+    - "Use the dataset label as ground truth."
+    - "Use a model prediction as a proxy reference."
+  quick_check: "A proxy reference changes the metric definition and is not dataset-label fidelity."
+  chosen: "Use the dataset label."
+  why_chosen: "The paper's claim is about label fidelity, not proxy consistency."
+  marginal_effect: "The proxy interpretation changes the claim and must not be promoted."
+symbols:
+  - symbol: x
+    meaning: "input feature"
+    type: scalar
+    domain: "real"
+    unit: "none"
+    defined_in: "Method / Task"
+  - symbol: theta
+    meaning: "model parameter"
+    type: scalar
+    domain: "real"
+    unit: "none"
+    defined_in: "Method / Notation"
+assumptions:
+  - id: A1
+    statement: "The objective is differentiable on the optimization domain."
+    source: standard
+    why_needed: "The gradient derivation uses differentiability."
+    if_false: "Use a subgradient or a non-differentiable solver."
+    test: "Check the domain and the implemented gradient on random points."
+derivations:
+  - id: D1
+    claim: "The derivative of the squared objective is linear in the residual."
+    steps:
+      - equation: "L(theta) = (x - theta)^2"
+        justification: "Definition of the squared objective."
+      - equation: "dL/dtheta = -2(x - theta)"
+        justification: "Chain rule."
+    result: "dL/dtheta = 2(theta - x)"
+    scope: "Scalar x and theta in the declared domain."
+    falsification: "A finite-difference check disagrees beyond tolerance."
+checks:
+  - id: C1
+    type: symbolic
+    description: "Verify an algebraic identity."
+    lhs: "sin(x)**2 + cos(x)**2"
+    rhs: "1"
+  - id: C2
+    type: gradient
+    description: "Compare an analytic and finite-difference gradient."
+    expression: "(x - theta)**2"
+    variables: [x, theta]
+    point: {x: 2, theta: 1}
+    tolerance: 0.00001
+  - id: C3
+    type: boundary
+    description: "Check the zero-residual boundary."
+    expression: "2*(theta - x)"
+    substitutions: {x: 2, theta: 2}
+    expected: "0"
+  - id: C4
+    type: limit
+    description: "Check a simple asymptotic ratio."
+    expression: "(n**2 + 3*n) / n**2"
+    variable: n
+    point: oo
+    expected: "1"
+formula_code_map:
+  - formula_id: D1
+    code_path: assets/derivation-code.example.py
+    function: squared_gradient
+    checks: [C2, C3]
+paper_locations:
+  body:
+    - "Method / Objective"
+  experiments:
+    - "Experiments / Mechanism verification"
+  appendix:
+    - "Appendix A / Derivation"
+experiment_verifications:
+  - derivation_id: D1
+    prediction: "The implemented zero-residual gradient vanishes at the observed optimum."
+    artifact: assets/math-experiment-verification.example.json
+    run_id: "math-experiment-001"
+    result_path: "checks.D1.passed"
+    dataset: "controlled scalar observations"
+    paper_location: "Experiments / Mechanism verification"

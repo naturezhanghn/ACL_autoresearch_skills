@@ -1,10 +1,9 @@
-schema_version: 1
+schema_version: 2
 collection:
   name: ACL Autoresearch Skills
   prefix: acl-
   naming: lowercase-kebab-case
   install_unit: individual-skill-directory
-
 gates:
   arr_readiness:
     owner: acl-autoresearch
@@ -16,99 +15,105 @@ gates:
       long: 8
       short: 4
     evidence:
-      - reviews/arr_compliance.md
-      - reviews/arr_readiness.md
-      - reviews/responsible_nlp_checklist.md
-      - reviews/citation_audit.csv
-      - paper/refs.bib
-
+    - reviews/arr_compliance.md
+    - reviews/arr_readiness.md
+    - reviews/responsible_nlp_checklist.md
+    - reviews/citation_audit.csv
+    - paper/refs.bib
 skills:
-  - name: acl-autoresearch
-    path: acl-autoresearch
-    role: orchestrator
-    stage: idea-to-paper
-    entrypoint: acl-autoresearch/SKILL.md
-    summary: End-to-end research pipeline with evidence gates, experiments, writing, audits, an exactly-8-page ARR readiness report, and artifact logging.
-    triggers:
-      - start from a research idea
-      - run the full autoresearch pipeline
-      - design experiments and GPU execution
-      - produce an ACL paper and artifact package
-      - run the ARR readiness check
-    upstream: []
-    downstream:
-      - acl-paper-figures
-      - acl-data-collection
-      - acl-paper-writing
-      - acl-paper-refinement
-    boundary: Does not replace specialist review, writing, or data collection when the user requests only that capability.
-
-  - name: acl-paper-writing
-    path: acl-paper-writing
-    role: specialist
-    stage: drafting
-    entrypoint: acl-paper-writing/SKILL.md
-    summary: Evidence-grounded ACL/ARR drafting and section rewriting with award-paper rhetorical patterns.
-    triggers:
-      - draft an abstract or introduction
-      - write method or experiments from supplied results
-      - make an existing abstract more convincing
-      - build a figure plan for a paper draft
-    upstream:
-      - acl-autoresearch
-    downstream:
-      - acl-paper-figures
-      - acl-paper-refinement
-    boundary: Not for review triage, rebuttals, experiment execution, or submission packaging.
-
-  - name: acl-paper-refinement
-    path: acl-paper-refinement
-    role: specialist
-    stage: revision-to-submission
-    entrypoint: acl-paper-refinement/SKILL.md
-    summary: Review triage, experiment-to-claim alignment, section rewrite, figure regeneration, exactly-8-page ARR readiness verdict, and single-PDF packaging.
-    triggers:
-      - refine an ACL/ARR paper from reviews
-      - verify reviewer claims against artifacts
-      - align experiments with claims
-      - regenerate figures and run submission readiness checks
-      - enforce the 8-page ACL long-paper body and ARR compliance
-      - handle cultural-QA or selective-answering evidence
-    upstream:
-      - acl-autoresearch
-      - acl-paper-writing
-    downstream: [acl-paper-figures]
-    boundary: Not for initial drafting from an idea or running the full experiment pipeline.
-
-  - name: acl-data-collection
-    path: acl-data-collection
-    role: specialist
-    stage: data-acquisition
-    entrypoint: acl-data-collection/SKILL.md
-    summary: Bounded, permission-aware Apify collection with provenance, dataset cards, split units, and leakage checks.
-    triggers:
-      - collect public NLP research data
-      - build a dataset from web or social sources
-      - create provenance and a dataset card
-      - audit split and leakage risk for collected data
-    upstream:
-      - acl-autoresearch
-    downstream: []
-    returns_to: acl-autoresearch
-    boundary: Not for commercial lead generation, contact enrichment, advertising intelligence, or unbounded scraping.
-
-  - name: acl-paper-figures
-    path: acl-paper-figures
-    role: specialist
-    stage: figures
-    entrypoint: acl-paper-figures/SKILL.md
-    summary: Render method-grounded concept figures, dataset analyses and measured result plots from versioned inputs.
-    triggers:
-      - draw or redraw teaser and framework
-      - use supplied paper figures as style references
-      - visualize dataset distributions, slices or error matrices
-      - plot measured comparisons, ablations, uncertainty and trends
-      - 科研绘图、数据分析图和结果展示图
-    upstream: [acl-autoresearch, acl-paper-writing, acl-paper-refinement]
-    downstream: []
-    boundary: Does not invent results, mechanisms, or empirical examples.
+- name: acl-autoresearch
+  path: acl-autoresearch
+  role: orchestrator
+  stage: idea-to-paper
+  entrypoint: acl-autoresearch/SKILL.md
+  summary: End-to-end research pipeline with evidence gates, experiments, writing,
+    audits, an exactly-8-page ARR readiness report, and artifact logging.
+  triggers:
+  - start from a research idea
+  - run the full autoresearch pipeline
+  - design experiments and GPU execution
+  - produce an ACL paper and artifact package
+  - run the ARR readiness check
+  upstream: []
+  downstream:
+  - acl-paper-figures
+  - acl-data-collection
+  - acl-paper-writing
+  - acl-paper-refinement
+  boundary: Does not replace specialist review, writing, or data collection when the
+    user requests only that capability.
+- name: acl-paper-writing
+  path: acl-paper-writing
+  role: specialist
+  stage: drafting
+  entrypoint: acl-paper-writing/SKILL.md
+  summary: Evidence-grounded ACL/ARR drafting and section rewriting with ACL-family
+    rhetorical patterns.
+  triggers:
+  - draft an abstract or introduction
+  - write method or experiments from supplied results
+  - make an existing abstract more convincing
+  - build a figure plan for a paper draft
+  upstream:
+  - acl-autoresearch
+  downstream:
+  - acl-paper-figures
+  - acl-paper-refinement
+  boundary: Not for review triage, rebuttals, experiment execution, or submission
+    packaging.
+- name: acl-paper-refinement
+  path: acl-paper-refinement
+  role: specialist
+  stage: revision-to-submission
+  entrypoint: acl-paper-refinement/SKILL.md
+  summary: Review triage, experiment-to-claim alignment, section rewrite, figure regeneration,
+    exactly-8-page ARR readiness verdict, and single-PDF packaging.
+  triggers:
+  - refine an ACL/ARR paper from reviews
+  - verify reviewer claims against artifacts
+  - align experiments with claims
+  - regenerate figures and run submission readiness checks
+  - enforce the 8-page ACL long-paper body and ARR compliance
+  upstream:
+  - acl-autoresearch
+  - acl-paper-writing
+  downstream:
+  - acl-paper-figures
+  boundary: Not for initial drafting from an idea or running the full experiment pipeline.
+- name: acl-data-collection
+  path: acl-data-collection
+  role: specialist
+  stage: data-acquisition
+  entrypoint: acl-data-collection/SKILL.md
+  summary: Bounded, permission-aware Apify collection with provenance, dataset cards,
+    split units, and leakage checks.
+  triggers:
+  - collect public NLP research data
+  - build a dataset from web or social sources
+  - create provenance and a dataset card
+  - audit split and leakage risk for collected data
+  upstream:
+  - acl-autoresearch
+  downstream: []
+  returns_to: acl-autoresearch
+  boundary: Not for commercial lead generation, contact enrichment, advertising intelligence,
+    or unbounded scraping.
+- name: acl-paper-figures
+  path: acl-paper-figures
+  role: specialist
+  stage: figures
+  entrypoint: acl-paper-figures/SKILL.md
+  summary: Unified concept, statistical, qualitative and table rendering with traceable
+    analysis and print validation.
+  triggers:
+  - draw or redraw teaser and framework
+  - analyze saved experimental results
+  - plot main results, ablations, distributions, calibration or risk coverage
+  - render matched result tables and qualitative comparisons
+  upstream:
+  - acl-autoresearch
+  - acl-paper-writing
+  - acl-paper-refinement
+  downstream: []
+  boundary: Does not invent measurements, run experiments, tune on test data or replace
+    scientific review.

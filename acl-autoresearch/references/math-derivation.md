@@ -7,12 +7,12 @@ bound, or a complexity claim.
 The goal is not to produce more equations. The goal is to make every
 mathematical claim inspectable from assumptions through code and into the paper.
 
-Every paper in this pipeline must carry mathematics: a formal task definition and
-at least one load-bearing derivation or formula (objective, loss, estimator,
-bound, mechanism, or metric definition). The mathematics must fit the ACL topic
-and be verified, not decorative.
+Every paper needs a precise formalization of its task and evaluation metric. A
+load-bearing derivation or formula (objective, loss, estimator, bound,
+mechanism, or metric definition) is required only when the paper's claim depends
+on it. Mathematics must fit the ACL topic and be verified, not decorative.
 
-Three-way consistency is mandatory:
+For every mathematical claim, three-way consistency is mandatory:
 
 - the Method instantiates the derived formula (formula-code map, §6);
 - the Experiments empirically verify it (§7 checks plus the experiment-level

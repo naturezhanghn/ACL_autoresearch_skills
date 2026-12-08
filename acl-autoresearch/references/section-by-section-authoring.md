@@ -19,7 +19,7 @@ for the 8-page body, not a substitute for the current official template.
 | Method | 1,000–1,500 words | Formal task, architecture, modules, algorithm, equations, framework figure |
 | Experiments | 1,000–1,500 words | Data counts/splits, baselines, metrics, main results, ablations, error analysis |
 | Conclusion | 150–200 words | Supported summary, limitations or future direction without new results |
-| References | 30–50 verified entries | Metadata and claim-to-source support checked one by one |
+| References | typically 30–50 verified entries | Metadata and claim-to-source support checked one by one |
 | Appendix | Evidence-driven; no page floor | Full derivations, extended experiments, prompts, data/annotation detail, reproduction; after references; delete padding |
 
 The body must remain within the current official ACL page limit. Limitations is a
@@ -39,9 +39,8 @@ contract in `logs/section_authoring.jsonl`:
 | Industry | Deployment outcome, false-positive/oversight cost, workflow integration | Offline accuracy as deployment impact |
 | Regional/resource venue | Language/domain expertise, corpus protocol, reproducibility | Unqualified generality across languages or populations |
 
-Main and Findings are not quality labels. Several Findings papers in the audit corpus
-are larger than main papers; the difference is what the paper makes the field able to
-believe or do, not how much work it reports.
+Main and Findings are not quality labels. The difference is what the paper makes the
+field able to believe or do, not how much work it reports.
 
 ## 2. Never Write the Whole Paper in One Pass
 
@@ -156,10 +155,12 @@ Split into task definition, data/representation, mechanism/architecture, trainin
 inference, metric/algorithmic details, complexity/implementation. Keep equations and
 symbols consistent with the framework figure and code.
 
-For every Method, add a derivation unit: symbol table, assumptions,
-objective/proposition, derivation steps, scope, and the code appendix or proof
-location. Read `math-derivation.md`; `check_derivation.py` and `math_check.py`
-must pass before the mathematical claim enters the Abstract or Introduction.
+When the Method makes a mathematical claim, add a derivation unit: symbol table,
+assumptions, objective/proposition, derivation steps, scope, and the code
+appendix or proof location. Read `math-derivation.md`;
+`check_derivation.py` and `math_check.py` must pass before the mathematical
+claim enters the Abstract or Introduction. Papers without a mathematical claim
+still need a precise task and metric definition.
 
 ### Experiments
 

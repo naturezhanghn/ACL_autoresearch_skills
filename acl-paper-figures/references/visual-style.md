@@ -1,47 +1,53 @@
-# 用户参考图风格与绘制要求
+# Reference Style and Figure Rules
 
-## 风格来源与适用范围
+## Source and Scope
 
-用户于2026-12-08提供两张SGF/SGF+论文图：一张多条件结果展示teaser，一张分阶段与对比方法framework。它们仅提供视觉语言，不提供本论文的实验、方法或数据。永久参考位于 `../assets/style/`（相对本skill根为 `assets/style/`）。不复制视频帧、模型名、24h能力或梯度冲突结论。
+The bundled teaser and framework references define a visual language: a
+multi-condition teaser and a staged comparison framework. They are style
+references only, not the experiments, method, or data of the current paper.
+Permanent references live in `assets/style/` relative to this skill. Do not
+copy their example content, model names, claims, or conclusions.
 
-## 共同视觉语言
+## Shared Visual Language
 
-- 纯白底、充足留白、规整网格，模块边缘和文字基线对齐；无3D、重阴影、纹理背景或装饰性渐变。
-- 标题深海军蓝（参考约#244C60），正文近黑；分区可用细蓝线。清爽、圆润的手写感字形，字形稳定清晰、不潦草；公式保持标准数学符号。参考的趣味感来自字体和轻量图标，而非卡通化科学事实。
-- 少量低饱和色承担固定语义：淡蓝#CDE5F7、淡桃#FCE2D4、淡紫#E6DBEC、淡绿#DCEDE5、浅灰#E6E8EC。颜色在teaser/framework/正文术语间一致。红/绿仅辅助表达经证实的差异，并配文字或形状，不能仅靠颜色传义。
-- 圆角卡片、细深蓝/黑描边、一致箭头宽度。模块内短标签，解释放图注；符号与正文一致。实际宽度下标签建议9–11pt且不小于8pt；位图需通过像素尺寸和印刷缩放估计并实际查看，不虚称有矢量字体审计。
-- 最终按ACL单栏约3.0–3.25in或跨栏约6.25–6.5in检查。大画布上看着清晰不代表缩小后可读。单栏框架使用更少字，必要时改跨栏并重排正文。
+- Pure white background, generous whitespace, a regular grid, aligned module edges and text baselines. No 3D, heavy shadows, textured background, or decorative gradients.
+- Dark navy titles (approximately `#244C60`), near-black body text, thin blue separators. Clean, rounded handwritten-feel lettering that stays stable and readable; equations use standard mathematical symbols. The style's personality comes from type and light icons, not cartoon versions of scientific facts.
+- A small low-saturation palette carries fixed meaning: pale blue `#CDE5F7`, peach `#FCE2D4`, lavender `#E6DBEC`, green `#DCEDE5`, light gray `#E6E8EC`. Colors stay consistent across teaser, framework, and body terminology. Red/green only support verified contrasts and always pair with text or shape, never color alone.
+- Rounded cards, thin navy/black outlines, consistent arrow width. Short labels inside modules; explanations in the caption; symbols match the body. At final width, labels should be 9-11 pt and never below 8 pt. Estimate raster size at print scale and inspect the actual image; do not claim a vector-font audit without one.
+- Check the final ACL A4 width: about 3.0 in for a single column and 6.3 in for a full-width float. Looking clear on a large canvas does not prove readability after scaling. A single-column framework needs fewer words; use a full-width layout when required and reflow the body.
 
-## Teaser：让读者先看到研究问题和关键洞察
+## Teaser: Problem and Insight First
 
-参考特点：主题式大标题与横向细线；对比行×条件列严格对齐；实例尺寸一致；不同证据组留白分隔；提示/输入在对应组下方；简洁结论置于视觉重点。
+Reference traits: a thematic headline with a thin rule; strict alignment of comparison rows and condition columns; equal-size examples; whitespace between evidence groups; prompts/inputs below their groups; one concise takeaway at the visual focus.
 
-本项目要求：
-1. 一张图说明一个视觉论点，读者不读全文也能理解“问题是什么、为何重要、本文看到了什么”。与framework分工：teaser展示现象/动机/对比，framework说明计算流程。
-2. 优先2–3个对比面板或有明确轴义的矩阵。NLP论文可用真实输入片段、候选答案、标签、规则、预测或明确标注的玩具例子；不强行使用照片或视频时间轴。
-3. 若比较方法或条件，输入、示例、布局和分母对齐，写明变化因素；不得挑出有利案例暗示普遍胜出。未知结果不画优势箭头。
-4. 实际结果必须映射至保存记录。概念数值需可手算并标注“illustrative, not empirical results”。禁止生成伪造的模型输出截图、置信区间或性能曲线。
-5. 常用跨栏横幅，约2.5:1–3.5:1；比例服从内容和可读性，不机械复刻参考的三层大型照片拼图。主文引言明确引用。
+Rules:
 
-## Framework：解释真实方法差异和信息流
+1. One teaser makes one visual argument: what the problem is, why it matters, and what the paper observes, without requiring the full text. Teaser shows phenomenon/motivation/contrast; framework explains the computation.
+2. Prefer 2-3 comparison panels or a matrix with explicit axes. NLP papers can use real input snippets, candidate answers, labels, rules, predictions, or clearly marked toy examples; do not force an image or media layout onto a text task.
+3. When comparing methods or conditions, align inputs, examples, layout, and denominators and state the changed factor. Do not select favorable cases to imply a general win. Never draw an advantage arrow for an unknown result.
+4. Map real results to saved records. Conceptual numbers must be hand-checkable and labeled "illustrative, not empirical results." Never generate fake model-output screenshots, confidence intervals, or performance curves.
+5. A wide banner around 2.5:1-3.5:1 is common; let content and readability determine the ratio. Do not mechanically copy the reference layout. Cite the teaser in the introduction.
 
-参考特点：上方共同阶段，下方左右对照；带标题的圆角大区块；蓝/桃分别表示不同角色；短标签配标准公式；实线数据流和红虚线梯度流分开；雪花/火焰标注冻结/训练状态；底部一句话总结差异。
+## Framework: Real Method Difference and Information Flow
 
-本项目要求：
-1. 只在方法确实有公共阶段和对照分支时采用上共同、下对比结构。否则保留其视觉语言，用忠实的串行/并行/图结构呈现真实方法。
-2. 从输入到处理模块再到输出/评分，流向明确。显示关键共享变量、控制条件或新机制，而非所有论文都画成“数据→LLM→结果”。
-3. 区分模型输入、训练标签、评估参照、保存预测和最终统计。评估gold不得画成推理输入；跨验证训练/测试不得混流；模型预测不能流入只依赖参考标签的边界优化器。
-4. 只对真实优化显示loss、梯度、冻结/可训练标记。本文若是评估协议，不得照搬雪花、火焰、反向传播或新神经模块。虚线箭头必须有适用的图例，不得借样式捏造机制。
-5. 对照保留共有部分，突出真实改变的连接、约束或变量；不预设新方法一定胜出。若只有一种评估流程，画清其依赖即可。
-6. 3–6个主要模块优先，必要时拆阶段。少量图标直接代表对象（文档、候选、标签等），避免无关人物或装饰。主文方法明确引用。
+Reference traits: shared stages on top, left/right comparison below; titled rounded blocks; blue/peach for distinct roles; short labels with standard equations; solid and dashed flows separated by meaning; a consistent marker for frozen versus trained states; one-sentence takeaway at the bottom.
 
-## 逐图验收
+Rules:
 
-- 内容：标签拼写、数学、方向、分支数、条件、来源、角色、数字和图注全部一致。
-- 阅读：白底、适当留白、语义配色、一致图形、短标签，缩至最终栏宽仍清晰；无相交箭头、越界、错误连线或伪文字。
-- 证据：每个真实示例/值有路径；玩具例明确说明；颜色、视觉面积、顺序不夸大效果。
-- 论文：两张不同职责的图在主文实际出现并有引用；附录旧图不能替代主文teaser；编译后8页正文、无溢出/未定义引用；主张不因绘图扩大。
+1. Use the shared-then-compare structure only when the method truly has common stages and a comparison branch. Otherwise keep the visual language and draw the real serial, parallel, or graph structure faithfully.
+2. Show a clear flow from input to processing modules to output/scoring. Display the key shared variable, control condition, or new mechanism; do not turn every paper into "data -> LLM -> result."
+3. Separate model input, training labels, evaluation reference, saved predictions, and final statistics. Evaluation gold never enters the inference path; training/test streams are not mixed; model predictions do not flow into a boundary optimizer that depends only on reference labels.
+4. Show loss, gradients, and frozen/trainable markers only for real optimization. If the paper is an evaluation protocol, do not borrow frozen/trained markers, backpropagation, or a new neural module. Dashed arrows need an applicable legend and must not invent a mechanism.
+5. Keep shared parts in a comparison and highlight the connection, constraint, or variable that actually changes. Do not presume the new method wins. If there is only one evaluation pipeline, draw its dependencies clearly.
+6. Prefer 3-6 main modules and split stages when necessary. Use a few icons that directly denote objects (document, candidate, label); avoid unrelated people or decoration. Cite the framework in the method.
 
-## Prompt骨架
+## Per-Figure Acceptance
 
-“参考附件的视觉语言，重新设计[论文名]的[teaser/framework]。白底、深蓝标题、圆润清晰的手写感标签、细描边、低饱和蓝/桃/紫/绿色、整齐面板和明确箭头。附件仅作风格参考，不保留其视频场景、模型名或结论。最终印刷宽度[ ]，最小文字[ ]。准确内容如下：[模块/逐字标签/关系/来源]。禁止：[特定错误暗示]。这是[说明图/真实数据示例]，不能发明结果。”
+- Content: labels, spelling, math, direction, branch count, conditions, sources, roles, numbers, and caption agree.
+- Reading: white background, adequate whitespace, semantic color, consistent shapes, short labels, readable at final column width; no crossing arrows, clipping, wrong connections, or pseudo-text.
+- Evidence: every real example/value has a path; toy examples are marked; color, visual area, and order do not exaggerate an effect.
+- Paper: for a complete-paper deliverable, both teaser and framework appear in the body with citations; an appendix figure cannot replace the main teaser; the compiled 8-page body has no overflow or undefined references; the claim does not expand because of the drawing.
+
+## Prompt Skeleton
+
+"Use the attached visual language to redesign the [teaser/framework] for [paper]. White background, dark navy title, rounded readable handwritten-feel labels, thin outlines, low-saturation blue/peach/lavender/green, regular panels, and clear arrows. The attachment is a style reference only; do not retain its example content, model names, or conclusions. Final print width [ ]; minimum text [ ]. Exact content: [modules/verbatim labels/relations/sources]. Forbidden: [specific misleading implication]. This is [an explanatory figure/a real-data example] and must not invent results."

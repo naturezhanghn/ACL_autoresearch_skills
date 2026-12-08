@@ -71,16 +71,6 @@ Check `.isDeprecated` in `apify actors info "ACTOR_ID" --user-agent apify-agent-
 1. Search for alternatives: `apify actors search "SIMILAR_KEYWORDS" --user-agent apify-agent-skills/apify-ultimate-scraper --json`
 2. Prefer `apify` tier replacements over `community` alternatives
 
-**LinkedIn pricing**
-LinkedIn Actors are all PPE and vary significantly:
-- `harvestapi/` Actors: generally cheaper ($0.001-0.01/result)
-- `apimaestro/` Actors: generally more expensive ($0.005-0.02/result)
-- `dev_fusion/` Actors: mid-range, useful for mass scraping with email enrichment
-Always compare pricing before selecting a LinkedIn Actor.
-
-**SEO tool pricing**
-`radeance/` SEO scrapers (SimilarWeb, Ahrefs, SEMrush, Moz) have the highest per-result costs ($0.005-0.0275/result). For large-scale SEO analysis, estimate costs carefully and suggest batching.
-
 ## Error recovery
 
 | Symptom | Likely cause | Fix |
@@ -90,33 +80,23 @@ Always compare pricing before selecting a LinkedIn Actor.
 | Empty dataset (0 items) | Query too narrow, geo-restriction, or anti-bot block | Broaden search terms; enable Apify Proxy; check Actor README with `apify actors info ACTOR_ID --user-agent apify-agent-skills/apify-ultimate-scraper --readme` |
 | Run takes >10 minutes | Large scrape or slow target site | Switch to fire-and-forget: `apify actors start --user-agent apify-agent-skills/apify-ultimate-scraper --json`, poll with `apify runs info RUN_ID --user-agent apify-agent-skills/apify-ultimate-scraper --json` |
 
-## Why Apify Actors vs raw HTTP scraping
+## When a managed Actor is justified
 
-Many n8n and automation workflows use raw HTTP Request nodes or self-hosted Puppeteer for web scraping. These hit common walls that Apify Actors handle transparently:
+Use a managed Actor when the source requires one of these:
 
-**Cloudflare and WAF bypass**
-Raw HTTP requests fail on sites with Cloudflare Turnstile, DataDome, or other WAFs. Apify Actors use residential proxies and browser fingerprint rotation automatically. For the toughest sites, use `apify/camoufox-scraper`.
+- JavaScript rendering for an SPA or client-rendered page;
+- session or cookie handling for a public platform;
+- proxy rotation for a source that blocks datacenter requests;
+- pagination and retry behavior that would otherwise have to be rebuilt;
+- a stable run/dataset ID that can be recorded in the provenance manifest.
 
-**JavaScript-rendered pages (SPAs)**
-React, Vue, and Angular sites return empty HTML to plain HTTP requests. Apify's `apify/playwright-scraper` and `apify/camoufox-scraper` fully render JavaScript before extracting data.
-
-**Anti-bot fingerprinting**
-Even headless browsers get detected via TLS fingerprints (JA3 hashes). Apify's browser pool rotates fingerprints across requests automatically.
-
-**Session and cookie management**
-Social media platforms (LinkedIn, Instagram) require persistent sessions. Social media Actors handle cookie management and session rotation internally.
-
-**Scaling without infrastructure**
-Self-hosted Puppeteer at scale requires 4-8 GB RAM per browser instance. Apify Actors run on serverless infrastructure - no browser pool management, no RAM provisioning, no Docker orchestration.
+Actor use does not change the research obligation: record the input, run ID,
+dataset ID, timestamp, license, and item count, and keep the raw snapshot.
 
 ## Platform-specific rate limits
 
 **Instagram:** Aggressive rate limiting. Keep `maxResults` under 200 per run for profile/post scrapers. Use delays between runs. Instagram API scrapers (`apify/instagram-api-scraper`) have higher limits than browser-based ones.
 
-**LinkedIn:** All LinkedIn Actors are community-maintained and PPE. LinkedIn actively blocks scraping at scale. Keep batch sizes under 100 profiles. Space runs at least 5 minutes apart. Expect occasional empty results.
-
 **TikTok:** Anti-bot measures increasing. `clockworks/tiktok-scraper` handles most cases. For blocked regions, enable Apify Proxy with residential IPs.
 
-**Google Maps:** Generally stable. Set `language: "en"` explicitly for consistent results. Large-area searches may return different results depending on zoom level - use specific location queries over broad city names.
-
-**Amazon/E-commerce:** Heavy anti-bot. The `apify/e-commerce-scraping-tool` handles this via built-in proxy rotation. Raw HTTP requests will fail.
+**Google Maps:** Generally stable. Set the language explicitly to the study's target language. Large-area searches may return different results depending on zoom level; use specific location queries over broad city names.

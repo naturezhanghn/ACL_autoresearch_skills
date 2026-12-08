@@ -1,22 +1,111 @@
-# Writing into a LaTeX template
+# Writing into the ACL LaTeX Template
 
-Typical case: the CVPR/ICCV author kit (`main.tex`, `preamble.tex`, `sec/0_abstract.tex`, `sec/1_intro.tex`, `sec/2_formatting.tex`, `sec/3_finalcopy.tex`, `main.bib`, `cvpr.sty`, `ieeenat_fullname.bst`).
+Use the ACL template bundled with `acl-autoresearch` under `../acl-autoresearch/assets/acl-style-files-master/`. Do not use a non-ACL author kit or section layout. Start from the ACL sample and keep its two-column structure.
 
-## Steps
-1. **Copy** the template to the working folder (e.g., `paper/`). Never edit the original template. If the user has no template, the repository ships the official CVPR 2027 kit in `template/CVPR2027/` (repository root, outside this skill folder).
-2. **Title**: replace the `\title{…}` in `main.tex`, without a dash (author preference); a colon is fine, and the handle should be in the title when there is one (“Describe, Don't Name: …”). Keep the review mode and anonymous authors unless told otherwise.
-3. **Sections**: keep `\input{sec/0_abstract}` and `\input{sec/1_intro}`; remove the `\input` lines of the template’s example sections (`2_formatting`, `3_finalcopy`) and do not leave their text in the paper.
-4. **Abstract**: `sec/0_abstract.tex` contains only `\begin{abstract} … \end{abstract}`; one paragraph, no citations unless essential.
-5. **Introduction**: `sec/1_intro.tex` starts with `\section{Introduction}` and `\label{sec:intro}`. Paragraphs only; a contribution list may use `\begin{itemize}`. No `\subsection`, no `\paragraph{}` move labels.
-5b. **Method and Experiments**: write `sec/3_method.tex` (`\section{…}` named after the method or idea, `\label{sec:method}`) and `sec/4_experiments.tex` (`\section{Experiments}`, `\label{sec:exp}`), and add their `\input` lines after the introduction (a related-work file `sec/2_related.tex` may sit between them if the user provides one). Subsections and run-in `\paragraph{Datasets.}` headings are normal here. Tables use booktabs (loaded by the CVPR kit) and `\TODO{}` for missing numbers; figures the user has not supplied are listed in `report.md`, not added as empty boxes.
-6. **Citations**: copy the user’s `.bib` to `main.bib`; cite with `\cite{key}` or `\citep{}`/`\citet{}` if natbib is loaded (the CVPR kit loads natbib; `\cite` works). Use only keys that exist in the file. For a missing reference write `[TODO: cite …]` in the text (or define `\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}` in `preamble.tex`).
-7. **Figures/tables**: follow the figure plan (`figures.md`). Add `\input{figures_preamble}` (copied from `assets/figures/`) at the end of `preamble.tex`. Put figure sources in `fig/` (one `.tex` per figure), the teaser via `strip` right after `\maketitle`, the overview at the top of the method, result figures next to the paragraph that cites them. Every figure is referenced with `\cref{fig:…}`; figures that need results are framed placeholders whose caption carries `\FigPlan{…}`; tables with missing numbers use a compact marker inside cells (e.g. a red `?`) so they keep their width.
-8. **Compile**: `latexmk -pdf main.tex` (or `pdflatex` → `bibtex` → `pdflatex` ×2). Fix errors; report undefined citations/references that remain.
-9. **Escape** `%`, `&`, `_`, `#` in text; write ×, ≥, τ as `$\times$`, `$\geq$`, `$\tau$`.
+## Prepare the Project
+
+```bash
+python3 acl-autoresearch/scripts/setup_acl_template.py --target paper --engine latex
+```
+
+The script copies `acl.sty`, `acl_natbib.bst`, the official sample files, and creates `paper/main.tex`. Use `--engine lualatex` only when the paper needs LuaLaTeX. Never edit the style files.
+
+The paper directory should look like:
+
+```text
+paper/
+├── main.tex
+├── refs.bib
+├── acl.sty
+├── acl_natbib.bst
+├── sections/           # optional, one file per section
+└── figures/final/      # optional
+```
+
+## Main File
+
+Keep review mode and anonymous authors:
+
+```latex
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{url}
+
+\title{...}
+\author{Anonymous ACL Submission}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+...
+\end{abstract}
+
+\section{Introduction}
+...
+
+\section{Related Work}
+...
+
+\section{Method}
+...
+
+\section{Experiments}
+...
+
+\section{Conclusion}
+...
+
+\section*{Limitations}
+...
+
+\bibliography{refs}
+
+\appendix
+...
+\end{document}
+```
+
+Use `\input{sections/<name>}` when the project already uses section files. Preserve existing labels and citation keys.
+
+## Sections
+
+- Abstract: one paragraph inside `\begin{abstract}...\end{abstract}`.
+- Introduction: `\section{Introduction}` with `\label{sec:intro}`; paragraphs only, with an optional contribution list.
+- Related Work: thematic paragraphs with `\paragraph{}` run-in headings.
+- Method: task definition, mechanism, equations, and a framework-figure reference.
+- Experiments: data/splits, metrics, baselines, main results, ablations, and analysis.
+- Conclusion: supported summary, no new results.
+- Limitations: required after the conclusion and before References.
+- Ethical Considerations: optional, after Limitations.
+
+## Citations
+
+Use `\citep{}` and `\citet{}` with the ACL natbib style. Copy the verified bibliography to `paper/refs.bib`. Cite only keys that exist. For a missing reference write `[TODO: cite ...]`; never invent a key.
+
+## Figures and Tables
+
+- Use `figure` for a single column and `figure*` for a full-width float.
+- Use `\includegraphics[width=\columnwidth]{...}` or `width=\textwidth` with a relative path.
+- Use `booktabs` (`\toprule`, `\midrule`, `\bottomrule`) for tables.
+- Cite every float in the body and place its caption with the float.
+- Missing results stay `[TODO]` or a framed placeholder; never invent a curve or screenshot.
+
+## Compile and Check
+
+```bash
+cd paper
+latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+```
+
+If `latexmk` is unavailable, run `pdflatex`, `bibtex`, then `pdflatex` twice. Check undefined references, missing figures, overfull boxes, and the exact 8-page body before References. The page count excludes References and Appendix.
 
 ## Checks
-- The ACL long-paper body must be exactly 8 pages before References (4 for a
-  short paper); references and appendices are excluded.
-- `python3 scripts/check_draft.py paper/sec/0_abstract.tex` and `… paper/sec/1_intro.tex` (the checker strips LaTeX commands).
-- `python3 scripts/check_figures.py paper/main.tex` when the paper has figures.
-- The compiled PDF shows only the sections that were written (plus references); no template example text remains.
+
+- Body exactly 8 pages before References for a long paper (4 for short).
+- Limitations before References.
+- Anonymous author block and no self-identifying links.
+- `python3 scripts/check_draft.py <section files>` and `python3 scripts/check_figures.py paper/main.tex`.
+- Final PDF embeds the current figures and contains no template example text.

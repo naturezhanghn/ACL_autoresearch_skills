@@ -105,8 +105,10 @@ Every candidate needs:
 - `venue_contract`: target venue evidence contract and feasible decisive evidence;
 - `decision_if_supported` and `decision_if_refuted`: concrete, different research
   actions after the minimal experiment;
-- `formalization`: the objective, estimator, bound, or metric formula the method
-  will instantiate and the experiments will verify (mathematics is mandatory);
+- `formalization`: the task, objective, estimator, bound, or metric definition the
+  method will instantiate and the experiments will verify. A formal task or
+  metric definition is mandatory; a derivation is required when the paper makes
+  a mathematical claim;
 - for a negative-result/measurement candidate, `established_belief` with primary
   sources (see `references/idea-and-data-gate.md` §3.1).
 

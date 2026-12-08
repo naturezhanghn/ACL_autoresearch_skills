@@ -1,8 +1,6 @@
 # Intake Form
 
-Students can fill the same fields in `assets/intake_form.html` (Chinese, works offline, exports JSON); `scripts/intake_to_brief.py` turns the JSON into this structure.
-
-Since v1.2 the form asks for only five fields as required (one-line claim, task, observable failure, method components, headline results) and marks eight as recommended (prior approach, reason for the failure, insight, closest work, concrete example, efficiency, surprising aspect, handle); the rest is folded away as optional, with a single paste box for method and experiment material. The brief lists missing recommended fields separately: ask for them once, in one message, then continue with `[TODO]`. The table below is still the full checklist the skill works from.
+The form in `assets/intake_form.html` is in English, works offline, and exports JSON; `scripts/intake_to_brief.py` turns the JSON into this structure. The form marks five fields as required (one-line claim, task, observable failure, method components, headline results) and eight as recommended (prior approach, reason for failure, insight, closest work, concrete example, efficiency, surprising aspect, handle). The rest is optional, with a paste box for method and experiment material. The brief lists missing recommended fields separately: ask once, in one message, then continue with `[TODO]`. The table below is the full checklist the skill works from.
 
 Fill this from what the user provides. Ask for missing **required** fields in one compact message; never invent them.
 
@@ -22,7 +20,7 @@ Fill this from what the user provides. Ask for missing **required** fields in on
 
 | # | Field | Notes |
 |---|---|---|
-| S0 | **Handle** | A term, contrast or image that names the idea itself — not the method’s name (“next-brick prediction”, “pick & solve”). About half of award papers have one; if none, the skill may propose one |
+| S0 | **Handle** | A term, contrast, or image that names the idea itself, not the method's name. If none is supplied, the skill may propose one. |
 | S0b | **Concrete example** | One instance a reader can picture: an input that breaks prior work, a user request, a striking number |
 | S0c | **The tension** | What makes the problem hard or surprising: two goals in conflict, an obvious fix that fails, a belief the results contradict |
 | S0d | **What it changes** | What should readers believe after this paper that they did not before? (“X is unnecessary”, “the common explanation is wrong”, “Y now works at scale”) |
@@ -30,7 +28,7 @@ Fill this from what the user provides. Ask for missing **required** fields in on
 | S2 | **Figure 1 plan** | What the teaser shows (failure of prior work vs. ours? overview?) |
 | S3 | **Secondary findings** | Ablation insights, surprising results, transfer to other tasks |
 | S4 | **Target venue and page limit** | Affects length and tone |
-| S6 | **Benefits** | Efficiency (memory, speed, data), integration with existing pipelines or renderers, supported inputs, new applications. Award abstracts often win on these (e.g., “lowers memory”, “integrates with a physically based renderer”, “optimised from textures or multi-view images”) |
+| S6 | **Benefits** | Efficiency (memory, speed, data), integration with existing NLP pipelines, supported inputs, new applications. State only measured or supplied benefits. |
 | S7 | **Trend or inspiration** | The popular work or line of work this builds on; enables a “building on X, we rethink Y” opening |
 | S5 | **Type hints** | Is this a fix of a known failure, a cheaper way to do something, a new capability, a theory-driven simplification, or the next step of a trend? |
 
@@ -55,5 +53,5 @@ Fill this from what the user provides. Ask for missing **required** fields in on
 **What it changes**: [the belief or practice this work changes].
 **Limitations (for the Limitations section)**: Fails when [...]; costs [...].
 **Figure 1**: [what it shows].
-**Venue / length**: [CVPR, 8 pages].
+**Venue / length**: [ACL/ARR, 8 pages].
 ```

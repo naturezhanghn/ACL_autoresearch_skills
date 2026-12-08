@@ -17,8 +17,8 @@ or provenance that justified an earlier result.
 | Review outcome | Keep, scope, negative, or blocked. |
 | Reason | Why the result is admissible or why it is not. |
 
-Keep full-pool, subgroup, and retriever-shift evidence separate. Do not label a
-second retriever as an external-domain transfer study.
+Keep full-pool, subgroup, and interface-shift evidence separate. Do not label a
+second model, retriever, or prompt as an external-domain transfer study.
 
 ## Round table
 

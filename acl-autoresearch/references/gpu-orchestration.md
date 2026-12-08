@@ -88,7 +88,7 @@ torchrun --nproc_per_node=<gpu-count> <entrypoint>
 
 Set a configurable target, default 85% average SM utilization for compute-heavy phases.
 
-Sample GPU utilization every 5-10 seconds. If both compute phases remain below target for three minutes:
+Sample GPU utilization every 5-10 seconds. If compute phases remain below target for three minutes:
 
 - increase batch size or worker count within memory headroom;
 - launch an additional independent shard, baseline, or ablation;

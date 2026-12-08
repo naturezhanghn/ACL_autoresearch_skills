@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/acl-autoresearch/research-agenda.schema.json",
+  "title": "ACL research agenda state",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "created_at",
+    "updated_at",
+    "standing_goal",
+    "status",
+    "authority",
+    "thresholds",
+    "oracles",
+    "agenda",
+    "decisions",
+    "outcomes",
+    "beliefs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "created_at": {"type": "string", "minLength": 1},
+    "updated_at": {"type": "string", "minLength": 1},
+    "standing_goal": {"type": "string", "minLength": 1},
+    "status": {"enum": ["active", "completed", "blocked"]},
+    "authority": {
+      "type": "object",
+      "required": ["A0", "A1", "A2", "A3", "A4"],
+      "additionalProperties": false,
+      "properties": {
+        "A0": {"enum": ["auto", "ask", "block"]},
+        "A1": {"enum": ["auto", "ask", "block"]},
+        "A2": {"enum": ["auto", "ask", "block"]},
+        "A3": {"enum": ["auto", "ask", "block"]},
+        "A4": {"enum": ["auto", "ask", "block"]}
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": ["minimum_evidence_gain", "maximum_cost_usd", "maximum_gpu_hours"],
+      "additionalProperties": false,
+      "properties": {
+        "minimum_evidence_gain": {"enum": ["low", "medium", "high"]},
+        "maximum_cost_usd": {"type": ["number", "null"], "minimum": 0},
+        "maximum_gpu_hours": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "oracles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "reliability", "independent", "cost_usd", "notes"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["programmatic", "human", "measurement", "external"]},
+          "reliability": {"enum": ["low", "medium", "high"]},
+          "independent": {"type": "boolean"},
+          "cost_usd": {"type": "number", "minimum": 0},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "agenda": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/agenda_item"}
+    },
+    "decisions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/decision"}
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/outcome"}
+    },
+    "beliefs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/belief"}
+    }
+  },
+  "$defs": {
+    "agenda_item": {
+      "type": "object",
+      "required": [
+        "id",
+        "question",
+        "why_now",
+        "closest_work",
+        "expected_evidence_gain",
+        "confidence",
+        "estimated_cost_usd",
+        "estimated_gpu_hours",
+        "risk",
+        "reversible",
+        "external_side_effect",
+        "authority_level",
+        "readiness",
+        "oracle",
+        "decision_if_supported",
+        "decision_if_refuted",
+        "stop_condition",
+        "notes",
+        "status",
+        "created_at",
+        "updated_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "question": {"type": "string", "minLength": 1},
+        "why_now": {"type": "string", "minLength": 1},
+        "closest_work": {"type": "string", "minLength": 1},
+        "expected_evidence_gain": {"enum": ["low", "medium", "high"]},
+        "confidence": {"enum": ["low", "medium", "high"]},
+        "estimated_cost_usd": {"type": "number", "minimum": 0},
+        "estimated_gpu_hours": {"type": "number", "minimum": 0},
+        "risk": {"enum": ["low", "medium", "high"]},
+        "reversible": {"type": "boolean"},
+        "external_side_effect": {"type": "boolean"},
+        "authority_level": {"enum": ["A0", "A1", "A2", "A3", "A4"]},
+        "readiness": {"enum": ["ready", "partial", "blocked"]},
+        "oracle": {"type": "string"},
+        "decision_if_supported": {"type": "string", "minLength": 1},
+        "decision_if_refuted": {"type": "string", "minLength": 1},
+        "stop_condition": {"type": "string", "minLength": 1},
+        "notes": {"type": "string"},
+        "status": {
+          "enum": [
+            "proposed",
+            "asking",
+            "deferred",
+            "silenced",
+            "preparing",
+            "authorized",
+            "completed",
+            "aborted"
+          ]
+        },
+        "created_at": {"type": "string", "minLength": 1},
+        "updated_at": {"type": "string", "minLength": 1},
+        "last_decision_id": {"type": "string"}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": [
+        "decision_id",
+        "question_id",
+        "verdict",
+        "created_at",
+        "authority_level",
+        "approval_reference",
+        "gates",
+        "reasons"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "decision_id": {"type": "string", "minLength": 1},
+        "question_id": {"type": "string", "minLength": 1},
+        "verdict": {"enum": ["act", "prepare", "ask", "defer", "silence", "abort"]},
+        "created_at": {"type": "string", "minLength": 1},
+        "authority_level": {"enum": ["A0", "A1", "A2", "A3", "A4"]},
+        "approval_reference": {"type": "string"},
+        "gates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["gate", "status", "detail"],
+            "additionalProperties": false,
+            "properties": {
+              "gate": {"type": "string", "minLength": 1},
+              "status": {"type": "string", "minLength": 1},
+              "detail": {"type": "string"}
+            }
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "required": [
+        "outcome_id",
+        "question_id",
+        "outcome",
+        "evidence",
+        "actual_cost_usd",
+        "actual_gpu_hours",
+        "note",
+        "recorded_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "outcome_id": {"type": "string", "minLength": 1},
+        "question_id": {"type": "string", "minLength": 1},
+        "outcome": {"enum": ["supported", "refuted", "inconclusive", "aborted"]},
+        "evidence": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "actual_cost_usd": {"type": "number", "minimum": 0},
+        "actual_gpu_hours": {"type": "number", "minimum": 0},
+        "note": {"type": "string"},
+        "recorded_at": {"type": "string", "minLength": 1}
+      }
+    },
+    "belief": {
+      "type": "object",
+      "required": [
+        "belief_id",
+        "question_id",
+        "statement",
+        "status",
+        "evidence",
+        "recorded_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "belief_id": {"type": "string", "minLength": 1},
+        "question_id": {"type": "string", "minLength": 1},
+        "statement": {"type": "string", "minLength": 1},
+        "status": {"enum": ["supported", "refuted", "unresolved"]},
+        "evidence": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "recorded_at": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

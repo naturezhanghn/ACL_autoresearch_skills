@@ -3,7 +3,8 @@
 Use this reference for confidence gating, abstention, release policies,
 calibration, learned selectors, LoRA rerankers, or train-only data flywheels.
 For coverage and inherited-annotation definitions, read
-[cultural-qa.md](cultural-qa.md) first.
+[cultural-qa.md](cultural-qa.md) first when the paper uses an inherited
+human-answer corpus.
 
 ## Baseline Order
 
@@ -33,7 +34,7 @@ of a GPU.
 
 ## LoRA Recipe For A Generative Reranker
 
-When the project uses an ms-swift generative reranker, a validated starting
+When the project uses an ms-swift generative reranker, one starting
 configuration is:
 
 ```text
@@ -42,14 +43,14 @@ configuration is:
 --tuner_type lora
 --lora_rank 16 --lora_alpha 32 --lora_dropout 0.05
 --target_modules all-linear
---freeze_vit true --freeze_aligner true
 --split_dataset_ratio 0
 ```
 
 Use the full train and dev files, check the actual token distribution before
 setting `--max_length`, and evaluate dev separately with the project's own
-scorer. For a model that exposes a yes/no logit difference, use that score rather
-than generated prose.
+scorer. Verify the flags against the installed ms-swift version. For a model
+that exposes a yes/no logit difference, use that score rather than generated
+prose.
 
 ## Candidate Reranker Versus Release Selector
 

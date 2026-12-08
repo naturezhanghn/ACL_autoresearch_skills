@@ -40,17 +40,18 @@ Use one status:
 
 ### P1: Offline Recomputation
 
-- matched-coverage or matched-risk baselines;
-- risk-targeted thresholds and calibration checks;
+- matched-budget or matched-information baselines;
+- threshold and calibration checks when the method uses a decision rule;
 - subgroup, language, or source slices;
 - cost frontiers and common-budget sensitivity;
 - gate-selection stability across dev resamples;
-- existing retriever or candidate-budget sensitivities;
+- existing retriever, prompt, or candidate-budget sensitivities when applicable;
 - faithful recomputation on the same folds and seed.
 
 ### P2: New Runs
 
-- a complete second retriever family;
+- a complete second model, retriever, or prompt family when the claim depends on
+  that interface;
 - a missing model in a matched manipulation;
 - a new external verifier or dataset;
 - a human semantic audit;
@@ -114,10 +115,10 @@ Keep these quantities separate:
 | Subset win, full-pool flat | No | No | Reframe as targeted benefit and add the subset protocol |
 | Cost worse than the baseline | No | No | Report the cost and narrow the utility claim |
 | Subgroup violation | Optional max-source variant | No | Add a sensitivity; keep the global result primary |
-| Programs share a checkpoint | Wording; optional cross-model check | Only for cross-model | State dependence; schedule the run if the claim requires it |
+| Two conditions share a checkpoint or source | Wording; optional cross-family check | Only for a cross-family claim | State dependence; schedule the run if the claim requires it |
 | No official train split | No | Yes, or narrow scope | Reframe as a held-out calibration study or run train/test |
 | Missing external verifier | No | Yes, or narrow scope | Drop the broad claim or schedule P2 |
-| New selector ties its constituent | No | No | Call it release-set construction, not aggregation |
+| A learned component ties its simpler constituent | No | No | Report the simpler component and narrow the claim |
 
 ## Fidelity Check Before A New Baseline
 

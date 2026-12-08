@@ -5,7 +5,7 @@
 - Source archive: `acl-style-files-master.zip`
 - Source archive SHA-256: `bead1eec1aa2c4de8596ddcdd5ac22917f38b2c8441b853ff13015c0b0b8b92e`
 - Archive size: 36,949 bytes
-- Files: 15
+- Archive entries: 15 (10 files and 5 directories)
 
 The full archive is preserved as `acl-style-files-master.zip` and extracted,
 without modification, into `acl-style-files-master/`.

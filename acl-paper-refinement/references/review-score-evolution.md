@@ -1,10 +1,10 @@
 # Evidence-Gated Review-Score Evolution
 
 Use this reference only when the user explicitly requests an autonomous review
-loop, a time-boxed score target, or repeated ACL mock reviews. The loop raises the
-paper's evidence level; it does not raise a score by rewriting prose.
+loop, a time-boxed score target, or repeated ACL mock reviews. The loop raises
+the paper's evidence level; it does not raise a score by rewriting prose.
 
-## Freeze Before Each Round
+## Freeze before each round
 
 Record:
 
@@ -14,92 +14,66 @@ Record:
 - changed files and result files;
 - deadline and stopping condition.
 
-Label role simulation honestly. A single-agent panel is not a set of independent
-human reviewers.
+Label role simulation honestly. A single-agent panel is not a set of
+independent human reviewers.
 
-## Evidence Priority
+## Evidence priority
 
 | Priority | Evidence | What it resolves |
-|---|---|---|
+| --- | --- | --- |
 | P0 | Claim, table, appendix, and result consistency | Trust in the reported artifact |
 | P0 | Fixed-interface scope in title, abstract, and conclusion | Whether the claim is bounded to what was measured |
-| P1 | Matched-coverage single-model confidence baseline | Whether a multi-view policy earns its extra calls |
-| P1 | Risk-targeted, two-view, and fixed-constituent baselines | Release selection versus answer aggregation |
-| P1 | Complete second-retriever comparison | Whether the effect survives a change of candidate interface |
-| P1 | Stratified human semantic audit | Whether an automatic agreement proxy measures the intended behavior |
-| P1 | Threshold and budget stability | Whether a dev choice or unequal budget carries the claim |
-| P2 | Learned selector or LoRA | Promotion only after lighter baselines show a real gap |
+| P1 | Strongest matched baseline and a mechanism-removing ablation | Whether the method earns the claimed gain |
+| P1 | Subgroup, language, domain, or length slices | Whether the effect survives a change of population |
+| P1 | Human or expert validation of an automatic measure | Whether the proxy measures the intended behavior |
+| P1 | Threshold, budget, and seed stability | Whether a dev choice or unequal budget carries the claim |
+| P2 | A new learned component or larger model | Promotion only after lighter baselines show a real gap |
 
-## Gate Necessity Test
-
-For a coverage/selection or selective-answering paper, compare on the same test
-items:
-
-1. the full policy;
-2. the strongest constituent with a dev-frozen threshold;
-3. a matched-coverage version of that constituent;
-4. the best two-view subset;
-5. a risk-targeted selector at the same all-item risk;
-6. a fixed constituent with release-only gating;
-7. accuracy-coverage or risk-coverage curves with AURC.
-
-Report release coverage, accuracy or agreement on released items, wrong-returned
-risk, utility, calibration, call count, and paired question-ID or item-level
-intervals. If the policy ties its strongest constituent, call the contribution
-release-set construction.
-
-## Five Review Roles
+## Five review roles
 
 | Role | Decisive question |
-|---|---|
-| R1 retrieval/benchmark scope | Does the claim survive a stronger retriever and a bounded corpus? |
-| R2 selective prediction/risk | Is the release rule better than matched-confidence, two-view, risk-controlled, and fixed-constituent alternatives? |
-| R3 domain validity/distribution | Does the automatic measure capture the intended behavior, and what happens to subgroup diversity? |
-| R4 reproducibility/artifact | Are splits, prompts, thresholds, retries, budgets, and model identities auditable? |
-| R5 ACL generalist | Is the contribution a result or a bounded evaluation layer, and is it positioned accordingly? |
+| --- | --- |
+| R1 soundness | Are the task, split, metric, denominator, and statistical test correct? |
+| R2 novelty and positioning | Is the contribution distinct from the closest ACL work, and is the difference checkable? |
+| R3 evidence and analysis | Does the decisive experiment isolate the claimed mechanism, and what alternative explanation remains? |
+| R4 reproducibility and artifacts | Are data, prompts, seeds, thresholds, model versions, and results auditable? |
+| R5 ACL fit and clarity | Is the contribution a method, resource, measurement, analysis, or position that the target ACL audience can use? |
 
-## Round Order
+## Round order
 
-1. **Offline recomputation**: calibration, matched coverage, slices, paired
-   outcomes, cost, and any saved-ledger sensitivity.
+1. **Offline recomputation**: verify counts, denominators, calibration, slices,
+   paired outcomes, and any saved-ledger sensitivity.
 2. **Complete comparison**: run every reported model or family for the same
    panel; never combine a partial run with a headline.
 3. **Method attempt**: predeclare candidates, thresholds, and cost accounting;
    freeze on dev and read test once.
 4. **Re-review**: score only the corrected paper and admissible evidence.
 
-## Human Semantic Audit
+## Human validation
 
-When a full audit is infeasible, use a stratified sample of 150-300 items:
+When a full audit is infeasible, use a stratified sample of 150-300 items and
+state the sampling frame. Report at least two annotators and agreement or
+Cohen's kappa when human labels are collected. Separate:
 
-- local versus English;
-- covered versus uncovered;
-- model family;
-- correct versus error;
-- gold-absent and ambiguous items oversampled.
-
-Use at least two annotators and report agreement or Cohen's kappa. Separate:
-
-- valid paraphrase missed by the automatic matcher;
-- genuinely wrong answer;
-- valid answer outside the collected set;
+- valid output missed by the automatic matcher;
+- genuinely wrong output;
+- valid output outside the collected set;
 - unjudgeable item.
 
 Report false-positive and false-negative directions. A blank protocol template
 is acceptable when human work is unavailable; an invented kappa or corrected
 score is not.
 
-## Retrieval Robustness
+## Robustness
 
-- Run the conditional panel under the second retriever, not only its coverage.
-- A second lexical ranker supports a lexical-interface claim; a multilingual
-  dense retriever may support a broader retrieval claim.
-- If only coverage was rerun, keep the main effects scoped to the original
-  interface.
+- Run the conditional comparison under a second reasonable model, retriever, or
+  prompt only when the claim depends on that interface.
+- Keep the main effects scoped to the interface actually evaluated.
 - Do not compare model families with different generation budgets without a
   common-budget sensitivity.
+- Report complete-test and subset results separately.
 
-## Score Movement Rule
+## Score movement rule
 
 A score can move only when one of these is true:
 
@@ -116,14 +90,14 @@ score-level package normally needs one decisive new comparison, one validity
 check, and a reproducible audit trail. Add more tables only after the decisive
 gap is identified.
 
-## Stop Condition
+## Stop condition
 
 Stop when the target is reached with no unresolved P0 issue, or when the time or
 resource budget expires. If the remaining path needs human labels or an
 unavailable endpoint, record the blocker and stop the dependent claim rather than
 inventing a result.
 
-## Hard Exclusions
+## Hard exclusions
 
 User-excluded models, datasets, endpoints, and prior results remain excluded from
 the manuscript, tables, figures, captions, claims, and score rationale. Keep old

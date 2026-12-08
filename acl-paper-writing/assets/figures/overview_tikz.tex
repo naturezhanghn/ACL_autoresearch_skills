@@ -4,8 +4,8 @@
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-  \bpframes{(0,0.55)}{1.0}{0.75}{4}
-  \node[bp/note, text=black] at (0.75,0.15) {input $\mathcal{V}$};
+  \bpcards{(0,0.55)}{1.0}{0.75}{4}
+  \node[bp/note, text=black] at (0.75,0.15) {input $x$};
   \node[bp/frozen, minimum width=2.0cm, minimum height=1.1cm] (enc) at (3.3,0.95) {Encoder $E$\\{\tiny given / pretrained}};
   \draw[bp/flow] (1.55,0.95) -- (enc.west);
   \node[bp/data, minimum width=1.2cm, minimum height=1.1cm] (rep) at (5.7,0.95) {$\mathcal{F}$};

@@ -11,7 +11,7 @@ to ask the user before drafting. With --bib, the pasted BibTeX is written to tha
 import argparse, json, sys
 from pathlib import Path
 
-# Form v1.2: five required fields; the recommended ones are asked once if missing (never invented).
+# Five required fields; the recommended ones are asked once if missing (never invented).
 REQUIRED = [("meta", "one_line", "One-line claim"), ("required", "task", "Task and applications"),
             ("required", "failure", "Failure condition (observable)"),
             ("required", "method", "Method components"), ("required", "results", "Headline results")]
@@ -24,7 +24,7 @@ RECOMMENDED = [("required", "prior_best", "Dominant prior approach (mechanism)")
                ("enhancers", "surprising", "Surprising or counter-intuitive aspect"),
                ("enhancers", "handle", "Team's name for the idea (handle)")]
 ENHANCERS = [("applications", "Further advantages and applications"), ("benefits_integration", "Integration with existing pipelines"),
-             ("benefits_inputs", "Supported inputs / usage modes"), ("tension", "Tension type"),
+             ("tension", "Tension type"),
              ("trend", "Trend or inspiration (for the opening)"), ("stance", "Stance: what readers should believe afterwards")]
 SUPPORT = [("figure1", "Figure 1"), ("data_scale", "Data / model scale"), ("secondary", "Secondary results and ablations"),
            ("release", "Release"), ("limitations", "Limitations (for the Limitations section only)"),
@@ -32,7 +32,7 @@ SUPPORT = [("figure1", "Figure 1"), ("data_scale", "Data / model scale"), ("seco
 
 
 SELECT_KEYS = ("diff_type", "dir")
-EMPTY = ("", "不确定", "让 skill 判断")
+EMPTY = ("", "uncertain", "let the skill decide")
 
 
 def present(v):
@@ -62,7 +62,7 @@ def main():
     ap.add_argument("--bib")
     a = ap.parse_args()
     d = json.loads(Path(a.json).read_text(encoding="utf-8"))
-    if d.get("schema") not in (None, "bestpaper-intake/v1"):
+    if d.get("schema") not in (None, "acl-writing-intake/v1"):
         print(f"warning: unknown schema {d.get('schema')}", file=sys.stderr)
     meta, req, enh, sup = (d.get(k, {}) for k in ("meta", "required", "enhancers", "support"))
     out = [f"# Writing brief: {meta.get('working_name') or '[unnamed]'}", ""]
@@ -88,7 +88,7 @@ def main():
                 out.append(f"- **{label}**: {v.strip() if present(v) else '[MISSING]'}")
 
     missing_req, missing_rec = [], []
-    block("## Required (form v1.2)", REQUIRED, missing_req)
+    block("## Required", REQUIRED, missing_req)
     block("## Recommended: what makes it memorable (ask once if missing)", RECOMMENDED, missing_rec)
     extra = [f"- **{label}**: {str(enh.get(key)).strip()}" for key, label in ENHANCERS if present(enh.get(key))]
     if extra:

@@ -154,7 +154,7 @@ Run:
 
 ```bash
 python3 scripts/check_draft_style.py check \
-  paper/sec/0_abstract.tex paper/sec/1_intro.tex \
+  paper/sections/abstract.tex paper/sections/introduction.tex \
   --output logs/draft_style.json
 ```
 
@@ -173,15 +173,13 @@ This is a candidate list for a human read, not a publication score. Inspect
 each warning in context. Do not zero every metric if doing so produces choppy or
 robotic prose.
 
-## 8. Corpus Caveat
+## 8. ACL Style Reference
 
-The Best-Paper-Writing-Skill corpus is CVPR/ICCV/NeurIPS. ACL papers differ in
-section conventions, related-work density, resource papers, multilingual work,
-and evaluation style. Use the structural lessons, not the exact CVPR percentage
-thresholds.
-
-Before claiming a numeric style threshold, build or cite an ACL-specific
-corpus. Until then, treat the checker as a warning system.
+Use ACL/ARR section conventions: an explicit task and data unit, dense
+related-work positioning, resource and multilingual evaluation where relevant,
+and a Limitations section before References. Do not import non-ACL template
+conventions or percentage thresholds. Treat any style checker as a
+warning system, not as an acceptance score.
 
 ## 9. Derivation Claims
 

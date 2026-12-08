@@ -102,7 +102,7 @@ appendix section drifts:
 Rebuild archives from current sources only:
 
 ```bash
-zip -q -r paper/source.zip paper/main.tex paper/refs_verified.bib \
+zip -q -r paper/source.zip paper/main.tex paper/refs.bib \
   paper/sections tables/final figures/final
 zip -q -r tables/tables.zip tables/final tables/appendix tables/source
 cp paper/main.pdf <deliverable-path>

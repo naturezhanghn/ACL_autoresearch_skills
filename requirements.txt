@@ -1,0 +1,9 @@
+PyYAML>=6.0
+numpy>=1.24
+matplotlib>=3.7
+jsonschema>=4.18
+Pillow>=9.0
+# Optional: image API and PDF inspection
+openai>=1.0
+PyMuPDF>=1.23
+sympy>=1.12

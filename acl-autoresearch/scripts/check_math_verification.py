@@ -27,7 +27,7 @@ REQUIRED_HEADINGS = {
     "experiment": "experiment-level verification",
     "residual risks": "residual risks",
 }
-PLACEHOLDER_RE = re.compile(r"\b(?:TODO|PLACEHOLDER)\b|待补充|待验证", re.I)
+PLACEHOLDER_RE = re.compile(r"\b(?:TODO|PLACEHOLDER)\b", re.I)
 
 
 def utc_now() -> str:

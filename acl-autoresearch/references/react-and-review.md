@@ -73,6 +73,9 @@ Also check:
 - page and appendix compliance;
 - anonymity and artifact rules.
 
+Run at least two rounds for a full manuscript. A single round is appropriate
+only for a targeted section revision.
+
 ## 6. Stop Conditions
 
 Declare complete only when:

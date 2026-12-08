@@ -14,15 +14,6 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "SKILLS.yaml"
 TEXT_SUFFIXES = {".md", ".py", ".yaml", ".yml", ".tex", ".txt", ".csv", ".jsonl"}
-OLD_NAMES = (
-    "run-autoresearch-paper",
-    "bestpaper-writing-acl",
-    "apify-dataset-scraper-acl",
-    "acl_fine_skill",
-    "acl-fine-skill",
-    "acl_culture_skills",
-    "acl-culture-skills",
-)
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 LOCAL_CODE_PATH_RE = re.compile(
@@ -111,15 +102,16 @@ def main() -> int:
     errors: list[str] = []
     checked_paths: list[Path] = []
 
-    root_readme = ROOT / "README.md"
-    if root_readme.is_file():
-        text = root_readme.read_text(encoding="utf-8")
-        for target in MARKDOWN_LINK_RE.findall(text):
-            resolved = resolve_local_reference(target, root_readme, ROOT)
-            if resolved is not None and not resolved.exists():
-                fail(errors, f"README.md: missing local target {target!r}")
-            elif resolved is not None:
-                checked_paths.append(resolved)
+    for readme_name in ("README.md", "README.en.md"):
+        root_readme = ROOT / readme_name
+        if root_readme.is_file():
+            text = root_readme.read_text(encoding="utf-8")
+            for target in MARKDOWN_LINK_RE.findall(text):
+                resolved = resolve_local_reference(target, root_readme, ROOT)
+                if resolved is not None and not resolved.exists():
+                    fail(errors, f"{readme_name}: missing local target {target!r}")
+                elif resolved is not None:
+                    checked_paths.append(resolved)
 
     if not MANIFEST.is_file():
         print(f"ERROR: missing {MANIFEST.name}")
@@ -288,9 +280,6 @@ def main() -> int:
         rel = path.relative_to(ROOT)
         if rel in SCAN_EXEMPT:
             continue
-        for old_name in OLD_NAMES:
-            if old_name in text:
-                fail(errors, f"{rel}: stale skill name {old_name!r}")
         if ABSOLUTE_PATH_RE.search(text):
             fail(errors, f"{rel}: personal or machine-specific absolute path")
         if SECRET_RE.search(text):

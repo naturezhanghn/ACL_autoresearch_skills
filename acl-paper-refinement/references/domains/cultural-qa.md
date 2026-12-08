@@ -7,8 +7,8 @@ selective-answering claim, read
 
 ## What belongs in the paper
 
-For a BLEnD-derived resource or diagnostic layer, identify the primary object
-before writing:
+For a cultural-QA resource or diagnostic layer derived from an existing
+human-answer corpus, identify the primary object before writing:
 
 1. the inherited human clusters and votes;
 2. the derived interface, splits, coverage labels, and release protocol;
@@ -25,8 +25,9 @@ protocol when the human content is inherited.
   at least one collected human cluster.
 - Cluster-level recall is a different quantity; do not call prompt coverage
   cluster recall.
-- HCA is agreement with collected aliases under a stated matcher. It is not
-  cultural correctness, semantic validity, or a lower bound on human validity.
+- Human-cluster agreement (HCA) is agreement with collected aliases under a
+  stated matcher. It is not cultural correctness, semantic validity, or a lower
+  bound on human validity.
 - If a human audit is not present, say so in the abstract and limitations.
 - A permissive lexical matcher is a mechanical sensitivity check, not a human
   audit.

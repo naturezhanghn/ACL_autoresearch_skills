@@ -1,5 +1,5 @@
 %% acl-paper-writing: figure preamble (see references/figures.md).
-%% \input{figures_preamble} after the template's preamble (CVPR kit: at the end of preamble.tex).
+%% \input{figures_preamble} after the ACL template preamble (before \begin{document}).
 
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,calc,backgrounds,decorations.pathreplacing,shapes.geometric}
@@ -31,8 +31,8 @@
   bp/frame/.style  ={draw=black!70, fill=white, line width=0.4pt},
 }
 
-%% A stack of video frames: \bpframes{(x,y)}{width}{height}{number-1}
-\newcommand{\bpframes}[4]{%
+%% A stack of input cards or example panels: \bpcards{(x,y)}{width}{height}{number-1}
+\newcommand{\bpcards}[4]{%
   \foreach \bpi in {#4,...,0}{\draw[bp/frame] ($#1+(\bpi*0.07,\bpi*0.07)$) rectangle ++(#2,#3);}}
 
 %% Blank area for a figure that needs results; the plan goes into the caption.

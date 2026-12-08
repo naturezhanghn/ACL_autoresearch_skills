@@ -1,23 +1,38 @@
-# 从研究问题选择结果图
+# Choose a Data Plot
 
-先确定一行代表什么（样本、种子、配置或已汇总估计），再选图。数据来自同一版实验或数据集，轴标签写明单位。脚本读取带表头的 CSV/TSV 或 JSON 对象数组，不做隐式聚合。
+Plotting renders verified tables only and never aggregates implicitly. Inputs are CSV, TSV, or JSON object arrays with finite values and complete required fields; missing values do not become zero. Use the [statistical contract](statistical-analysis.md) before plotting.
 
-| 要回答的问题 | 模式与字段 | 核验要点 |
+| Question | CLI kind | Input and notes |
 |---|---|---|
-| 哪个方法表现更好？去掉组件损失多少？ | compare，x 为类别，y 为估计，可传 low/high 两列区间端点 | 同一 split、指标和基线。配对差值直接画差值及配对区间。注明区间算法与重复单位 |
-| 增加预算或样本量会怎样？ | trend，数值 x、y，可按 series 分组 | 每组每个 x 只有一个值。仅连接有顺序、连线有意义的测量点 |
-| 延迟和质量是否相关？ | scatter，数值 x、y，可按 series 分组 | 每点对应实测配置。离散策略的 coverage/risk 也用点图 |
-| 样本长度如何分布？ | hist，只需数值 x | 每条原始观测占一行，纵轴为数量。报告 split 和样本数 |
-| 不同语种或种子的离散程度如何？ | box，类别 x、原始数值 y | 箱体是四分位距，须线至 1.5 IQR 范围内最远观测。不要输入已经取过均值的汇总行冒充样本 |
-| 哪些错误或数据切片集中出现？ | heatmap，row 为行，x 为列，y 为单元格值 | 一个单元格一条记录。灰色为空缺；零值须显式提供。混淆矩阵注明真值/预测方向及归一化分母 |
+| Main result / ablation comparison | `compare` | x category, y estimate; optional low/high interval endpoints; bars include zero |
+| Paired difference / subgroup heterogeneity | `forest` | x category, y difference; low/high required; horizontal interval and zero line |
+| Sample size / budget / sensitivity | `trend` | numeric x/y; one value per series and x; optional interval band; connect only when meaningful |
+| Efficiency-quality / budget trade-off | `scatter` | measured x/y; state time, cost, hardware, and units; do not invent a Pareto frontier |
+| Length, score, or latency distribution | `hist` / `ecdf` | one raw observation per row; numeric x; ECDF keeps ties |
+| Seed / language distribution | `box` / `violin` | x group, y raw value; never treat a mean as a raw sample; violin needs at least two distinct values per group |
+| Confusion matrix / data slice | `heatmap` | row, x column, y cell value; unique cells; missing in gray, explicit zero |
+| Confidence calibration | `reliability` | x=`mean_confidence`, y=`accuracy`; explicitly drop empty bins; dashed line is ideal calibration |
+| How much is answered / wrong | `risk-coverage` | x=`coverage`, y=`risk` in [0,1]; points only, keep tied-score blocks intact |
 
-从仓库根目录运行（把字段名替换为数据表中的表头）：
+Defaults are a 3.0 in single column and 9 pt text. Use `--width 6.3` for a full-width figure, `--height` to adjust height, and `--xlabel/--ylabel` to state units. These are the ACL A4 text and column widths after the official 2.5 cm margins and 0.6 cm column gap. `--series` applies to trend, scatter, ECDF, reliability, and risk-coverage; keep the same color and marker per method across figures. Output native vector PDF/SVG plus a hash receipt. Visual overlap is not checked automatically.
 
 ```bash
-python3 acl-paper-figures/scripts/render_data.py compare results/main.csv figures/main.pdf \
-  --x method --y macro_f1 --low ci_low --high ci_high --ylabel 'Macro F1'
+python3 acl-paper-figures/scripts/render_data.py compare summary.json main.pdf \
+  --x method --y estimate --low low --high high --ylabel 'Macro F1'
+python3 acl-paper-figures/scripts/render_data.py forest delta.json delta.pdf \
+  --x dataset --y estimate --low low --high high --xlabel 'Accuracy difference'
+python3 acl-paper-figures/scripts/render_data.py risk-coverage risk.json risk.pdf \
+  --x coverage --y risk --xlabel 'Coverage' --ylabel 'Selective risk'
+python3 acl-paper-figures/scripts/export_table.py summary.json main.tex \
+  --columns method estimate low high n_units --digits 3
 ```
 
-输出 PDF 或 SVG 及同名附加 .json 的回执，记录输入和图的 SHA-256、列映射、行数与绘图库版本。需要先聚合、归一化或计算区间时，保留从原始数据产生输入表的脚本及筛选条件。回执中的行数是输入表行数，图注中的样本数需从实验记录取得。
+For a multi-dataset summary, select one dataset explicitly or split panels before `compare`; otherwise duplicate method names are rejected. Tables escape LaTeX special characters, show null as `--`, and do not bold the "best" value or add significance stars automatically.
 
-定性错误分析使用经核验的输入、金标、预测和样本 ID 排成对照面板，并说明取样方式。多面板、可靠性图等专用图可用同样的证据流程编写独立脚本。按实际栏宽检查单位、标签、缺失值、图例和图注，再让写作或精修分支接入正文。
+## Offline Demo
+
+```bash
+python3 acl-paper-figures/scripts/demo_figures.py --output /tmp/acl-figure-demo
+```
+
+This creates clearly labeled **synthetic test data**, runs five analyses, 11 plot types, and matching tables, and saves all inputs and receipts. The demo validates the toolchain; it is not a paper experiment or a performance conclusion. Multi-panel, hierarchical-interval, and special scientific figures use project-specific scripts under the same evidence and delivery contract.

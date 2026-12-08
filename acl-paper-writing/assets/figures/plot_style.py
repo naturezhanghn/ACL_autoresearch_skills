@@ -2,7 +2,7 @@
 
     import plot_style as ps
     ps.use()
-    colors = ps.method_colors(["Ours", "VGGT", "MegaSaM"], ours="Ours")
+    colors = ps.method_colors(["Ours", "Baseline A", "Baseline B"], ours="Ours")
     fig, ax = ps.figure("column")              # or "full", or ("full", 0.35)
     for m in methods: ax.plot(x, y[m], **ps.line_kw(m, colors, ours="Ours"))
     ps.label_lines(ax)                         # direct labels at the curve ends
@@ -17,7 +17,9 @@ import matplotlib.pyplot as plt
 STYLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "acl-paper.mplstyle")
 OURS = "#0072B2"                     # same blue as bpOurs in figures_preamble.tex
 BASELINES = ["#D55E00", "#009E73", "#E69F00", "#CC79A7", "#56B4E9", "#7F7F7F", "#000000"]
-WIDTH = {"column": 3.25, "full": 6.875}   # inches, CVPR/ICCV; NeurIPS text width is 5.5
+# ACL uses A4 with 2.5 cm margins and a 0.6 cm column gap:
+# text width 16.0 cm (6.30 in), column width 7.7 cm (3.03 in).
+WIDTH = {"column": 3.0, "full": 6.3}   # inches, ACL two-column layout
 
 
 def use():

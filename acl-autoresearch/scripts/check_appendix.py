@@ -22,8 +22,17 @@ from pathlib import Path
 from contract_lib import load_structured
 
 
-REQUIRED_KINDS = {"experiments", "data", "reproducibility"}
-ALLOWED_KINDS = REQUIRED_KINDS | {"derivation", "error_analysis", "qualitative", "prompts", "ethics", "other"}
+ALLOWED_KINDS = {
+    "experiments",
+    "data",
+    "reproducibility",
+    "derivation",
+    "error_analysis",
+    "qualitative",
+    "prompts",
+    "ethics",
+    "other",
+}
 
 
 def resolve(root: Path, value: str) -> Path:
@@ -93,7 +102,11 @@ def check_appendix(spec: dict, root: Path, min_pages: int, claim_map: dict | Non
                     errors.append(f"{sid}: artifact not found: {artifact}")
     if min_pages > 0 and total < min_pages:
         errors.append(f"appendix page budget {total} < required {min_pages}")
-    missing_kinds = REQUIRED_KINDS - kinds
+    required_kinds = set(spec.get("required_kinds") or [])
+    unknown_required = required_kinds - ALLOWED_KINDS
+    if unknown_required:
+        errors.append(f"unknown required appendix kinds: {sorted(unknown_required)}")
+    missing_kinds = required_kinds - kinds
     if missing_kinds:
         errors.append(f"appendix missing required kinds: {sorted(missing_kinds)}")
     if declared_claims:
@@ -160,6 +173,7 @@ def main() -> int:
     root = Path(args.root).expanduser().resolve()
     map_path = Path(args.map).expanduser().resolve()
     spec = load_structured(map_path)
+    min_pages = args.min_pages or int(spec.get("min_pages", 0) or 0)
     claim_map = None
     if args.claim_map:
         claim_path = Path(args.claim_map).expanduser().resolve()
@@ -169,7 +183,7 @@ def main() -> int:
     pdf_error = None
     if args.pdf:
         actual_pages, pdf_error = compiled_appendix_pages(Path(args.pdf).expanduser().resolve())
-    payload = check_appendix(spec, root, args.min_pages, claim_map, actual_pages)
+    payload = check_appendix(spec, root, min_pages, claim_map, actual_pages)
     if pdf_error:
         payload["errors"].append(f"compiled PDF audit: {pdf_error}")
         payload["verdict"] = "BLOCKED"

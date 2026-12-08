@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/acl-autoresearch/claim-map.schema.json",
+  "title": "ACL paper claim map",
+  "type": "object",
+  "required": ["claims"],
+  "properties": {
+    "paper": {"type": "string"},
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "type", "wording_strength", "status", "evidence"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "text": {"type": "string", "minLength": 1},
+          "type": {"enum": ["headline", "supporting", "table_only"]},
+          "wording_strength": {
+            "enum": ["proof", "consistent_results", "controlled_experiment", "single_setting", "explanation"]
+          },
+          "scope": {"type": "string"},
+          "status": {"enum": ["supported", "partial", "unsupported", "todo"]},
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "kind": {"enum": ["experiment", "table", "figure", "derivation", "proof", "analysis"]},
+                "path": {"type": "string", "minLength": 1},
+                "json_path": {"type": "string"},
+                "metric": {"type": "string"},
+                "run_id": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

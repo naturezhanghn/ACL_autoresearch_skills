@@ -25,7 +25,7 @@ If any field is undefined, continue reviewing or rewrite the idea. Do not replac
 
 ## 2. Recent Literature Review
 
-Search at least the two most recent calendar years and the current submission window. Use official proceedings, ACL Anthology, OpenReview, PMLR, CVF, ACM, IEEE, DBLP, Crossref, arXiv, or project pages. Inspect the closest primary source before claiming novelty.
+Search at least the two most recent calendar years and the current submission window. Use the ACL Anthology, OpenReview, DBLP, Crossref, Semantic Scholar, arXiv, publisher pages, and the official proceedings of the target venue. Inspect the closest primary source before claiming novelty.
 
 Record each candidate:
 
@@ -61,6 +61,24 @@ Evaluate:
 
 Use `PASS`, `REVISE`, or `BLOCK`. A `REVISE` decision requires a concrete rewrite: narrower problem, different data route, clearer metric, simpler method, stronger baseline, or changed contribution type.
 
+### 3.1 Contribution worthiness gate
+
+Novelty alone is not a reason to run a paper. Before `accept-to-develop`, record:
+
+- `community_decision`: the ACL subcommunity decision that changes if the claim
+  is supported or refuted;
+- `worthiness`: why that decision matters enough to justify the data, compute,
+  and review effort;
+- `venue_contract`: the target ACL-family venue and the evidence that venue
+  expects for this contribution type;
+- `established_belief`: for a null, negative, or measurement headline, the
+  specific citable belief or deployed practice that the result overturns.
+
+A candidate whose support and refutation leave every research or deployment
+decision unchanged should be recorded as `silence` and not executed. A null
+result on a self-invented proxy task is not a contribution merely because the
+pipeline can produce a PDF.
+
 ## 4. Dataset Readiness
 
 Before experiments:
@@ -77,8 +95,9 @@ Before experiments:
 
 Split rigor (ACL data-credibility bar):
 
-- Split by a leakage-safe unit (family / document / event / entity / formula template /
-  rule section), not by random item; the same unit never crosses train/test.
+- Split by a leakage-safe unit (for example family, document, event, entity,
+  template, or thread), not by random item; the same unit never crosses
+  train/test.
 - Keep every paired variant (base + relevant/irrelevant perturbation, counterfactual,
   attribution swap, appeal) in the SAME split as its base item.
 - Prefer gold that is programmatic or extractable from public text structure over fresh
@@ -129,7 +148,7 @@ Run a small real pilot that proves:
 - model and baseline start and finish;
 - metrics compute from real outputs;
 - checkpoints and logs persist;
-- both GPUs are visible under the intended launch plan;
+- the planned devices are visible under the intended launch plan;
 - one realistic failure mode is observed and understood.
 
 A pilot is not headline evidence. It only establishes execution readiness.

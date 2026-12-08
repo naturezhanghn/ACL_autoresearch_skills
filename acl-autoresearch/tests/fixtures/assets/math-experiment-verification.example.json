@@ -1,0 +1,7 @@
+{
+  "run_id": "math-experiment-001",
+  "dataset": "controlled scalar observations",
+  "checks": {
+    "D1": {"passed": true, "observed": 0.0, "expected": 0.0}
+  }
+}

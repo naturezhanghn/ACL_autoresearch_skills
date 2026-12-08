@@ -126,6 +126,7 @@ def inspect_idea(
     strict: bool,
     min_appendix: int,
     expected_body_pages: int,
+    require_derivation: bool = False,
 ) -> dict:
     pdf = inspect_pdf(idea)
     reviews = idea / "reviews"
@@ -141,11 +142,14 @@ def inspect_idea(
     figures_count = len(list(figures.glob("*.pdf"))) if figures.exists() else 0
     gates = {
         "idea": load_json(idea / "logs/idea_lab/idea_gate.json"),
-        "derivation": load_json(idea / "logs/derivation/derivation_gate.json"),
-        "math_report": load_json(idea / "logs/derivation/math_verification_gate.json"),
         "figures": load_json(idea / "logs/figure_gate.json"),
-        "appendix": load_json(idea / "logs/appendix_gate.json"),
     }
+    if min_appendix > 0 or (idea / "logs/appendix_map.json").exists():
+        gates["appendix"] = load_json(idea / "logs/appendix_gate.json")
+    has_derivation = (idea / "logs/derivation/derivation.yaml").exists()
+    if require_derivation or has_derivation:
+        gates["derivation"] = load_json(idea / "logs/derivation/derivation_gate.json")
+        gates["math_report"] = load_json(idea / "logs/derivation/math_verification_gate.json")
     errors: list[str] = []
     if strict:
         if pdf.get("status") != "READABLE":
@@ -186,11 +190,14 @@ def inspect_idea(
             missing = expected - set(sections["sections"])
             if missing:
                 errors.append(f"missing section word counts: {sorted(missing)}")
-        for relative in (
+        required_relatives = [
             "data/dataset_card.md", "data/splits.json", "logs/pilot.log",
             "logs/section_authoring.jsonl", "logs/final_validation.md",
-            "reviews/visual_audit.md", "logs/appendix_map.json",
-        ):
+            "reviews/visual_audit.md",
+        ]
+        if "appendix" in gates:
+            required_relatives.append("logs/appendix_map.json")
+        for relative in required_relatives:
             if not (idea / relative).exists():
                 errors.append(f"missing {relative}")
         stats = load_json(root / "_auto_research_stats" / f"{idea.name}_stats.json")
@@ -236,6 +243,11 @@ def main() -> int:
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--body-pages", type=int, default=8)
     parser.add_argument("--min-appendix", type=int, default=0)
+    parser.add_argument(
+        "--require-derivation",
+        action="store_true",
+        help="require derivation and math-verification gates for every audited paper",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
     if not root.exists():
@@ -245,7 +257,14 @@ def main() -> int:
         if child.is_dir() and (child / "paper" / "main.pdf").exists()
     )
     results = [
-        inspect_idea(root, idea, args.strict, args.min_appendix, args.body_pages)
+        inspect_idea(
+            root,
+            idea,
+            args.strict,
+            args.min_appendix,
+            args.body_pages,
+            args.require_derivation,
+        )
         for idea in ideas
     ]
     snapshot = {

@@ -1,0 +1,46 @@
+schema_version: "1.0"
+min_pages: 12
+body_claims: [C1, C2]
+sections:
+  - id: A
+    title: "Full derivations and proofs"
+    kind: derivation
+    pages: 2
+    body_ref: "Method / Objective"
+    supports: [C1]
+    artifacts: ["logs/derivation/derivation.md"]
+  - id: B
+    title: "Extended experiments, seeds, and robustness"
+    kind: experiments
+    pages: 3
+    body_ref: "Experiments / Main result"
+    supports: [C1, C2]
+    artifacts: ["results/ablation.json"]
+  - id: C
+    title: "Data schema, acquisition, and annotation"
+    kind: data
+    pages: 2
+    body_ref: "Data / Construction"
+    supports: [C2]
+    artifacts: ["data/dataset_card.md"]
+  - id: D
+    title: "Reproducibility and compute log"
+    kind: reproducibility
+    pages: 1
+    body_ref: "Experiments / Setup"
+    supports: [C1]
+    artifacts: ["code/README.md"]
+  - id: E
+    title: "Error analysis and qualitative cases"
+    kind: error_analysis
+    pages: 2
+    body_ref: "Experiments / Error analysis"
+    supports: [C2]
+    artifacts: ["results/errors.json"]
+  - id: F
+    title: "Prompts, ethics, and release constraints"
+    kind: prompts
+    pages: 2
+    body_ref: "Method / Implementation"
+    supports: [C1]
+    artifacts: ["code/prompts.md"]

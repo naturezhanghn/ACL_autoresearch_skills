@@ -26,10 +26,15 @@ Use only the sections that the evidence needs:
 | `prompts` | Prompt templates and adjudication examples |
 | `ethics` | Release constraints and ethics detail not needed in the body |
 
-Required kinds are `experiments`, `data`, and `reproducibility`. A `derivation`
-section is required when the paper makes a formal or theory claim. A resource
-paper may shrink or omit a derivation section; a theory paper may shrink data.
-The page budget is a planning estimate, not a quota and not a floor.
+Required kinds depend on the contribution: `experiments` and `reproducibility`
+when the paper reports empirical results or code; `data` when the paper
+introduces or curates data; `derivation` when the paper makes a formal or
+theory claim. Omit a kind that has no claim or artifact behind it. The page
+budget is a planning estimate, not a quota and not a floor.
+
+If a project needs a hard kind requirement, list it in `required_kinds` in the
+appendix map. The gate enforces only the kinds declared there; it does not force
+every paper to include an experiments, data, or derivation section.
 
 ## 2. How it supports novelty, method, and conclusion
 

@@ -75,7 +75,9 @@ results in the 8-page body; appendices hold supplementary detail only.
 
 ## 3. Tables
 
-Create 3-4 single-column tables unless the paper has a stricter need:
+Create 3-4 tables unless the paper has a stricter need. Use a single-column
+table for a compact comparison and a full-width `table*` only when the
+comparison genuinely needs the extra width:
 
 - main comparison;
 - ablation;
@@ -95,7 +97,8 @@ Store raw values and final LaTeX under `tables/source/` and `tables/final/`.
 
 ## 4. Result Figures
 
-Create 2-3 single-column informative figures, such as:
+Create 2-3 result figures in addition to the teaser and framework, sized to the
+ACL column or full width, such as:
 
 - bar plot for the primary comparison;
 - line plot for scaling or iteration behavior;

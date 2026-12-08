@@ -1,6 +1,6 @@
 ---
 name: acl-paper-refinement
-description: "Refine an existing ACL/ARR paper into an exactly-8-page long-paper manuscript by verifying reviewer claims against artifacts, aligning experiments with claims, auditing citations and statistics, rewriting sections, regenerating figures, producing an ARR readiness verdict for the author, packaging one canonical PDF, and handling cultural-QA or selective-answering evidence. Use for ACL/ARR 论文精修, 审稿意见处理, 实验-主张对齐, 方法/结果重写, 图重做, 引用与数据核验, 投稿打包. Not for initial drafting from an idea or end-to-end experiment execution."
+description: "Refine an existing ACL/ARR paper into an exactly-8-page long-paper manuscript by verifying reviewer claims against artifacts, aligning experiments with claims, auditing citations and statistics, rewriting sections, regenerating figures, producing an ARR readiness verdict for the author, and packaging one canonical PDF. Use for ACL/ARR paper revision, review triage, experiment-claim alignment, method and results rewriting, figure regeneration, citation and data checks, and submission packaging. Not for initial drafting from an idea or end-to-end experiment execution."
 ---
 
 # ACL Paper Refinement
@@ -91,7 +91,7 @@ Use P0/P1/P2 staging, verify a known published metric before trusting a new
 baseline, and record adopt/scope/reject/blocked decisions. Read
 [references/experiment-alignment.md](references/experiment-alignment.md).
 
-### 3. Select The Domain Lens
+### 3. Select An Optional Domain Lens
 
 Load a domain contract only when it matches the paper:
 
@@ -101,10 +101,7 @@ Load a domain contract only when it matches the paper:
 - Selective answering, release policies, calibration, learned selectors, or
   train-only data flywheels:
   [references/domains/selective-answering.md](references/domains/selective-answering.md).
-- A worked end-to-end revision example:
-  [references/cases/findecouple.md](references/cases/findecouple.md).
-
-Keep full-pool, subgroup, and retriever-shift denominators separate. A domain
+Keep full-pool, subgroup, and interface-shift denominators separate. A domain
 lens narrows the claim; it does not add evidence.
 
 ### 4. Rewrite Section By Section
@@ -158,7 +155,7 @@ Use [references/gates-and-packaging.md](references/gates-and-packaging.md) and
 smoke script is optional:
 
 ```bash
-python3 scripts/check_culture_qa_smoke.py --paper-dir <paper-dir>
+python3 scripts/check_paper_smoke.py --paper-dir <paper-dir>
 ```
 
 It is a router, not a substitute for project-specific gates.
@@ -227,15 +224,11 @@ Domain modules:
 - `references/domains/selective-answering.md`: calibration, learned-selector and
   LoRA promotion gates, and train-only data iteration.
 
-Case material:
-
-- `references/cases/findecouple.md`: a worked ACL revision from review triage to
-  a single deliverable.
-
 ## Scripts
 
 - `scripts/check_single_pdf.py`: report PDF count, pages, section boundaries, and
   SHA.
 - `scripts/wrap_gptimage_figure.py`: wrap a generated concept image as a
   publication-sized PDF.
-- `scripts/check_culture_qa_smoke.py`: optional cultural-QA smoke check.
+- `scripts/check_paper_smoke.py`: optional page, placeholder, and overclaim
+  smoke check.

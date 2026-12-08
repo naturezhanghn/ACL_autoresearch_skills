@@ -68,7 +68,10 @@ OpenReview/ARR; the author decides whether to submit.**
 - No simultaneous submission to another archival venue during ARR review; commitment
   counts as under review. Avoid thinly sliced contributions.
 
-## 7. Service contributor and profiles (from October 2026)
+## 7. Service contributor and profiles (cycle-specific)
+
+The numbers below reflect the October 2026 ARR cycle. Recheck the live call;
+the service-contributor rule and author caps can change.
 
 - Guaranteed review requires a qualified service contributor (reviewer/chair/senior role)
   who vouches the submission is top-tier ready; otherwise the paper enters a lottery.
@@ -84,7 +87,9 @@ OpenReview/ARR; the author decides whether to submit.**
 
 - Link the previous submission and provide a point-by-point explanation of revisions;
   ignoring prior feedback can desk reject.
-- Meta-review score 1.5 cannot resubmit next cycle; score 1 can never resubmit.
+- Resubmission eligibility depends on the prior meta-review score and cycle.
+  Check the live policy; a low-scoring paper may need a new submission rather
+  than a revision.
 - A revision is not a new paper; a genuinely new topic is required to count as new.
 
 ## 9. Page and package readiness

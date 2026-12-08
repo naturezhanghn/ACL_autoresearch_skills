@@ -192,7 +192,7 @@ Write the experiments section only after the results and Method agree.
 
 ## Phase 4: Tables and Figures
 
-Create 3-4 single-column result tables and 2-3 single-column result figures unless the venue or page budget requires fewer. Tables and figures must be derived from the same final result artifacts and must not contradict each other.
+Create 3-4 result tables and 2-3 result figures sized to the ACL column or full width. Tables and figures must be derived from the same final result artifacts and must not contradict each other.
 
 Send the method description and verified tables to [acl-paper-figures](../acl-paper-figures/SKILL.md). For a full manuscript place a distinct teaser near the Introduction and framework near the Method. Choose result plots by the research question. If a redraw of all figures is requested, include the existing pair.
 
@@ -232,8 +232,8 @@ mechanical checks, then verify claim support against primary sources.
 Compile the ACL PDF from the bundled template's `main.tex` (initially copied from
 `acl_latex.tex` or `acl_lualatex.tex`). Check page count, Limitations, anonymity,
 references, appendices, fonts, tables, figures, and artifact links. Run a strict
-ACL mock review; fix the top three rejection risks and repeat until the manuscript
-passes or a genuine blocker remains.
+ACL mock review for at least two rounds; fix the top three rejection risks each
+round and stop when the manuscript passes or a genuine blocker remains.
 
 The page gate is exact. An ACL long paper has exactly 8 pages of main content
 before References; an ACL short paper has exactly 4. References and appendices are
@@ -310,8 +310,14 @@ directory, `scripts/gpu_status.py` to inspect devices, `scripts/gpu_plan.py` to 
 full-utilization co-resident launches, `scripts/token_ledger.py` to record per-call
 usage and aggregate exact token totals, and `scripts/record_stats.py` to update the
 canonical stats file. `scripts/check_arr_readiness.py` is the read-only
-page/ARR readiness report. A run that cannot account tokens is blocked, not estimated. Read
+page/ARR readiness report. When exact token totals are required, a run that
+cannot account for them is blocked, not estimated. Read
 `references/stats-and-logging.md`.
+
+`scripts/check_acl_quality.py` is the broader artifact gate: it checks the
+compiled PDF, body-page target, literature evidence, claim map, data and figure
+provenance, and appendix linkage. Add `--require-derivation` when the paper
+makes a formal or mathematical claim.
 
 ## Reference Map
 
@@ -358,7 +364,7 @@ Review and submission:
 
 Companions and assets:
 
-- `../acl-paper-writing/SKILL.md`: ACL-adapted best-paper writing and draft checks.
+- `../acl-paper-writing/SKILL.md`: ACL/ARR drafting and draft checks.
 - `../acl-paper-refinement/SKILL.md`: review triage, claim alignment, gates, and package.
 - `../acl-data-collection/SKILL.md`: bounded Apify collection for ACL datasets.
 - `assets/acl-style-files-master/`: bundled official ACL LaTeX style files.

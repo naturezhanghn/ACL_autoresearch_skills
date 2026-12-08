@@ -1,10 +1,10 @@
 # Figure Contract
 
-For teaser/framework pairs, read [acl-paper-figures](../../acl-paper-figures/SKILL.md). Every complete paper includes both as distinct main-text figures. Its user-supplied style governs typography and rendering; evidence constraints below remain binding.
+For teaser/framework pairs, read [acl-paper-figures](../../acl-paper-figures/SKILL.md). This project's full-paper deliverable includes both as distinct main-text figures; this is a project convention, not an ACL rule. Its supplied style governs typography and rendering; evidence constraints below remain binding.
 
 Use this reference before planning or drawing any paper figure. It borrows the
-planning discipline of `schematic-figure` and the figure plan of the
-Best-Paper-Writing-Skill without making their renderers a dependency.
+planning discipline of the figure specification and the figure plan of the ACL
+writing skill without making any external renderer a dependency.
 
 ## 1. Brief, Facts, Spec
 
@@ -123,16 +123,16 @@ and use one visual contrast.
 Use 3D only when geometry is the claim or the hero object needs spatial form.
 Keep logic, algorithms, and plots flat.
 
-`schematic-figure` is an optional external vector/Blender renderer. Its planning
-process is useful:
+For a complex schematic, an optional vector or 3D renderer can follow the same
+planning process:
 
 ```text
 brief → spec/facts → concept → draw → gate → faithfulness check
 ```
 
-Do not make its Node/Chromium/Blender stack a hard dependency of this ACL skill.
-If it is available, use it for complex schematics; otherwise emit SVG/PDF from
-the local plotting/figure tool or leave a precise placeholder.
+Do not make any external rendering stack a hard dependency of this ACL skill.
+If one is available, use it for complex schematics; otherwise emit SVG/PDF from
+the local plotting or figure tool, or leave a precise placeholder.
 
 ## 9. Placeholder Contract
 
@@ -158,3 +158,8 @@ Never invent result images, curves, bars, or numbers to fill a placeholder.
 - every final figure has an `artifact` path, a visual-audit record, and a rendered
   PDF inspection; labels cannot overlap, be clipped, or require zooming;
 - `check_figure_spec.py` has no `BLOCKED`.
+
+
+## Rendering and statistical ownership
+
+Use [acl-paper-figures](../../acl-paper-figures/SKILL.md) for all concept, measured and qualitative rendering. This contract owns claim-to-figure evidence checks; the specialist owns visual style, numeric plotting, provenance receipts and print-size review. Do not duplicate plotting rules here.

@@ -92,7 +92,7 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             "checked_at": datetime.now(timezone.utc).isoformat(),
             "verdict": "NEEDS_REVISION",
             "readiness": "REVISE",
-            "author_message": "还需要继续修改：找不到可读的最终 PDF。",
+            "author_message": "Needs revision: no readable final PDF was found.",
             "paper_type": paper_type,
             "pdf": str(pdf),
             "expected_body_pages": expected,
@@ -188,9 +188,9 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "verdict": "READY_FOR_ARR_SUBMISSION" if not errors else "NEEDS_REVISION",
         "readiness": "READY" if not errors else "REVISE",
         "author_message": (
-            "可以拿去做 ARR 投稿。"
+            "Ready to take to ARR submission."
             if not errors
-            else "还需要继续修改；先处理 blocking issues，再重新运行 readiness 检查。"
+            else "Needs revision; fix the blocking issues and rerun the readiness check."
         ),
         "paper_type": paper_type,
         "pdf": str(pdf),
