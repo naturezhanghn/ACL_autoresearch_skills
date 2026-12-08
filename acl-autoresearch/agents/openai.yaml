@@ -1,6 +1,6 @@
 interface:
   display_name: "ACL Autoresearch"
   short_description: "End-to-end idea-to-paper ACL research pipeline with evidence gates, an exactly-8-page ARR readiness report, and audit artifacts"
-  default_prompt: "Use $acl-autoresearch to connect the research question, decisive comparison, recorded results and supported manuscript claim."
+  default_prompt: "Use $acl-autoresearch to turn my idea into an 8-page-body ACL long paper, from the data gate and pilot through experiments, analysis, figures, writing, citation audit, mock review and an ARR readiness verdict."
 policy:
   allow_implicit_invocation: true

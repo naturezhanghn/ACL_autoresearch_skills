@@ -2,9 +2,11 @@
 
 This page expands the five skills into executable stages. Each skill's `SKILL.md` is the entry point; scripts live in that skill's `scripts/` directory. Use `python3 -B <script> --help` for exact options.
 
-## Entry for an existing manuscript
+## Choose the entry from the README
 
-Start from the working project named by the author. Resolve the main LaTeX file, its included sections, bibliography, figures and tables. Preserve the last released PDF as a comparison. Identify the question, comparison and population behind the main conclusion. Route a changed measurement to analysis, a graphical discrepancy to figures, and a wording discrepancy to writing. Recompile the working manuscript after edits. Run the final delivery checks when preparing the submission package.
+Start a new ACL long paper with `acl-autoresearch`. Give Codex the repository link and the idea. The orchestrator carries the project from the data gate and pilot through experiments, analysis, figures and writing, then audits citations, runs mock review and reports ARR readiness for the 8-page body.
+
+Start an existing paper with review comments in `acl-paper-refinement`. Triage each comment against the active LaTeX sources and saved evidence. Align the claims, revise the affected text or figures, rebuild the manuscript and check its 8-page body. Deliver one final PDF and keep the prior version in the working archive. For a request limited to one specialist task, use the corresponding quick-start command in the [README](../README.md).
 
 ## Orchestrator Stages
 
@@ -19,7 +21,8 @@ Start from the working project named by the author. Resolve the main LaTeX file,
 | Program-driven fixed-budget loop | `program.md`, one editable file, read-only evaluation harness, fixed wall-clock budget | `experiment_contract` validates the program contract; `metric_loop` enforces read-only paths and budget tolerance; `evals_analyzer` reads the ledger | Baseline -> keep/discard ledger -> holdout -> analysis |
 | Result interpretation | Multiple runs and reference config | `evals_analyzer` finds stalls or failure modes; `scientific_regression` compares candidate and baseline; read with ablations and slices | Keep, rerun, or narrow the claim -> figures and paper |
 | Evidence archive | Verified runs, method, and figure plan | `check_figure_spec` checks the figure plan; `check_claim_map` checks claim-to-evidence paths; `acl-paper-figures` renders results | One version of tables, figures, and evidence map -> writing/refinement |
-| Writing and whole-paper check | Draft, evidence map, and citations | `setup_acl_template` prepares the template; `check_draft_style` checks prose; `check_citation_audit` and `check_appendix` check references and appendix links | Revision and independent review -> artifact check |
+| Writing and citation audit | Figures, evidence map and verified sources | Draft the active sections with `acl-paper-writing`, compile them, and audit each cited claim against its source. Use `check_citation_audit` to verify the audit records. | Compiled draft and citation audit -> mock review |
+| Mock review and revision | Compiled draft, citation audit and experiment artifacts | Follow the [mock-review protocol](../acl-autoresearch/references/react-and-review.md). Address the strongest concerns, update affected text or figures and rebuild. | Review records and revised manuscript -> final page and ARR checks |
 | Delivery | Compiled body, review records, and checklist | `check_acl_quality` checks the research artifact; `check_arr_readiness` returns the ARR readiness verdict | Fix list or one final PDF plus the author-facing report |
 
 ## Cross-Stage Support

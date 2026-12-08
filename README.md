@@ -1,42 +1,80 @@
 # ACL Autoresearch Skills
 
-[English](README.en.md)
+> 把你的研究想法和这个 GitHub 链接完整地丢给 Codex会话框，让 Codex 基于这套 skills 生成一篇 ACL 论文。
 
-一篇论文要回答什么问题，什么观察能区分可能的解释，现有结果支持多强的结论？这三个问题决定下一步该补数据、做实验、改图还是改一句话。五个技能共用同一研究目录和证据版本。
+[中文](README.md) | [English](README.en.md)
 
-![研究总控与四个专用技能](docs/architecture.png)
+![ACL Autoresearch Skills 功能层次](docs/architecture.png)
 
-## 从哪里开始
+## 如何调用
 
-| 你手上的材料 | 调用 | 交接给下一步的产物 |
+把下面这个链接和你的研究想法一起粘贴到 Codex 对话框：
+
+```text
+https://github.com/naturezhanghn/ACL_autoresearch_skills
+```
+
+然后直接说：
+
+```text
+请安装并使用这套 ACL Autoresearch Skills，根据我的想法完成数据、实验、图表、写作和修订，最后生成一篇 8 页正文的 ACL 长论文。
+```
+
+安装和技能调用都由 Codex 在会话里完成，你不需要执行其他安装步骤。
+
+## 工作流
+
+```text
+想法
+  -> acl-autoresearch
+       数据门 -> pilot -> 实验 -> 分析
+       图表 -> 写作 -> 引用审计 -> 模拟审稿
+       -> ARR 就绪结论
+
+已有论文 + 审稿意见
+  -> acl-paper-refinement
+       审稿分诊 -> 证据对齐 -> 重写/重画
+       -> 8 页正文检查 -> 单一最终 PDF
+```
+
+## 快速调用
+
+```text
+用 $acl-autoresearch 把这个 idea 做成一篇 8 页正文的 ACL 长论文。
+用 $acl-data-collection 按这些来源构建一个许可清晰、可复现的数据集。
+用 $acl-paper-figures 根据这个方法和结果画 teaser、framework 和结果展示图（主结果、消融、分布、校准等）。
+用 $acl-paper-writing 根据这些证据写摘要、引言、方法和实验。
+用 $acl-paper-refinement 按审稿意见修订这篇论文，并告诉我是否可以投 ARR。
+```
+
+## 目录结构
+
+```text
+ACL_autoresearch_skills/
+├── acl-autoresearch/       # 总控、门控、schema、模板
+├── acl-data-collection/    # 有界数据采集
+├── acl-paper-figures/      # teaser/framework 与数据结果图
+├── acl-paper-writing/      # ACL/ARR 写作
+├── acl-paper-refinement/   # 审稿修订、8 页检查与单一 PDF
+├── docs/                   # 架构与工作流说明
+├── tools/                  # 集合检查工具
+└── SKILLS.yaml             # 技能与 ARR 就绪门清单
+```
+
+## 功能层次
+
+```text
+acl-autoresearch（总控）
+├── acl-data-collection（数据）
+├── acl-paper-figures（图表）
+├── acl-paper-writing（写作）
+└── acl-paper-refinement（精修与打包）
+```
+
+| 技能 | 层次 | 作用 |
 |---|---|---|
-| 研究想法，尚无可靠结果 | [acl-autoresearch](acl-autoresearch/SKILL.md) | 核对近邻工作、定义指标和比较对象，以小规模试验验证方案，再保存正式运行记录 |
-| 研究所需语料尚缺 | [acl-data-collection](acl-data-collection/SKILL.md) | 给定总体、采集边界和划分单位，交付可追溯的快照、数据卡及泄漏检查 |
-| 方法说明、真实案例或实验记录 | [acl-paper-figures](acl-paper-figures/SKILL.md) | 方法和案例生成概念图；实测数据生成统计图与配套表格，同时保留来源和单位 |
-| 已有证据，需要写或改指定章节 | [acl-paper-writing](acl-paper-writing/SKILL.md) | 把主张、证据与范围写入启用的章节，核对图注、引文与数字 |
-| 已有稿件，需要统稿、回应审稿或交付 | [acl-paper-refinement](acl-paper-refinement/SKILL.md) | 沿主文件定位章节，按证据修订，重编译受影响的稿件；投稿交付时再完成 ARR 检查 |
-
-## 继续修订已有论文
-
-把技能目录和目标论文目录交给 Codex。例如：
-
-```text
-用 $acl-paper-refinement 修订这份已有稿件。先读 paper/main.tex 和它实际引入的章节，
-用一句话写清研究问题、比较和可支持的结论。根据 results/ 和图表核对正文；
-逐句修改受影响之处，用项目原有的构建命令重新编译，保留旧定稿供对照。
-```
-
-若主张发生改变，先核对对应实验的样本、分母和比较条件，再依次更新结果、图表、摘要与结论。若只改文字，核对涉及的证据和交叉引用即可。发现结论只在某个条件下成立，直接把条件写进结论。
-
-## 从想法开始
-
-提供研究想法和这个目录，或请 Codex 从仓库安装所需技能。完整研究使用总控，单项任务可以直接调用专用技能。[GitHub 仓库](https://github.com/naturezhanghn/ACL_autoresearch_skills)
-
-```text
-用 $acl-autoresearch 把这个想法发展成 ACL 长论文。先核验最接近的工作和数据来源，
-明确能推翻研究假设的观察，再设计 pilot。获得结果后据此确定论文的核心主张。
-```
-
-本项目完整稿的正文目标为长稿 8 页、短稿 4 页。总控把证据、编译结果和目标周期的合规记录交给作者。模板、篇幅和作者声明依据具体投稿周期复核。[阶段与文件交接](docs/workflows.md) · [技能清单](SKILLS.yaml)
-
-维护技能包时，在仓库根目录执行 `python3 -B validate_collection.py`。依赖列在 [requirements.txt](requirements.txt)。该命令检查技能入口、文件链接、脚本语法和 schema。论文的实验验证与就绪检查在具体论文目录上执行。
+| `acl-autoresearch` | 总控 | 从 idea 到论文的完整流水线，串联数据、实验、图表、写作、引用审计和模拟审稿；也支持固定预算的 program-driven 单卡实验。 |
+| `acl-data-collection` | 专用 | 构建有界、许可清晰、可复现的数据集，包含来源、快照、划分和泄漏检查。 |
+| `acl-paper-figures` | 专用 | 画 teaser、framework，以及主结果、消融、分布、校准等数据结果展示图。 |
+| `acl-paper-writing` | 专用 | 用 ACL LaTeX 起草或改写标题、摘要、引言、方法、实验和图注。 |
+| `acl-paper-refinement` | 专用 | 按审稿意见修订、重画图、检查 8 页正文，并只保留一个最终 PDF。 |

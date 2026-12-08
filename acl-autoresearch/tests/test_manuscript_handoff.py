@@ -19,6 +19,14 @@ class ManuscriptHandoffTest(unittest.TestCase):
         self.assertEqual(classify_goal("review an existing manuscript"), "paper-ready")
         self.assertEqual(classify_goal("narrow an existing draft"), "paper-ready")
 
+    def test_bilingual_readme_invocations_start_the_full_pipeline(self):
+        root = SCRIPTS.parents[1]
+        for filename, start in (("README.md", "请安装并使用"), ("README.en.md", "Please install and use")):
+            with self.subTest(filename=filename):
+                lines = (root / filename).read_text().splitlines()
+                prompt = next(line for line in lines if line.startswith(start))
+                self.assertEqual(classify_goal(prompt), "idea-to-paper")
+
     def test_nested_sources_and_active_bibliography(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

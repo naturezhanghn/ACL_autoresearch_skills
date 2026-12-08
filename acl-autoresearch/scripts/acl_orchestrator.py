@@ -77,7 +77,7 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
 
 def classify_goal(goal: str) -> str:
     text = goal.lower()
-    if re.search(r"\b(from scratch|idea.to.paper|from (?:an? |the )?idea)\b|\bidea\b.*\b(?:into|to)\b.*\bpaper\b|从.{0,8}(?:想法|选题|零).*(?:论文|研究)|把.*(?:想法|idea).*论文", text):
+    if re.search(r"\b(from scratch|idea.to.paper|from (?:an? |the |my |our |this )?idea)\b|\bidea\b.*\b(?:into|to)\b.*\bpaper\b|从.{0,8}(?:想法|选题|零).*(?:论文|研究)|把.*(?:想法|idea).*论文", text):
         return "idea-to-paper"
     rules = [
         ("submission-ready", ("submit", "submission", "arr", "camera-ready", "camera ready")),

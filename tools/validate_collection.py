@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "SKILLS.yaml"
 TEXT_SUFFIXES = {".md", ".py", ".yaml", ".yml", ".tex", ".txt", ".csv", ".jsonl", ".json"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -34,7 +34,7 @@ SECRET_RE = re.compile(
 PLACEHOLDER_RE = re.compile(r"\b(?:TBD|FIXME)\b")
 SCAN_EXEMPT = {
     Path("README.md"),
-    Path("validate_collection.py"),
+    Path("tools/validate_collection.py"),
     Path("acl-autoresearch/scripts/contract_lib.py"),
 }
 

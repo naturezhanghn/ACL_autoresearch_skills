@@ -1,32 +1,80 @@
 # ACL Autoresearch Skills
 
-[中文](README.md)
+> Give your idea and this GitHub link to Codex, and let Codex use these skills to generate an ACL paper.
 
-Start with the research question, identify an observation that distinguishes the competing explanations, and state what the evidence supports. The five skills work on the same research project and evidence version.
+[中文](README.md) | [English](README.en.md)
 
-![Research workflow and four specialist skills](docs/architecture.png)
+![ACL Autoresearch Skills functional hierarchy](docs/architecture.png)
 
-| Starting material | Entry point | Output |
-|---|---|---|
-| Idea or research plan | [Research orchestrator](acl-autoresearch/SKILL.md) | Closest-work comparison, data and metric definitions, pilot, recorded experiments and an evidence map |
-| Missing research corpus | [Data collection](acl-data-collection/SKILL.md) | Bounded acquisition, source snapshot, dataset card, split and leakage checks |
-| Method, examples or measured results | [Paper figures](acl-paper-figures/SKILL.md) | Concept figures from documented mechanisms, plots and matching tables from saved measurements |
-| Evidence and sections to draft | [Paper writing](acl-paper-writing/SKILL.md) | Active section files, captions and citations tied to the evidence |
-| Manuscript, reviewer concerns or delivery request | [Paper refinement](acl-paper-refinement/SKILL.md) | Verified revisions and a rebuilt manuscript, with an ARR report when preparing the final package |
+## How To Invoke
 
-For an existing project, give Codex the skill directory and the manuscript directory. For example:
+Paste this link and your research idea into the Codex conversation:
 
 ```text
-Use $acl-paper-refinement on this paper. Follow the includes in paper/main.tex.
-Identify the question, comparison and supported conclusion, check them against
-results and figures, revise the affected sentences, and rebuild the working PDF
-with the project's build command. Preserve the baseline for comparison.
+https://github.com/naturezhanghn/ACL_autoresearch_skills
 ```
 
-A changed measurement can affect the table, caption, result paragraph, abstract and conclusion. A wording change needs the source behind that sentence and its cross-references. Report a negative or inconclusive finding when it answers the research question.
+Then say:
 
-For a new project, provide this directory or ask Codex to install the collection from its repository. Ask `$acl-autoresearch` to verify the closest work and data, define a falsifying observation, and pilot the experiment before writing up its results. A focused request can enter a specialist directly. [Repository](https://github.com/naturezhanghn/ACL_autoresearch_skills)
+```text
+Please install and use these ACL Autoresearch Skills. From my idea, handle the data, experiments, figures, writing, and revision, and produce an 8-page-body ACL long paper.
+```
 
-The full-paper project targets are eight body pages for long papers and four for short papers. Verify the current submission cycle and author declarations before delivery. [Phase and artifact map](docs/workflows.md) · [Skill registry](SKILLS.yaml)
+Codex handles installation and skill invocation inside the conversation. You do not need to run any other installation steps.
 
-To check the collection itself, run `python3 -B validate_collection.py` from its root with the [listed dependencies](requirements.txt). This validates entry points, local references, script syntax and schemas. Use the manuscript's evidence and build checks to assess a paper.
+## Workflow
+
+```text
+idea
+  -> acl-autoresearch
+       data gate -> pilot -> experiments -> analysis
+       figures -> writing -> citation audit -> mock review
+       -> ARR readiness verdict
+
+existing paper + reviews
+  -> acl-paper-refinement
+       review triage -> evidence alignment -> rewrite/redraw
+       -> 8-page body check -> one final PDF
+```
+
+## Quick Start
+
+```text
+Use $acl-autoresearch to turn this idea into an 8-page-body ACL long paper.
+Use $acl-data-collection to build a licensed, reproducible dataset from these sources.
+Use $acl-paper-figures to draw a teaser, framework, and data/result figures (main results, ablations, distributions, calibration, and so on) from this method and these results.
+Use $acl-paper-writing to draft the abstract, introduction, method, and experiments from this evidence.
+Use $acl-paper-refinement to revise this paper from the reviews and tell me whether it is ready for ARR.
+```
+
+## Repository Layout
+
+```text
+ACL_autoresearch_skills/
+├── acl-autoresearch/       # orchestrator, gates, schemas, templates
+├── acl-data-collection/    # bounded data acquisition
+├── acl-paper-figures/      # teaser/framework and data/result figures
+├── acl-paper-writing/      # ACL/ARR writing
+├── acl-paper-refinement/   # review revision, 8-page check, one final PDF
+├── docs/                   # architecture and workflow reference
+├── tools/                  # collection checks
+└── SKILLS.yaml             # skill and ARR readiness-gate manifest
+```
+
+## Functional Hierarchy
+
+```text
+acl-autoresearch (orchestrator)
+├── acl-data-collection (data)
+├── acl-paper-figures (figures)
+├── acl-paper-writing (writing)
+└── acl-paper-refinement (revision and packaging)
+```
+
+| Skill | Level | Role |
+|---|---|---|
+| `acl-autoresearch` | Orchestrator | End-to-end idea-to-paper pipeline connecting data, experiments, figures, writing, citation audit, and mock review; also supports fixed-budget program-driven single-GPU experiments. |
+| `acl-data-collection` | Specialist | Build a bounded, licensed, reproducible dataset with provenance, snapshots, splits, and leakage checks. |
+| `acl-paper-figures` | Specialist | Draw teaser/framework concept figures plus data/result figures such as main results, ablations, distributions, and calibration. |
+| `acl-paper-writing` | Specialist | Draft or rewrite the title, abstract, introduction, method, experiments, and captions in ACL LaTeX. |
+| `acl-paper-refinement` | Specialist | Revise from reviews, redraw figures, enforce the 8-page body, and keep exactly one final PDF. |
