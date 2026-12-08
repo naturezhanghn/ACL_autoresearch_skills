@@ -1,4 +1,4 @@
-# ACL Autoresearch Skills
+# ACL Autoresearch Skills 
    
 > 把你的研究想法和这个 GitHub 链接完整地丢给 Codex会话框，让 Codex 基于这套 skills 生成一篇 ACL 论文。
 
