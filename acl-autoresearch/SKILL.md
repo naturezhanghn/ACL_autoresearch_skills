@@ -188,6 +188,17 @@ plan launches with `scripts/gpu_plan.py`. Never terminate another user's
 process. If a co-resident job yields at launch, account for that behavior
 explicitly; cap allocation only against a fixed occupant.
 
+### Optional program-driven fixed-budget mode
+
+For a single-GPU model-training loop with one editable file and a fixed
+wall-clock budget, read `references/program-driven-research.md`, start the
+human-owned program from `assets/program.md.template`, and use
+`assets/program-driven-contract.example.yaml`. The contract adds
+`program_file`, `editable_paths`, `readonly_paths`, `fixed_budget_seconds`, and
+`budget_tolerance_seconds`; `scripts/metric_loop.py` rejects read-only edits
+and reverts runs outside the budget window. This is an optional model-research
+accelerator, not a replacement for the normal ACL experiment design.
+
 Write the experiments section only after the results and Method agree.
 
 ## Phase 4: Tables and Figures
@@ -342,6 +353,9 @@ Idea and data:
 Execution and evidence:
 
 - `references/experiment-loop.md`: bounded metric-improvement loop.
+- `references/program-driven-research.md`: optional single-GPU,
+  program-driven, fixed-budget experiment mode adapted from
+  `karpathy/autoresearch`.
 - `references/gpu-orchestration.md`: accelerator scheduling, co-residency, and telemetry.
 - `references/stats-and-logging.md`: canonical statistics and provenance.
 - `references/math-derivation.md`: formal derivation and executable math checks.
@@ -369,6 +383,8 @@ Companions and assets:
 - `../acl-data-collection/SKILL.md`: bounded Apify collection for ACL datasets.
 - `assets/acl-style-files-master/`: bundled official ACL LaTeX style files.
 - `assets/experiment-contract.example.yaml`: experiment search/acceptance contract.
+- `assets/program-driven-contract.example.yaml`: fixed-budget program contract.
+- `assets/program.md.template`: human-owned research-org template.
 - `assets/derivation-spec.example.yaml`: derivation, assumptions, checks, and paper map.
 - `assets/idea-lab.example.yaml`: Idea Lab report schema.
 - `assets/ideas-manifest.example.yaml`: optional ordered idea manifest.

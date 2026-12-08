@@ -1,0 +1,25 @@
+schema_version: "1.0"
+goal: Improve the fixed-budget model metric on the approved development split.
+program_file: program.md
+editable_paths:
+  - train.py
+readonly_paths:
+  - prepare.py
+  - eval.py
+  - data/
+fixed_budget_seconds: 300
+budget_tolerance_seconds: 30
+search_metric: val_bpb
+acceptance_metric: heldout_val_bpb
+direction: lower_is_better
+verify: uv run train.py
+guard:
+  - uv run python -m compileall -q train.py
+holdout_verify: uv run eval_holdout.py
+iterations: 100
+min_delta: 0.0005
+metric_regex: 'val_bpb:\s*([0-9.]+)'
+command_timeout_sec: 420
+repo_root: .
+success_predicate: heldout_val_bpb improves over the frozen baseline after independent verification.
+notes: Replace the example files and commands with project-specific paths. Keep the evaluation harness and split read-only.

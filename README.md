@@ -73,7 +73,7 @@ acl-autoresearch（总控）
 
 | 技能 | 层次 | 作用 |
 |---|---|---|
-| `acl-autoresearch` | 总控 | 从 idea 到论文的完整流水线，串联数据、实验、图表、写作、引用审计和模拟审稿。 |
+| `acl-autoresearch` | 总控 | 从 idea 到论文的完整流水线，串联数据、实验、图表、写作、引用审计和模拟审稿；也支持固定预算的 program-driven 单卡实验。 |
 | `acl-data-collection` | 专用 | 构建有界、许可清晰、可复现的数据集，包含来源、快照、划分和泄漏检查。 |
 | `acl-paper-figures` | 专用 | 画 teaser、framework，以及主结果、消融、分布、校准等数据结果展示图。 |
 | `acl-paper-writing` | 专用 | 用 ACL LaTeX 起草或改写标题、摘要、引言、方法、实验和图注。 |

@@ -26,6 +26,12 @@ author-facing report is `reviews/arr_readiness.md`. It tells the author either
 “ready to take to ARR” or “continue revising.” It never submits, uploads, or
 contacts OpenReview/ARR.
 
+`program-driven` is not a separate pipeline archetype. It is an execution mode
+of the `experiment` hop, configured with
+`assets/program-driven-contract.example.yaml`; the normal `analysis`,
+`paper_gate`, `citation_audit`, `independent_review`, and `arr_readiness` hops
+remain in force.
+
 For every pipeline that reaches `arr_readiness` (`idea-to-paper`,
 `paper-ready`, `citation-audit`, and `submission-ready`), acceptance must be
 linked to deterministic gate receipts rather than prose alone. The orchestrator

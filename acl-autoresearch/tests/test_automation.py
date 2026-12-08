@@ -48,6 +48,23 @@ def init_repo(repo: Path) -> None:
     run(["git", "commit", "-m", "initial"], repo)
 
 
+def init_program_repo(repo: Path) -> None:
+    run(["git", "init", "-b", "main"], repo)
+    run(["git", "config", "user.name", "Test User"], repo)
+    run(["git", "config", "user.email", "test@example.com"], repo)
+    (repo / "train.py").write_text("0.5\n", encoding="utf-8")
+    (repo / "prepare.py").write_text(
+        "import time\nfrom pathlib import Path\n"
+        "time.sleep(1.0)\n"
+        "print(Path('train.py').read_text().strip())\n",
+        encoding="utf-8",
+    )
+    (repo / "program.md").write_text("# program\n", encoding="utf-8")
+    (repo / "README.md").write_text("program repo\n", encoding="utf-8")
+    run(["git", "add", "."], repo)
+    run(["git", "commit", "-m", "initial"], repo)
+
+
 class MetricLoopTest(unittest.TestCase):
     def test_keep_revert_holdout_and_summary(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -144,6 +161,80 @@ class MetricLoopTest(unittest.TestCase):
             self.assertIn("outside Scope", result.stderr)
             self.assertNotEqual(git(repo, "status", "--porcelain"), "")
 
+    def test_program_mode_readonly_and_fixed_budget(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            repo.mkdir()
+            init_program_repo(repo)
+            config = {
+                "goal": "program-driven fixed budget",
+                "program_file": "program.md",
+                "editable_paths": ["train.py"],
+                "readonly_paths": ["prepare.py"],
+                "fixed_budget_seconds": 1,
+                "budget_tolerance_seconds": 1.0,
+                "search_metric": "score",
+                "direction": "higher_is_better",
+                "verify": f"{sys.executable} prepare.py",
+                "holdout_verify": f"{sys.executable} prepare.py",
+                "iterations": 2,
+                "min_delta": 0.01,
+            }
+            config_path = Path(temp) / "program.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            run_dir = repo / "logs" / "program-loop-001"
+            init = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "init",
+                 "--config", str(config_path), "--run-dir", str(run_dir)],
+                repo,
+            )
+            self.assertIn('"baseline_metric": 0.5', init.stdout)
+
+            (repo / "train.py").write_text("0.6\n", encoding="utf-8")
+            kept = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "run-iteration",
+                 "--run-dir", str(run_dir), "--description", "better value"],
+                repo,
+            )
+            self.assertIn('"status": "keep"', kept.stdout)
+
+            (repo / "prepare.py").write_text("print('tampered')\n", encoding="utf-8")
+            blocked = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "run-iteration",
+                 "--run-dir", str(run_dir), "--description", "edit evaluator"],
+                repo,
+                check=False,
+            )
+            self.assertEqual(blocked.returncode, 2)
+            self.assertIn("read-only", blocked.stderr)
+
+    def test_program_mode_budget_mismatch_blocks_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            repo.mkdir()
+            init_program_repo(repo)
+            config = {
+                "goal": "reject a non-budgeted baseline",
+                "editable_paths": ["train.py"],
+                "fixed_budget_seconds": 3,
+                "budget_tolerance_seconds": 0.2,
+                "search_metric": "score",
+                "direction": "higher_is_better",
+                "verify": f"{sys.executable} -c \"print(0.5)\"",
+                "iterations": 1,
+            }
+            config_path = Path(temp) / "program.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            run_dir = repo / "logs" / "program-loop-002"
+            failed = run(
+                [sys.executable, str(SCRIPTS / "metric_loop.py"), "init",
+                 "--config", str(config_path), "--run-dir", str(run_dir)],
+                repo,
+                check=False,
+            )
+            self.assertEqual(failed.returncode, 2)
+            self.assertIn("budget_mismatch", failed.stderr)
+
 
 class ContractTest(unittest.TestCase):
     def test_normalize_search_metric_and_guard_list(self) -> None:
@@ -177,6 +268,42 @@ class ContractTest(unittest.TestCase):
             normalized = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(normalized["acceptance_metric"], "test_score")
             self.assertEqual(normalized["guard"], [f"{sys.executable} -c \"raise SystemExit(0)\""])
+
+    def test_program_contract_normalizes_paths_and_budget(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            contract = base / "program-contract.json"
+            output = base / "normalized.json"
+            contract.write_text(
+                json.dumps(
+                    {
+                        "goal": "fixed-budget program",
+                        "program_file": "program.md",
+                        "editable_paths": ["train.py"],
+                        "readonly_paths": ["prepare.py"],
+                        "fixed_budget_seconds": 120,
+                        "budget_tolerance_seconds": 10,
+                        "search_metric": "val_bpb",
+                        "direction": "lower_is_better",
+                        "verify": f"{sys.executable} -c \"print(0.5)\"",
+                        "holdout_verify": f"{sys.executable} -c \"print(0.5)\"",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            run(
+                [sys.executable, str(SCRIPTS / "experiment_contract.py"), "normalize",
+                 "--contract", str(contract), "--output", str(output), "--require-holdout"],
+                base,
+            )
+            normalized = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(normalized["scope"], ["train.py"])
+            self.assertEqual(normalized["editable_paths"], ["train.py"])
+            self.assertIn("prepare.py", normalized["readonly_paths"])
+            self.assertIn("program.md", normalized["readonly_paths"])
+            self.assertEqual(normalized["fixed_budget_seconds"], 120)
+            self.assertEqual(normalized["budget_tolerance_seconds"], 10.0)
+            self.assertGreaterEqual(normalized["command_timeout_sec"], 130)
 
 
 class OrchestratorTest(unittest.TestCase):

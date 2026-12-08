@@ -156,6 +156,12 @@ candidate commits remain in history through `git revert`; they are not erased.
 `pending_verify`; the ACL orchestrator may still require its independent
 verification hop.
 
+For a single-GPU, single-file training loop with a fixed wall-clock budget, use
+the optional program-driven contract fields (`editable_paths`,
+`readonly_paths`, `fixed_budget_seconds`, `budget_tolerance_seconds`) described
+in `program-driven-research.md`. The same metric loop enforces the edit surface
+and budget window.
+
 After the loop:
 
 ```bash

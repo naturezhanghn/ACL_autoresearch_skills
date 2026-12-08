@@ -63,6 +63,10 @@ def validate_config(raw: dict[str, Any]) -> dict[str, Any]:
         "schema_version": SCHEMA_VERSION,
         "goal": normalized["goal"],
         "scope": normalized["scope"],
+        "readonly_paths": normalized["readonly_paths"],
+        "program_file": normalized.get("program_file", ""),
+        "fixed_budget_seconds": normalized.get("fixed_budget_seconds"),
+        "budget_tolerance_seconds": normalized["budget_tolerance_seconds"],
         "metric": normalized["search_metric"],
         "search_metric": normalized["search_metric"],
         "acceptance_metric": normalized["acceptance_metric"],
@@ -221,6 +225,10 @@ def write_handoff(run_dir: Path, state: dict[str, Any]) -> None:
             "goal": state["goal"],
             "search_metric": state.get("search_metric", state["metric"]),
             "acceptance_metric": state.get("acceptance_metric", ""),
+            "program_file": state.get("program_file", ""),
+            "readonly_paths": state.get("readonly_paths", []),
+            "fixed_budget_seconds": state.get("fixed_budget_seconds"),
+            "budget_tolerance_seconds": state.get("budget_tolerance_seconds", 30.0),
             "direction": state["direction"],
             "iteration": state["iteration"],
             "best_metric": state["best_metric"],
@@ -278,6 +286,15 @@ def measure(
                 result["guard"] = "fail"
                 result["error"] = "guard_failed"
                 break
+    if result["error"] is None and config.get("fixed_budget_seconds") is not None:
+        budget = float(config["fixed_budget_seconds"])
+        tolerance = float(config.get("budget_tolerance_seconds", 30.0))
+        low, high = max(0.0, budget - tolerance), budget + tolerance
+        if not low <= verify_elapsed <= high:
+            result["error"] = (
+                f"budget_mismatch: {verify_elapsed:.3f}s outside "
+                f"[{low:.3f}, {high:.3f}]"
+            )
     return result
 
 
@@ -300,6 +317,10 @@ def cmd_init(args: argparse.Namespace) -> int:
         "created_at": utc_now(),
         "updated_at": utc_now(),
         "goal": config["goal"],
+        "program_file": config["program_file"],
+        "readonly_paths": config["readonly_paths"],
+        "fixed_budget_seconds": config["fixed_budget_seconds"],
+        "budget_tolerance_seconds": config["budget_tolerance_seconds"],
         "metric": config["metric"],
         "search_metric": config["search_metric"],
         "acceptance_metric": config["acceptance_metric"],
@@ -354,6 +375,13 @@ def cmd_run_iteration(args: argparse.Namespace) -> int:
         write_handoff(run_dir, state)
         print(json.dumps({"status": "no-op", "iteration": state["iteration"]}, indent=2))
         return 0
+    readonly = [
+        path
+        for path in changes
+        if config.get("readonly_paths") and in_scope(path, config["readonly_paths"])
+    ]
+    if readonly:
+        raise RuntimeError(f"changes touch read-only paths: {readonly}")
     outside = [path for path in changes if not in_scope(path, config["scope"])]
     if outside:
         raise RuntimeError(f"changes outside Scope: {outside}")
@@ -366,6 +394,8 @@ def cmd_run_iteration(args: argparse.Namespace) -> int:
     delta = 0.0
     if measured["error"] == "guard_failed":
         status = "guard-fail"
+    elif measured["error"] and measured["error"].startswith("budget_mismatch"):
+        status = "budget-error"
     elif measured["error"]:
         status = "crash" if measured["error"].startswith("verify_exit") else "metric-error"
     else:
@@ -463,6 +493,9 @@ def cmd_summary(args: argparse.Namespace) -> int:
         "idea": state["goal"],
         "search_metric": state.get("search_metric", state["metric"]),
         "acceptance_metric": state.get("acceptance_metric", ""),
+        "program_file": state.get("program_file", ""),
+        "fixed_budget_seconds": state.get("fixed_budget_seconds"),
+        "budget_tolerance_seconds": state.get("budget_tolerance_seconds", 30.0),
         "success_predicate": state.get("success_predicate", ""),
         "iterations_run": state["iteration"],
         "baseline": baseline,

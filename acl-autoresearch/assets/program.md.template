@@ -1,0 +1,87 @@
+# Program-Driven Research Run
+
+## Run identity
+
+```text
+run_tag: <tag>
+approved_budget: <n> iterations or <n> hours
+owner: <human owner>
+```
+
+This file is human-owned. Read it before every loop. Do not edit it during an
+experiment iteration.
+
+## Objective
+
+```text
+goal: <one measurable objective>
+primary_metric: <metric>
+direction: lower_is_better | higher_is_better
+fixed_budget_seconds: <seconds>
+budget_tolerance_seconds: <seconds>
+```
+
+## Edit surface
+
+```text
+editable_paths:
+  - <one training, inference, or method file>
+readonly_paths:
+  - <data preparation>
+  - <evaluation harness>
+  - <split manifest>
+  - program.md
+```
+
+If a proposed change needs a file outside `editable_paths`, stop and ask the
+human to revise the contract. Do not widen the edit surface silently.
+
+## Baseline
+
+Run the unmodified code first. Record the baseline metric, elapsed time, peak
+memory, commit, and exact command. A baseline outside the fixed-budget window
+is a setup failure, not a result.
+
+## Loop
+
+1. Read the current state and the previous ledger.
+2. Make one scoped change in `editable_paths`.
+3. Commit the change with a short experiment message.
+4. Run the fixed-budget verify command.
+5. Parse the metric and run the guards.
+6. Keep a real gain above `min_delta`; otherwise revert it.
+7. Record the outcome in the canonical `results.tsv`.
+8. Repeat until the approved budget expires or a stop condition is reached.
+
+## Simplicity rule
+
+Prefer the simpler implementation when the metric is equal or the gain is
+negligible. Deleting code without hurting the metric is a successful
+simplification. Do not keep a complex patch for a noise-sized gain.
+
+## Crash and timeout rule
+
+- Record a crash with its error type and command; do not hide it.
+- Fix a trivial typo or missing import and rerun once.
+- Discard an idea that fails repeatedly.
+- A run outside the fixed-budget tolerance is `budget-error`, not an
+  improvement.
+
+## Stop conditions
+
+Stop when the approved iteration or wall-clock budget expires, when the
+holdout rejects the claim, or when the human stops the run. Do not ask for
+permission inside an already approved budget; do not continue after it.
+
+## Safety
+
+- Do not install packages.
+- Do not modify the evaluation harness, split, or budget.
+- Do not push, publish, upload, or contact a venue.
+- Keep credentials in runtime environment variables only.
+
+## Handoff
+
+Write the canonical ledger, the accepted commit, the holdout result, the
+comparison command, and the proposed paper claim. The paper claim still needs
+the normal ACL evidence and readiness gates.

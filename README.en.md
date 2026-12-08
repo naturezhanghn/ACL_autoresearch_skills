@@ -73,7 +73,7 @@ acl-autoresearch (orchestrator)
 
 | Skill | Level | Role |
 |---|---|---|
-| `acl-autoresearch` | Orchestrator | End-to-end idea-to-paper pipeline connecting data, experiments, figures, writing, citation audit, and mock review. |
+| `acl-autoresearch` | Orchestrator | End-to-end idea-to-paper pipeline connecting data, experiments, figures, writing, citation audit, and mock review; also supports fixed-budget program-driven single-GPU experiments. |
 | `acl-data-collection` | Specialist | Build a bounded, licensed, reproducible dataset with provenance, snapshots, splits, and leakage checks. |
 | `acl-paper-figures` | Specialist | Draw teaser/framework concept figures plus data/result figures such as main results, ablations, distributions, and calibration. |
 | `acl-paper-writing` | Specialist | Draft or rewrite the title, abstract, introduction, method, experiments, and captions in ACL LaTeX. |

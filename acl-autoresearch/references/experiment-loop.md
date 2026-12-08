@@ -36,6 +36,13 @@ guided_fraction: 0.5
 
 - `metric` is accepted as a legacy alias for `search_metric`.
 - `scope` is enforced against all tracked and untracked changes.
+- `editable_paths` is an alias for `scope`; use one of the two.
+- `readonly_paths` must not change during an iteration.
+- `program_file` is treated as read-only during the loop.
+- `fixed_budget_seconds` and `budget_tolerance_seconds` make successful runs
+  comparable within a fixed wall-clock window. The timer covers the whole
+  verify process, including startup and evaluation; set the tolerance to cover
+  that overhead.
 - `verify` must emit one finite number.
 - Every `guard` command must exit 0 for a keep.
 - `holdout_verify` is acceptance evidence and must not be used to choose changes.
@@ -43,6 +50,19 @@ guided_fraction: 0.5
 - When a candidate ties the incumbent metric, prefer the simpler patch only if
   the agent can justify it from the diff; the helper itself keeps only a metric
   gain above `min_delta`.
+
+### Program-driven fixed-budget mode
+
+For a single-GPU model-training loop with a small edit surface and a fixed
+wall-clock budget, use
+[`assets/program-driven-contract.example.yaml`](../assets/program-driven-contract.example.yaml)
+with [`assets/program.md.template`](../assets/program.md.template). The machine
+contract adds `program_file`, `editable_paths`, `readonly_paths`,
+`fixed_budget_seconds`, and `budget_tolerance_seconds`; `metric_loop.py`
+rejects read-only edits and reverts successful-looking runs whose duration falls
+outside the budget window. Read
+[`program-driven-research.md`](program-driven-research.md) for when this mode
+is appropriate and how it hands off to the paper.
 
 The example is also available at `assets/experiment-contract.example.yaml`.
 Validate the contract first with

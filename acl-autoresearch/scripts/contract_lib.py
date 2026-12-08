@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,11 @@ ALLOWED_FIELDS = {
     "schema_version",
     "goal",
     "scope",
+    "editable_paths",
+    "readonly_paths",
+    "program_file",
+    "fixed_budget_seconds",
+    "budget_tolerance_seconds",
     "search_metric",
     "metric",
     "acceptance_metric",
@@ -121,6 +127,19 @@ def _scope(value: Any) -> list[str]:
     return items
 
 
+def _path_list(value: Any, key: str) -> list[str]:
+    if value in (None, ""):
+        return []
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        raise ContractError(f"{key} must be a string or list of strings")
+    items = [item.strip() for item in value if isinstance(item, str) and item.strip()]
+    if len(items) != len(value):
+        raise ContractError(f"{key} entries must be non-empty strings")
+    return items
+
+
 def _guard_commands(value: Any) -> list[str]:
     if value in (None, ""):
         return []
@@ -158,7 +177,12 @@ def normalize_contract(
         raise ContractError("use search_metric or the legacy metric alias, not both")
 
     goal = _non_empty_string(raw, "goal")
-    scope = _scope(raw.get("scope"))
+    if "scope" in raw and "editable_paths" in raw:
+        raise ContractError("use scope or editable_paths, not both")
+    scope_value = raw.get("scope", raw.get("editable_paths"))
+    if scope_value is None:
+        raise ContractError("scope or editable_paths is required")
+    scope = _scope(scope_value)
     search_metric = raw.get("search_metric") or raw.get("metric")
     if not isinstance(search_metric, str) or not search_metric.strip():
         raise ContractError("search_metric (or legacy metric) must be a non-empty string")
@@ -178,23 +202,54 @@ def normalize_contract(
     min_delta = float(raw.get("min_delta", 0.0))
     if min_delta < 0:
         raise ContractError("min_delta must be non-negative")
-    timeout = int(raw.get("command_timeout_sec", 1800))
+    fixed_budget_raw = raw.get("fixed_budget_seconds")
+    fixed_budget: int | None = None
+    if fixed_budget_raw is not None:
+        try:
+            fixed_budget = int(fixed_budget_raw)
+        except (TypeError, ValueError) as exc:
+            raise ContractError("fixed_budget_seconds must be an integer") from exc
+        if fixed_budget < 1:
+            raise ContractError("fixed_budget_seconds must be positive")
+    tolerance = float(raw.get("budget_tolerance_seconds", 30.0))
+    if tolerance < 0:
+        raise ContractError("budget_tolerance_seconds must be non-negative")
+    timeout_raw = raw.get("command_timeout_sec")
+    if timeout_raw is None:
+        timeout = (
+            1800
+            if fixed_budget is None
+            else int(math.ceil(fixed_budget + tolerance + 60))
+        )
+    else:
+        timeout = int(timeout_raw)
     if timeout < 1:
         raise ContractError("command_timeout_sec must be positive")
+    if fixed_budget is not None and timeout < fixed_budget + tolerance:
+        raise ContractError(
+            "command_timeout_sec must be at least fixed_budget_seconds + budget_tolerance_seconds"
+        )
 
     holdout_verify = str(raw.get("holdout_verify", "")).strip()
     if require_holdout and not holdout_verify:
         raise ContractError("holdout_verify is required before acceptance")
     acceptance_metric = str(raw.get("acceptance_metric", "")).strip()
     success_predicate = str(raw.get("success_predicate", "")).strip()
+    program_file = str(raw.get("program_file", "")).strip()
+    readonly_paths = _path_list(raw.get("readonly_paths"), "readonly_paths")
+    if program_file and program_file not in readonly_paths:
+        readonly_paths.append(program_file)
     if holdout_verify:
         screen_command(holdout_verify, "holdout_verify")
     screen_command(verify, "verify")
 
-    return {
+    result = {
         "schema_version": SCHEMA_VERSION,
         "goal": goal,
         "scope": scope,
+        "editable_paths": scope,
+        "readonly_paths": readonly_paths,
+        "budget_tolerance_seconds": tolerance,
         "search_metric": search_metric.strip(),
         "acceptance_metric": acceptance_metric,
         "direction": direction,
@@ -211,3 +266,8 @@ def normalize_contract(
         "guided_fraction": guided_fraction,
         "notes": str(raw.get("notes", "")).strip(),
     }
+    if program_file:
+        result["program_file"] = program_file
+    if fixed_budget is not None:
+        result["fixed_budget_seconds"] = fixed_budget
+    return result

@@ -27,11 +27,13 @@ skills:
   stage: idea-to-paper
   entrypoint: acl-autoresearch/SKILL.md
   summary: End-to-end research pipeline with evidence gates, experiments, writing,
-    audits, an exactly-8-page ARR readiness report, and artifact logging.
+    optional fixed-budget program-driven experiments, audits, an exactly-8-page ARR
+    readiness report, and artifact logging.
   triggers:
   - start from a research idea
   - run the full autoresearch pipeline
   - design experiments and GPU execution
+  - run a fixed-budget single-GPU program-driven experiment loop
   - produce an ACL paper and artifact package
   - run the ARR readiness check
   upstream: []
