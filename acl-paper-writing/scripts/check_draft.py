@@ -12,9 +12,7 @@ from style_metrics import metrics, strip_latex
 
 TEMPLATE_PATTERNS = [
     (
-        r"\\(?:input|include)\{[^}]*preamble(?:\.tex)?\}"
-        r"|sec/0_abstract|sec/1_intro|\\strip\b"
-        r"|\\documentclass(?:\[[^\]]*\])?\{cvpr\}",
+        r"\\documentclass(?:\[[^\]]*\])?\{cvpr\}",
         "non-ACL template structure",
     ),
     (r"\\usepackage(?:\[[^\]]*\])?\{neurips\}", "non-ACL template package"),
@@ -73,7 +71,7 @@ def check_file(path: Path) -> list[tuple[str, str]]:
     if ("abstract" in name or "intro" in name) and re.search(
         DEFENSIVE_PATTERN, clean, re.I
     ):
-        issues.append(("ERROR", "defensive disclaimer in abstract/introduction"))
+        issues.append(("WARN", "Check whether the qualification defines the result or repeats a caveat"))
     if "abstract" in name:
         if not 120 <= m["words"] <= 320:
             issues.append(("WARN", f"abstract has {m['words']} words; aim for 150-250"))

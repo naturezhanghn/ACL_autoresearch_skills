@@ -653,6 +653,15 @@ class StageGateTest(unittest.TestCase):
                  "--status", "done", "--artifact", "review.md"],
                 base,
             )
+            missing = run(
+                [sys.executable, str(SCRIPTS / "run_state.py"), "accept",
+                 "--state", str(state), "--phase", "idea_review", "--verdict-id", "gate:2",
+                 "--reviewer", "deterministic:test", "--reviewer-kind", "deterministic"],
+                base, check=False,
+            )
+            self.assertNotEqual(missing.returncode, 0)
+            (base / "logs/idea_lab").mkdir(parents=True)
+            (base / "logs/idea_lab/idea_gate.json").write_text('{"verdict":"PASS"}')
             run(
                 [sys.executable, str(SCRIPTS / "run_state.py"), "accept",
                  "--state", str(state), "--phase", "idea_review",

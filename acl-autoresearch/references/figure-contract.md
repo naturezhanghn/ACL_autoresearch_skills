@@ -6,24 +6,9 @@ Use this reference before planning or drawing any paper figure. It borrows the
 planning discipline of the figure specification and the figure plan of the ACL
 writing skill without making any external renderer a dependency.
 
-## 1. Brief, Facts, Spec
+## 1. Plan the figure against a claim
 
-For every major figure write:
-
-```text
-docs/figure/brief.md
-docs/figure/facts.md
-docs/figure/spec.md
-```
-
-- `brief.md`: the one sentence a reader must take away, the reader, the paper
-  claim, the width, and what the figure must not imply.
-- `facts.md`: every object, count, direction, connection, label, and source.
-- `spec.md`: panels, components, relations, color roles, negative constraints.
-
-Do not draw a mechanism before its facts are written. An unknown mechanism is
-drawn dashed or left as a placeholder; it is not filled with a plausible-looking
-box.
+In `docs/figure/spec.yaml`, record the claim, source, panels, final width, caption takeaway and what the figure could falsely imply. Link a larger brief or facts file when the mechanism needs it. Unknown steps stay pending until their inputs and outputs are verified.
 
 ## 2. One Claim per Figure
 

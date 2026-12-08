@@ -10,8 +10,7 @@ output is evidence for a dataset or evaluation, not an unbounded web dump.
 
 ## Scope And Handoff
 
-Use this skill only after the parent research workflow has approved a data route
-and identified:
+Start from a bounded collection request or a data gap identified by the research orchestrator. Define the following before acquisition:
 
 - the research construct and unit of analysis;
 - the target population and language scope;
@@ -20,8 +19,7 @@ and identified:
 - the license and redistribution boundary.
 
 This skill produces the raw snapshot, normalized records, provenance, dataset
-card, and collection log. The parent `acl-autoresearch` data gate decides whether
-the resulting artifact is admissible for experiments.
+card, and collection log. Report which research question, population and evaluation the artifact supports. In a full run, the orchestrator uses this report at its data gate.
 
 ## Non-Negotiables
 
@@ -163,8 +161,7 @@ Write a script that:
 5. removes or masks personal data according to the approved protocol;
 6. filters by the collection contract;
 7. routes ambiguous records to `quarantine.jsonl`;
-8. writes `train.jsonl`, `dev.jsonl`, and `test.jsonl` only after the parent data
-   gate approves the split.
+8. materializes provisional splits by the specified grouping key and records counts, hashes and overlap. Freeze the splits for experiments after leakage and licensing checks.
 
 Run the script on the pilot snapshot before the full collection.
 

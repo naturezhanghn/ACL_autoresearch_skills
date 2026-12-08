@@ -7,7 +7,7 @@ The introduction is usually 800-1,000 words in an 8-page ACL long paper. It esta
 1. **Concrete problem.** Start with the task, the input/output, and a real failure or measurement question. Avoid generic field background.
 2. **Closest-work gap.** Credit the strongest prior line of work, then state the specific missing capability, measurement, or assumption.
 3. **Idea and method.** State the observation or mechanism in plain language. Explain why it addresses the gap.
-4. **Evidence and contributions.** Give the headline result and two or three contributions that the paper actually supports.
+4. **Evidence and contributions.** Give the headline result and the contributions that follow from distinct pieces of evidence.
 
 ## Paragraph Plan
 
@@ -38,7 +38,7 @@ Not every paper needs all six. A resource paper may spend two paragraphs on meas
 - Do not begin with "Large language models have attracted increasing attention."
 - Do not list every related paper; leave detailed comparison to Related Work.
 - Do not undermine the contribution with apologies or repeated disclaimers.
-- State limitations in the Limitations section, not in the opening.
+- Place conditions that bound an opening claim alongside it. Develop remaining threats to validity in Limitations.
 - Every contribution must map to a section, table, figure, or saved result.
 - Keep terminology consistent with the abstract and method.
 

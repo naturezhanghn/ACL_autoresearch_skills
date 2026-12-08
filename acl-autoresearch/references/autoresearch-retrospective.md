@@ -44,9 +44,7 @@ They expose gains caused by class imbalance, candidate ordering, or availability
 
 ### Retained negative results
 
-A null result is publishable only when it overturns a citable belief or
-invalidates a deployed practice, and the data, metric, and failure analysis are
-real. Hiding a null behind a composite score makes the evidence untrustworthy.
+State the estimate and its uncertainty for the planned comparison. A null result can delimit an effect or leave its direction unresolved. Explain which decision changes under that evidence and preserve component scores when reporting a composite.
 
 ### Exact accounting and independent review
 

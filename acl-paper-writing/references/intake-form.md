@@ -1,6 +1,6 @@
 # Intake Form
 
-The form in `assets/intake_form.html` is in English, works offline, and exports JSON; `scripts/intake_to_brief.py` turns the JSON into this structure. The form marks five fields as required (one-line claim, task, observable failure, method components, headline results) and eight as recommended (prior approach, reason for failure, insight, closest work, concrete example, efficiency, surprising aspect, handle). The rest is optional, with a paste box for method and experiment material. The brief lists missing recommended fields separately: ask once, in one message, then continue with `[TODO]`. The table below is the full checklist the skill works from.
+The form in `assets/intake_form.html` is in English, works offline, and exports JSON; `scripts/intake_to_brief.py` turns the JSON into this structure. The form marks five fields as required (one-line claim, task, observed gap, method components, headline results) and eight as recommended (prior approach, reason for failure, insight, closest work, concrete example, efficiency, surprising aspect, handle). The rest is optional, with a paste box for method and experiment material. The brief lists missing recommended fields separately: ask once, in one message, then continue with `[TODO]`. The table below is the full checklist the skill works from.
 
 Fill this from what the user provides. Ask for missing **required** fields in one compact message; never invent them.
 
@@ -24,7 +24,7 @@ Fill this from what the user provides. Ask for missing **required** fields in on
 | S0b | **Concrete example** | One instance a reader can picture: an input that breaks prior work, a user request, a striking number |
 | S0c | **The tension** | What makes the problem hard or surprising: two goals in conflict, an obvious fix that fails, a belief the results contradict |
 | S0d | **What it changes** | What should readers believe after this paper that they did not before? (“X is unnecessary”, “the common explanation is wrong”, “Y now works at scale”) |
-| S1 | **Limitations / failure cases** | Kept out of the Abstract/Introduction; used for scoping claims and listed in report.md for the Limitations section |
+| S1 | **Limitations / failure cases** | State claim-defining boundaries alongside the result; record remaining threats for Limitations |
 | S2 | **Figure 1 plan** | What the teaser shows (failure of prior work vs. ours? overview?) |
 | S3 | **Secondary findings** | Ablation insights, surprising results, transfer to other tasks |
 | S4 | **Target venue and page limit** | Affects length and tone |
@@ -51,7 +51,7 @@ Fill this from what the user provides. Ask for missing **required** fields in on
 **Evidence**: On [benchmark], [metric] [ours] vs [baseline] = [numbers] (Table [k]); ablation: [finding] (Table [m]).
 **Handle / example / tension**: [term]; [one concrete example]; [what makes it hard or surprising].
 **What it changes**: [the belief or practice this work changes].
-**Limitations (for the Limitations section)**: Fails when [...]; costs [...].
+**Result conditions and remaining limitations**: Fails when [...]; costs [...].
 **Figure 1**: [what it shows].
 **Venue / length**: [ACL/ARR, 8 pages].
 ```

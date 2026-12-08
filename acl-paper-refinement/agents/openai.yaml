@@ -1,6 +1,6 @@
 interface:
   display_name: "ACL Paper Refinement"
-  short_description: "Review triage, evidence alignment, rewrite, figures, exactly-8-page ARR readiness, and submission packaging for ACL/ARR"
-  default_prompt: "Use $acl-paper-refinement to turn this ACL/ARR paper and review packet into one evidence-bounded 8-page PDF and an ARR readiness verdict for the author."
+  short_description: "Review triage, evidence alignment, rewrite, figures, page and ARR checks, and submission packaging for ACL/ARR"
+  default_prompt: "Use $acl-paper-refinement to trace the main claim through the working manuscript, revise affected sections and verify the rebuilt paper."
 policy:
   allow_implicit_invocation: true

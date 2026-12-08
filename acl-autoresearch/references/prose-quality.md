@@ -37,7 +37,7 @@ When the evidence is weaker than the original story, use this decision ladder:
 
 1. delete material unrelated to the central claim;
 2. narrow the claim to the condition the evidence supports;
-3. change to an evaluation dimension that reflects the actual contribution;
+3. report the prespecified outcome and identify analyses motivated by its result as exploratory;
 4. describe a real trade-off or application boundary;
 5. reorganize experiments so the strongest evidence carries the main result;
 6. restructure the paper around the result that is actually established;

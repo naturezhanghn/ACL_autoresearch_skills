@@ -51,14 +51,7 @@ independent human reviewers.
 
 ## Human validation
 
-When a full audit is infeasible, use a stratified sample of 150-300 items and
-state the sampling frame. Report at least two annotators and agreement or
-Cohen's kappa when human labels are collected. Separate:
-
-- valid output missed by the automatic matcher;
-- genuinely wrong output;
-- valid output outside the collected set;
-- unjudgeable item.
+When annotation quality could change the conclusion, define the sampling frame and choose a sample size appropriate to the needed precision. Report how many annotators actually worked, their instructions, and how disagreement was assessed. For a reference-based matcher, distinguish missed valid answers, genuinely incorrect answers, answers outside the reference set and unjudgeable items.
 
 Report false-positive and false-negative directions. A blank protocol template
 is acceptable when human work is unavailable; an invented kappa or corrected

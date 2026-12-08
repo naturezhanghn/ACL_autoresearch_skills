@@ -2,6 +2,10 @@
 
 This page expands the five skills into executable stages. Each skill's `SKILL.md` is the entry point; scripts live in that skill's `scripts/` directory. Use `python3 -B <script> --help` for exact options.
 
+## Entry for an existing manuscript
+
+Start from the working project named by the author. Resolve the main LaTeX file, its included sections, bibliography, figures and tables. Preserve the last released PDF as a comparison. Identify the question, comparison and population behind the main conclusion. Route a changed measurement to analysis, a graphical discrepancy to figures, and a wording discrepancy to writing. Recompile the working manuscript after edits. Run the final delivery checks when preparing the submission package.
+
 ## Orchestrator Stages
 
 | Stage | Input from the previous step | Entry point and decision | Output and next step |
@@ -44,4 +48,4 @@ This page expands the five skills into executable stages. Each skill's `SKILL.md
 
 ## Example Handoff
 
-A reviewer asks for results by language. Refinement first links the concern to the affected claims. The orchestrator confirms that predictions contain language, gold, model version, and split, then computes per-language metrics with the same denominator. Figures uses that table and interval definition to choose a comparison plot or slice heatmap. Writing updates the caption and Experiments section. Refinement checks the numbers against the original table and rebuilds the PDF. If a slice lacks real records, the table and caption state the coverage limit.
+A reviewer asks for results by language. Refinement first links the concern to the affected claims. The orchestrator confirms that predictions contain language, gold, model version, and split, then computes per-language metrics with the same inclusion rule and reports each language’s denominator. Figures uses that table and interval definition to choose a comparison plot or slice heatmap. Writing updates the caption and Experiments section. Refinement checks the numbers against the original table and rebuilds the PDF. If a slice lacks real records, the table and caption state the coverage limit.

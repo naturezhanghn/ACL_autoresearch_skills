@@ -1,6 +1,6 @@
 # GPU Orchestration and Co-Residency
 
-Use all GPUs made available by the user. Co-resident workloads are respected and never killed.
+Apply this branch to accelerator jobs. Choose device count from the workload, memory requirements and authorized compute budget. Co-resident workloads are respected and never killed.
 
 ## 1. Inspect Before Launch
 

@@ -16,12 +16,7 @@ Keep deployable policies and diagnostics visually distinct.
 
 ## Captions
 
-Every caption states:
-
-- the comparison set and sample size;
-- the uncertainty unit;
-- whether the point is deployable or diagnostic;
-- any omitted endpoint, retriever, model, or family.
+For a mechanism diagram, identify inputs, transformations and arrows. For a result plot, give the comparison, denominator, uncertainty unit and any omitted condition that affects interpretation. In a policy plot, distinguish deployable points from diagnostics.
 
 Figure numbers, table numbers, and prose numbers must come from the same result
 version.

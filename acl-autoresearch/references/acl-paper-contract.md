@@ -4,7 +4,7 @@ Read before drafting, figure generation, citation audit, compilation, and final 
 
 ## 1. Template and Review Mode
 
-Use the bundled official template at
+For an existing manuscript retain its working main file, bibliography and build command. For a new manuscript use the bundled official template at
 `../assets/acl-style-files-master/` (relative to this reference file). Prepare the
 paper directory with:
 
@@ -13,7 +13,7 @@ python3 scripts/setup_acl_template.py --target <idea-dir>/paper --engine latex
 ```
 
 The full upstream template and its original ZIP are bundled with the skill. Use
-`--engine lualatex` only when the paper needs XeLaTeX/LuaLaTeX. Do not modify the
+`--engine lualatex` for LuaLaTeX manuscripts. Do not modify the
 official style files. Compile in anonymous review mode. Keep the author block,
 acknowledgements, self-citations, repository links, and metadata anonymous.
 
@@ -75,7 +75,7 @@ results in the 8-page body; appendices hold supplementary detail only.
 
 ## 3. Tables
 
-Create 3-4 tables unless the paper has a stricter need. Use a single-column
+Select a table when the reader needs exact values for a central comparison. Use a single-column
 table for a compact comparison and a full-width `table*` only when the
 comparison genuinely needs the extra width:
 
@@ -97,8 +97,7 @@ Store raw values and final LaTeX under `tables/source/` and `tables/final/`.
 
 ## 4. Result Figures
 
-Create 2-3 result figures in addition to the teaser and framework, sized to the
-ACL column or full width, such as:
+Alongside the teaser and framework, choose result plots that expose a relationship relevant to the research question. Examples include:
 
 - bar plot for the primary comparison;
 - line plot for scaling or iteration behavior;
@@ -151,7 +150,7 @@ Requirements:
 - inspect contemporaneous work less than three months before submission;
 - cite and discuss same-author concurrent submissions when required.
 
-Store `reviews/citation_audit.csv` and a verified `paper/refs.bib`.
+Store `reviews/citation_audit.csv` and the verified bibliography used by the main document.
 
 ## 7. Anonymity and Artifacts
 

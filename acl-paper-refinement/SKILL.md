@@ -1,6 +1,6 @@
 ---
 name: acl-paper-refinement
-description: "Refine an existing ACL/ARR paper into an exactly-8-page long-paper manuscript by verifying reviewer claims against artifacts, aligning experiments with claims, auditing citations and statistics, rewriting sections, regenerating figures, producing an ARR readiness verdict for the author, and packaging one canonical PDF. Use for ACL/ARR paper revision, review triage, experiment-claim alignment, method and results rewriting, figure regeneration, citation and data checks, and submission packaging. Not for initial drafting from an idea or end-to-end experiment execution."
+description: "Revise an existing ACL/ARR manuscript against its evidence by verifying reviewer claims against artifacts, aligning experiments with claims, auditing citations and statistics, rewriting sections, regenerating figures, producing an ARR readiness verdict for the author, and packaging one canonical PDF. Use for ACL/ARR paper revision, review triage, experiment-claim alignment, method and results rewriting, figure regeneration, citation and data checks, and submission packaging. Not for initial drafting from an idea or end-to-end experiment execution."
 ---
 
 # ACL Paper Refinement
@@ -28,7 +28,7 @@ artifacts and asks to revise, audit, tighten, or package them.
 2. Verify each reviewer claim against the current artifact before adopting it.
 3. Separate method superiority from a protocol, measurement, or release-set
    contribution.
-4. Enforce the page target exactly: an ACL long paper has 8 pages of main content
+4. At full delivery, enforce the project page target: a long paper has 8 pages of main content
    before References (4 for a short paper). References and appendices are
    excluded. A 6- or 7-page body is under-developed; a 9-page body is over
    budget. At the limit, replace text instead of adding text.
@@ -54,7 +54,9 @@ summary.
 
 ## Workflow
 
-### 0. Freeze The Build
+### 0. Locate the working manuscript
+
+Follow the project index to the main file, active sections and bibliography. Preserve the baseline PDF and use the existing build command.
 
 - Record PDF SHA-256, page count, body/references/appendix boundaries, the
   exact body-page delta from the 8-page long-paper target (4 for short), section
@@ -83,7 +85,7 @@ flaws before polishing prose. Read
 For every experiment answer:
 
 1. Does it test the claimed mechanism or only a correlate?
-2. Is the comparison paired, dev-frozen, and evaluated on the same items?
+2. Does the design require paired items or independent groups? Were evaluation rules fixed before examining test outcomes?
 3. Can it be recomputed offline from saved ledgers?
 4. Does it affect the headline or only a secondary interpretation?
 
@@ -106,8 +108,7 @@ lens narrows the claim; it does not add evidence.
 
 ### 4. Rewrite Section By Section
 
-Use this order: Abstract, Introduction, Method, Experiments/Results,
-Conclusion, Limitations, Appendix cross-references.
+Begin with the affected evidence and the section that defines it. Propagate changes through results, captions, abstract, introduction and conclusion. Follow the active LaTeX inputs and record which claims changed.
 
 - One primary contribution.
 - Every headline number has a scope, comparison, and evidence location.
@@ -126,8 +127,7 @@ Route rendering to `acl-paper-figures` with the review finding, revised method o
   image.
 - Result figures use a reproducible vector workflow and values read from the
   final metrics artifacts.
-- Captions state the comparison set, sample size, uncertainty unit, and whether
-  a point is deployable or diagnostic.
+- A result caption identifies the comparison, denominator and uncertainty. A method caption explains the actual inputs, transformations and outputs.
 - Verify labels with OCR or visual inspection when available. Keep candidates
   separable and never silently replace the last verified figure.
 
@@ -135,7 +135,7 @@ Read [references/figures.md](references/figures.md).
 
 ### 6. Run The Gates
 
-Run the project's own checks first, then verify at least:
+For a scoped edit, run the existing build and the checks affected by the revision. For a final delivery, verify:
 
 1. claim map and evidence ledger consistency;
 2. citation metadata and claim-to-source support;
@@ -144,7 +144,7 @@ Run the project's own checks first, then verify at least:
 5. table, figure, and prose numbers against the same result files;
 6. page, word, anonymity, Limitations, checklist, and AI-disclosure rules;
 7. undefined references, missing assets, and overfull boxes;
-8. ARR readiness check: exactly 8 body pages, substantive last body page,
+8. ARR readiness check: 8 long or 4 short body pages, substantive last body page,
    `reviews/arr_compliance.md`, `reviews/responsible_nlp_checklist.md`,
    citation audit, service-contributor plan, `logs/arr_readiness.json`, and
    `reviews/arr_readiness.md`;

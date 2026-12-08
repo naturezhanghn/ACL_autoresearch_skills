@@ -6,7 +6,7 @@ Every sentence that evaluates the work must match the evidence supplied. Calibra
 
 | Class | Evidence needed | Allowed wording |
 |---|---|---|
-| Headline | Saved main result, table, or figure | "improves", "reduces", "recovers", "outperforms" with the compared setting |
+| Headline | Saved main result, table, or figure | Direction, magnitude and resolution of the measured comparison in its setting |
 | Mechanism | Ablation or controlled intervention | "the gain is consistent with", "removing X reduces" |
 | Scope | Coverage or boundary analysis | "on this release", "for these languages", "under this prompt" |
 | Diagnostic | Error analysis or qualitative case | "we observe", "the failure mode is" |
@@ -24,14 +24,21 @@ Every sentence that evaluates the work must match the evidence supplied. Calibra
 
 ## Claim Map
 
-Record each claim before drafting:
+Reuse the project claim map. This illustrative entry shows how to pass an inconclusive result to the orchestrator. Replace the example with evidence from the working project.
 
 ```yaml
-- id: C1
-  type: headline
-  claim: "The method improves X on Y under Z"
-  evidence: results/main.json
-  sections: [abstract, introduction, results]
+claims:
+  - id: C1
+    type: headline
+    text: "The paired comparison did not resolve which method had higher accuracy."
+    wording_strength: controlled_experiment
+    scope: "Held-out items under the specified decoding rule"
+    status: supported
+    evidence:
+      - path: results/paired.json
+        kind: analysis
+        metric: paired_accuracy_difference
+        run_id: paired_eval_01
 ```
 
 The writing skill may narrow a claim; it may not invent evidence or promote a diagnostic to a headline.

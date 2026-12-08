@@ -4,9 +4,17 @@ Use this reference when the evidence is settled enough to revise prose. The
 rewrite keeps the strongest supported contribution and removes claims that need
 evidence the paper does not contain.
 
+## Whole-paper pass before line edits
+
+Start with a one-sentence answer to the paper’s question. Name the comparison, unit and setting that support it. Trace that answer from the abstract to the result, the design that produced it, the figure or table that displays it and the conclusion. A broken link determines which file to edit first.
+
+Within each active section, read every sentence with the preceding and following sentences. A definition fixes a term; a motivation identifies a gap; a method sentence specifies an operation; a result reports an observation; an interpretation states what follows under the measured conditions. Keep transitions that make the inference possible. Move a true sentence when it answers another section’s question. Remove repetitions and unsupported inferences. Preserve useful negative findings, denominators, uncertainty, citation keys and labels.
+
+After a material edit, re-read the claim wherever it appears. For example, if a paired interval spans zero, report the estimate and unresolved direction wherever the comparison is summarized. An equivalence claim requires evidence for an explicit equivalence margin.
+
 ## Core Rule
 
-Every paragraph should carry one scientific message:
+Give each paragraph one job. Across the paper, the reader should be able to reconstruct this argument.
 
 ```text
 problem -> operational choice -> comparison -> result -> supported implication
@@ -41,7 +49,7 @@ inflating it into uniform superiority.
 
 ## Method
 
-Write one operational sentence and, when useful, one equation per construct.
+Describe each construct precisely enough to implement or reproduce it. Add an equation when it clarifies the operation or a claim depends on it.
 For each symbol, state whether it is observed, fitted, selected, or assumed.
 
 - Align terminology with the actual action space.
@@ -56,20 +64,9 @@ For each symbol, state whether it is observed, fitted, selected, or assumed.
 
 Use headings that state a testable question or a result.
 
-For each result paragraph:
+For a quantitative comparison, identify the conditions, evaluation unit, denominator and metric. State the estimate and, where the design supports inference, its uncertainty. Match the analysis to the sampling unit and pairing. For a census or exact count, give the population and count. For a qualitative result, identify the source cases, selection rule and observed pattern.
 
-1. name the comparison and complete denominator;
-2. give the point estimate and paired or cluster interval;
-3. state the interpretation;
-4. state the strongest alternative explanation or boundary.
-
-Keep separate:
-
-- full-pool and subgroup results;
-- release coverage and answer accuracy;
-- all-item risk and answered-item risk;
-- candidate-retriever shift and external-domain transfer;
-- deployable policies and diagnostic manipulations.
+Explain what follows from the observation. Mention an alternative explanation when it changes that inference. Preserve distinctions the design actually makes, such as full-pool versus subgroup results or all-item versus answered-item risk.
 
 If the strongest baseline has better coverage, report the trade-off rather than
 changing the comparison.
@@ -88,17 +85,7 @@ Do not add a future-facing sentence that sounds like a demonstrated method.
 
 ## Limitations
 
-Cover, in this order:
-
-1. dependence and guarantee assumptions;
-2. subgroup risk and coverage cost;
-3. model, retriever, or program dependence;
-4. extra-call or data cost;
-5. dataset and split scope;
-6. safety, ethics, or release constraints.
-
-State a limitation when it changes interpretation or is required by the venue.
-Do not append a limitation merely to dilute a supported result.
+Lead with the condition that most changes how a reader should interpret the main result. Trace it to the study design. For example, a split drawn from one domain bounds a transfer claim, and shared annotators can affect independence. Cover cost, subgroup coverage, safety or release constraints when they matter to this study or the venue requires them.
 
 ## Claim Calibration
 
@@ -119,7 +106,7 @@ Common claim repairs:
 | benchmark | evaluation layer, when annotations are inherited |
 | validated answer distribution | collected clusters under a stated matcher |
 | aggregation improves answers | the gate selects a release set; constituent accuracy is comparable |
-| equivalent | no statistically significant difference was detected |
+| equivalent | give the estimate and interval; use equivalence only with an explicit margin and a suitable test |
 | raises accuracy | on naturally covered prompts; reserve `raises` for a matched intervention |
 
 Keep a real technical term when it names an actual property. Repair the claim,
@@ -140,7 +127,7 @@ When the body is at the page limit:
 
 - The abstract, introduction, results, and conclusion state the same claims with
   the same strength.
-- Every headline number has a comparison, denominator, and evidence file.
+- Every headline number has a source and a defined unit or denominator. A comparative claim also names its comparator.
 - No paragraph ends with a generic caution or promise.
 - Terminology is fixed after first use.
 - The prose is direct, specific, and free of reviewer-facing self-defense.

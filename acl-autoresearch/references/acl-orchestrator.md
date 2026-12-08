@@ -34,9 +34,7 @@ remain in force.
 
 For every pipeline that reaches `arr_readiness` (`idea-to-paper`,
 `paper-ready`, `citation-audit`, and `submission-ready`), acceptance must be
-linked to deterministic gate receipts rather than prose alone. The orchestrator
-refuses advancement when the required report is absent, failing, or older than
-the current `paper/main.tex`. A gate receipt records contract integrity and
+linked to deterministic gate receipts rather than prose alone. The hop log records reported progress. Use `scripts/run_state.py` to check applicable phase receipts and accept the phase. At delivery, match the full ARR receipt to the working PDF. A gate receipt records contract integrity and
 evidence provenance; it is not a scientific acceptance decision.
 
 ## Commands
@@ -62,7 +60,7 @@ python3 scripts/acl_orchestrator.py record \
   --state logs/orchestrator-state.json \
   --outcome progressed \
   --units-remaining 8 \
-  --artifact reviews/idea_review_round_1.md \
+  --artifact logs/idea_review_round_1.md \
   --notes "closest-work boundary and pilot route accepted"
 ```
 
@@ -130,7 +128,7 @@ merge branches or push them.
 
 ## Stop States
 
-- `DONE`: pipeline complete and the last numeric units are zero;
+- `DONE`: all planned hops have recorded progress and the remaining unit count is zero; verify the underlying receipts separately;
 - `VERIFY`: independent acceptance is still pending;
 - `FORK`: one fork-and-flush round is allowed;
 - `PLATEAU`: stop and report the unresolved gaps;

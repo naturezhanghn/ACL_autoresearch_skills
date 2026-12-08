@@ -26,7 +26,7 @@ Variants:
 - Keep the abstract self-contained; avoid unexplained acronyms.
 - One or two headline numbers are enough. Do not turn the abstract into a results table.
 - State the scope in the task or result sentence; do not append a generic limitations sentence.
-- Do not put a limitation, failure case, or defensive disclaimer in the abstract.
+- If failure or lack of resolution answers the question, state the comparison and uncertainty in the result sentence.
 - Avoid "we hope this inspires future work" and generic field background.
 - Do not claim SOTA, first, or generality beyond the evaluated setting.
 

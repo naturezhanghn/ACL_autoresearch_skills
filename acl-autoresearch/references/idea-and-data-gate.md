@@ -72,7 +72,7 @@ Novelty alone is not a reason to run a paper. Before `accept-to-develop`, record
 - `venue_contract`: the target ACL-family venue and the evidence that venue
   expects for this contribution type;
 - `established_belief`: for a null, negative, or measurement headline, the
-  specific citable belief or deployed practice that the result overturns.
+  specific prior belief, open empirical question or deployed practice the comparison could inform. Record this before observing the result.
 
 A candidate whose support and refutation leave every research or deployment
 decision unchanged should be recorded as `silence` and not executed. A null
@@ -145,11 +145,11 @@ If the method cannot run before paper drafting, change the method or compute pla
 Run a small real pilot that proves:
 
 - data loader works;
-- model and baseline start and finish;
+- the proposed evaluation and comparison finish on a pilot sample;
 - metrics compute from real outputs;
-- checkpoints and logs persist;
-- the planned devices are visible under the intended launch plan;
-- one realistic failure mode is observed and understood.
+- outputs and logs persist, including checkpoints for training jobs;
+- the intended CPU or accelerator environment supports the workload;
+- a control with a known error is detected or a realistic failure case is characterized.
 
 A pilot is not headline evidence. It only establishes execution readiness.
 

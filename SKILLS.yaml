@@ -19,7 +19,8 @@ gates:
     - reviews/arr_readiness.md
     - reviews/responsible_nlp_checklist.md
     - reviews/citation_audit.csv
-    - paper/refs.bib
+    - paper/main.tex
+    bibliography: active bibliography declarations
 skills:
 - name: acl-autoresearch
   path: acl-autoresearch
@@ -27,7 +28,7 @@ skills:
   stage: idea-to-paper
   entrypoint: acl-autoresearch/SKILL.md
   summary: End-to-end research pipeline with evidence gates, experiments, writing,
-    optional fixed-budget program-driven experiments, audits, an exactly-8-page ARR
+    optional fixed-budget program-driven experiments, audits, a paper-type-specific ARR
     readiness report, and artifact logging.
   triggers:
   - start from a research idea
@@ -69,8 +70,9 @@ skills:
   stage: revision-to-submission
   entrypoint: acl-paper-refinement/SKILL.md
   summary: Review triage, experiment-to-claim alignment, section rewrite, figure regeneration,
-    exactly-8-page ARR readiness verdict, and single-PDF packaging.
+    ARR readiness verdict for final packages, and single-PDF packaging.
   triggers:
+  - revise a multi-file manuscript against its current evidence
   - refine an ACL/ARR paper from reviews
   - verify reviewer claims against artifacts
   - align experiments with claims

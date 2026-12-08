@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -12,10 +13,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from manuscript import manuscript_text
+
 try:
     import fcntl
 except ImportError:  # pragma: no cover - Windows fallback
     fcntl = None
+
 
 
 SCHEMA_VERSION = "1.0"
@@ -142,11 +146,11 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
     if phase_name == "idea_review":
         required = ["logs/idea_lab/idea_gate.json"]
     elif phase_name == "paper_gate":
-        required = [
-            "logs/audit_snapshot.json", "logs/derivation/derivation_gate.json",
-            "logs/derivation/math_verification_gate.json", "logs/figure_gate.json",
-            "logs/appendix_gate.json",
-        ]
+        required = ["logs/audit_snapshot.json", "logs/figure_gate.json"]
+        if (root / "logs/derivation/derivation.yaml").is_file():
+            required.extend(["logs/derivation/derivation_gate.json", "logs/derivation/math_verification_gate.json"])
+        if (root / "logs/appendix_map.json").is_file():
+            required.append("logs/appendix_gate.json")
     elif phase_name == "citation_audit":
         required = ["logs/citation_audit_gate.json"]
     elif phase_name == "arr_readiness":
@@ -158,15 +162,28 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
             continue
         try:
             report = load_json(path)
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:
             failures.append(f"invalid gate receipt {relative}: {exc}")
             continue
         verdict = report.get("verdict")
-        if verdict not in {"PASS", "ACCEPT", "ACCEPTED", "READY_FOR_ARR_SUBMISSION"}:
+        allowed = {"READY_FOR_ARR_SUBMISSION"} if phase_name == "arr_readiness" else {"PASS", "ACCEPT", "ACCEPTED"}
+        if verdict not in allowed:
             failures.append(f"{relative}: verdict {verdict or 'missing'}")
+        if phase_name == "arr_readiness":
+            pdf = Path(report.get("pdf") or root / "paper/main.pdf")
+            if not pdf.is_absolute():
+                pdf = root / pdf
+            if not pdf.is_file() or report.get("pdf_sha256") != hashlib.sha256(pdf.read_bytes()).hexdigest():
+                failures.append(f"{relative}: missing or stale PDF hash")
+        if tex is not None and report.get("active_tex_sha256"):
+            try:
+                current = hashlib.sha256(manuscript_text(tex).encode()).hexdigest()
+                if current != report["active_tex_sha256"]:
+                    failures.append(f"{relative}: active manuscript text has changed")
+            except (ValueError, OSError) as exc:
+                failures.append(f"{relative}: cannot read active manuscript: {exc}")
         recorded = report.get("main_tex_sha256")
         if tex is not None and recorded:
-            import hashlib
             if recorded != hashlib.sha256(tex.read_bytes()).hexdigest():
                 failures.append(f"{relative}: stale main.tex hash")
     return failures
@@ -286,6 +303,9 @@ def cmd_accept(args: argparse.Namespace) -> int:
             raise ValueError(
                 f"phase {args.phase} must be done before accept; current={phase['status']}"
             )
+        failures = stage_gate_checks(state, args.phase)
+        if failures:
+            raise ValueError("; ".join(failures))
         if not args.verdict_id or not args.reviewer:
             raise ValueError("accept requires --verdict-id and --reviewer")
         if args.reviewer_kind not in ACCEPTING_REVIEWER_KINDS:

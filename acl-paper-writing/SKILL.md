@@ -9,7 +9,7 @@ Turn a research contribution and its saved evidence into ACL/ARR paper prose. Th
 
 ## Required Context
 
-Read these before drafting:
+For a complete draft, consult the following project contracts when installed. For a section edit, start with the active manuscript, its evidence and the matching local guide:
 
 - `../acl-autoresearch/references/acl-paper-contract.md` for structure, page budget, tables, figures, and the final gate.
 - `../acl-autoresearch/references/arr-submission-compliance.md` for anonymity, limitations, the Responsible NLP Checklist, and AI-assistance disclosure.
@@ -24,12 +24,12 @@ The long-paper body target is exactly 8 pages before References; a short paper t
 If the user provides intake JSON, run:
 
 ```bash
-python3 scripts/intake_to_brief.py <intake.json> --out brief.md --bib refs.bib
+python3 scripts/intake_to_brief.py <intake.json> --out intake-brief.md --bib intake-candidates.bib
 ```
 
 Exit code 2 means a required field is missing. If the user provides free text or an existing abstract, map it onto `references/intake-form.md`; preserve supplied facts and numbers.
 
-Required fields: task, concrete gap with a technical reason, closest work, method mechanism, data, metrics, headline results, and claim scope.
+For an existing manuscript, trace the main file and its active inputs. Identify the question, comparison, metric and scope needed for the requested section. Verify factual claims against cited work or saved results.
 
 ### 1. Claim and Evidence Map
 
@@ -73,6 +73,8 @@ These are planning targets, not a substitute for the live template.
 
 ### 3. Draft by Section
 
+For a sentence-level rewrite, identify what each sentence contributes to the paragraph and which observation, source or definition warrants it. Where adjacent sentences jump from association to cause, repair the inference or narrow the claim. Carry changed estimates, denominators and terms through all sections that use them.
+
 Read the matching guide before each unit:
 
 - `references/abstract.md`
@@ -102,12 +104,12 @@ Fix every error. Warnings are review cues, not automatic rewrites. Then verify m
 - abstract, introduction, and conclusion state the same claim at the same strength;
 - every headline number matches a saved result;
 - every citation key exists in the bibliography and supports the sentence;
-- the body fits the 8-page target;
+- a full draft fits the selected paper-type target;
 - Limitations precedes References and contains no new results.
 
 ### 6. Output
 
-Write directly into the ACL LaTeX project when one exists, preserving `acl.sty`, bibliography keys, labels, and float environments. Return:
+Edit the section files included by the working main document. Preserve labels, bibliography keys and the baseline PDF. Return changed prose and evidence pointers for a section edit. A full manuscript handoff also includes:
 
 - revised section files;
 - `report.md` with claim map, evidence map, `[TODO]` list, and check results;
@@ -119,7 +121,7 @@ Write directly into the ACL LaTeX project when one exists, preserving `acl.sty`,
 ## Hard Rules
 
 - Never fabricate numbers, datasets, baselines, citations, or results.
-- Never put a limitation, failure case, or defensive disclaimer in the abstract or introduction; place it in Limitations when material.
+- Report a decisive negative or inconclusive result where the central claim appears. Put additional threats to validity in Limitations.
 - No non-ACL template, author kit, or venue-specific layout in an ACL project.
 - Use `figure`/`figure*` with relative widths, `booktabs` tables, and the ACL two-column layout.
 - Keep the main body self-contained; appendices hold supplementary detail only.

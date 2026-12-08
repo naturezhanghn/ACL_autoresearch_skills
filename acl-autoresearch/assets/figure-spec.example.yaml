@@ -17,7 +17,7 @@ figures:
     negative_constraints:
       - "do not imply gains on untested domains"
   - id: fig2
-    claim: "The proposed module produces the measured gain."
+    claim: "Does removing the module change the measured outcome?"
     type: ablation
     place: "Section 5, single column"
     status: placeholder
@@ -26,5 +26,5 @@ figures:
       - "without module"
     materials:
       - "run_018 ablation CSV"
-    caption_takeaway: "Removing the module reduces the metric."
+    caption_takeaway: "Report the matched estimate and its uncertainty after verification."
     placeholder_description: "Awaiting the verified ablation CSV."

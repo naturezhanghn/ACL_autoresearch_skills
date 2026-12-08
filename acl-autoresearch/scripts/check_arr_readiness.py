@@ -19,6 +19,9 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+from manuscript import bibliography_files, manuscript_text
+
+
 
 SCHEMA_VERSION = "1.0"
 EXPECTED_BODY_PAGES = {"long": 8, "short": 4}
@@ -67,9 +70,11 @@ def read_arr_report(path: Path) -> tuple[bool, str]:
     if not path.exists():
         return False, "missing"
     text = path.read_text(encoding="utf-8", errors="replace")
-    match = re.search(r"(?im)^\s*(?:overall\s+)?verdict\s*:\s*(pass|accepted|accept)\s*$", text)
-    if not match:
-        return False, "missing 'Verdict: PASS' line"
+    last_line = text.rstrip().splitlines()[-1].strip() if text.strip() else ""
+    if not re.fullmatch(r"(?:overall\s+)?verdict\s*:\s*(?:pass|accepted|accept)", last_line, re.I):
+        return False, "final verdict is missing or failing"
+    if re.search(r"(?m)^\s*[-*]\s+\[ \]", text):
+        return False, "unresolved checklist item"
     return True, "PASS"
 
 
@@ -90,9 +95,9 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         return {
             "schema_version": SCHEMA_VERSION,
             "checked_at": datetime.now(timezone.utc).isoformat(),
-            "verdict": "NEEDS_REVISION",
-            "readiness": "REVISE",
-            "author_message": "Needs revision: no readable final PDF was found.",
+            "verdict": "PAGE_CHECK_FAILED" if page_only else "NEEDS_REVISION",
+            "readiness": "NOT_ASSESSED" if page_only else "REVISE",
+            "author_message": "Page check failed: PDF missing." if page_only else "Needs revision: no readable final PDF was found.",
             "paper_type": paper_type,
             "pdf": str(pdf),
             "expected_body_pages": expected,
@@ -126,7 +131,7 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
                 )
             if limitations_page is None:
                 errors.append("Limitations section is missing")
-            elif limitations_page > references_page:
+            elif limitations_page >= references_page:
                 errors.append("Limitations must appear before References")
             if body_pages >= 1:
                 last_ok, last_chars, has_float = substantive_last_body_page(
@@ -151,9 +156,9 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "arr_report": root / "reviews" / "arr_compliance.md",
         "responsible_nlp_checklist": root / "reviews" / "responsible_nlp_checklist.md",
         "citation_audit": root / "reviews" / "citation_audit.csv",
-        "bib": root / "paper" / "refs.bib",
         "main_tex": root / "paper" / "main.tex",
     }
+    source_text = None
     artifact_status: dict[str, dict] = {}
     if not page_only:
         report_ok, report_detail = read_arr_report(artifacts["arr_report"])
@@ -164,14 +169,25 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         }
         if not report_ok:
             errors.append(
-                "reviews/arr_compliance.md is missing or does not end with 'Verdict: PASS'"
+                f"reviews/arr_compliance.md: {report_detail}"
             )
-        for name in ("responsible_nlp_checklist", "citation_audit", "bib", "main_tex"):
+        main = artifacts["main_tex"]
+        try:
+            source_text = manuscript_text(main)
+            bibs = bibliography_files(main, source_text)
+        except (OSError, ValueError) as exc:
+            errors.append(f"Cannot inspect the active manuscript: {exc}")
+            bibs = []
+        if not bibs:
+            errors.append("No active bibliography declared by the working manuscript")
+        for index, bib in enumerate(bibs):
+            artifacts["bib" if index == 0 else f"bib_{index + 1}"] = bib
+        for name in sorted(artifacts.keys() - {"arr_report"}):
             path = artifacts[name]
-            ok = path.exists()
+            ok = path.is_file() and bool(path.read_bytes().strip())
             artifact_status[name] = {"path": str(path), "ok": ok}
             if not ok:
-                errors.append(f"missing required ARR artifact: {path.relative_to(root)}")
+                errors.append(f"missing required ARR artifact: {path}")
 
     duplicates = paper_pdfs(root)
     if len(duplicates) > 1:
@@ -213,15 +229,19 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             "checked_date": None,
             "note": "Refresh the live official rule before making a submission decision.",
         },
+        "active_tex_sha256": hashlib.sha256(source_text.encode()).hexdigest() if source_text is not None else None,
         "main_tex_sha256": sha256(artifacts["main_tex"]) if artifacts["main_tex"].exists() else None,
         "note": "Read-only readiness report. It does not submit, upload, or contact ARR/OpenReview.",
     }
+    if page_only:
+        payload.update(verdict="PAGE_CHECK_FAILED" if errors else "PAGE_CHECK_PASSED",
+                       readiness="NOT_ASSESSED", author_message="Page check only. Full ARR readiness has not been assessed.")
     return payload
 
 
 def write_author_report(path: Path, payload: dict) -> None:
     lines = [
-        "# ARR Readiness",
+        "# Page check" if payload.get("readiness") == "NOT_ASSESSED" else "# ARR Readiness",
         "",
         f"**{payload['author_message']}**",
         "",
@@ -236,7 +256,7 @@ def write_author_report(path: Path, payload: dict) -> None:
         "",
     ]
     if payload.get("errors"):
-        lines.extend(["## Must fix before ARR submission", ""])
+        lines.extend(["## Issues found", ""])
         lines.extend(f"- {error}" for error in payload["errors"])
         lines.append("")
     if payload.get("warnings"):
@@ -264,8 +284,8 @@ def main() -> int:
     parser.add_argument("--expected-body-pages", type=int, default=None)
     parser.add_argument("--min-last-page-chars", type=int, default=500)
     parser.add_argument("--page-only", action="store_true", help="check pages without ARR evidence files")
-    parser.add_argument("--output", default=None, help="JSON report path; default logs/arr_readiness.json")
-    parser.add_argument("--report", default=None, help="author-facing Markdown report; default reviews/arr_readiness.md")
+    parser.add_argument("--output", default=None, help="JSON report path; default logs/arr_readiness.json or logs/page_check.json")
+    parser.add_argument("--report", default=None, help="author-facing Markdown report; default reviews/arr_readiness.md or reviews/page_check.md")
     args = parser.parse_args()
 
     root = Path(args.root).expanduser().resolve()
@@ -278,13 +298,14 @@ def main() -> int:
         args.min_last_page_chars,
         args.page_only,
     )
-    output = Path(args.output).expanduser().resolve() if args.output else root / "logs" / "arr_readiness.json"
+    default_name = "page_check" if args.page_only else "arr_readiness"
+    output = Path(args.output).expanduser().resolve() if args.output else root / "logs" / f"{default_name}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    report = Path(args.report).expanduser().resolve() if args.report else root / "reviews" / "arr_readiness.md"
+    report = Path(args.report).expanduser().resolve() if args.report else root / "reviews" / f"{default_name}.md"
     write_author_report(report, payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))
-    return 0 if payload["readiness"] == "READY" else 3
+    return 3 if payload["errors"] else 0
 
 
 if __name__ == "__main__":

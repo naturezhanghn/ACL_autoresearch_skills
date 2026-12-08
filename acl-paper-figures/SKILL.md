@@ -24,11 +24,11 @@ Both branches share one evidence ledger but do not mix rendering methods.
 
 ## Shared Contract
 
-1. State the question the figure answers, the claim it supports, the data version, the comparison set, the independent unit, and the final column width. If results are missing, write an analysis plan; never draw an expected winning curve.
+1. Identify the question, claim and print width. For a measured comparison, also identify the data version, comparison set and independent unit. If results are missing, write an analysis plan; never draw an expected winning curve.
 2. Concept figures use a fact-checked spec. Statistical plots state the estimator first and save the processing script, filters, and input hashes. Rendering does not silently average, impute, or retune a metric.
 3. Export the figure and table from the same data source. Keep colors, model order, units, denominators, splits, and seeds consistent across the paper. Hand-drawn style is for concept figures only; numeric axes use a clear standard font.
 4. Write new candidates to new paths and keep the last verified file. Open the actual image, inspect labels, colors, arrows, intervals, crops, and captions at final width, then place it in the paper.
-5. A complete-paper deliverable has a teaser and a framework with distinct jobs (project convention, not an ACL rule), plus 2-3 result figures when the evidence supports them. Do not draw every plot type to fill a quota. Keep the main body at 8 pages for this project and follow the live venue guide for submission.
+5. A complete-paper deliverable has a teaser and a framework with distinct jobs (project convention, not an ACL rule), plus the result figures needed to assess the main claim. Do not draw every plot type to fill a quota. Check the project body target (8 long, 4 short) at full delivery and follow the live venue guide for submission.
 6. Return figures, captions, sources, commands, receipts, and open issues to writing/refinement. Visual polish does not create a new scientific score or trigger a rerun or upload.
 7. Write `reviews/visual_audit.md` with one row per figure: file, data or spec source, render command, print width, inspection result, and any open issue.
 

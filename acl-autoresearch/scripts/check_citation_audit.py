@@ -15,13 +15,16 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from manuscript import bibliography_files, manuscript_text
+
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser("check")
     check.add_argument("--audit", required=True)
-    check.add_argument("--bib", required=True)
+    check.add_argument("--bib", action="append", help="bibliography path; repeat for multiple files, or infer from the working TeX")
     check.add_argument("--tex", required=True)
     check.add_argument("--root", required=True)
     check.add_argument("--output", default="")
@@ -68,8 +71,15 @@ def main() -> int:
             return ""
         return path.read_text(encoding="utf-8")
 
-    tex = read(args.tex)
-    bib = read(args.bib)
+    try:
+        tex = manuscript_text(Path(args.tex))
+    except (OSError, ValueError) as exc:
+        errors.append(str(exc))
+        tex = ""
+    bib_paths = args.bib or bibliography_files(Path(args.tex), tex)
+    if not bib_paths:
+        errors.append("No bibliography specified or declared in the manuscript")
+    bib = "\n".join(read(path) for path in bib_paths)
     bib_keys = set(re.findall(r"@\w+\s*\{\s*([^,\s]+)", bib))
     cited: set[str] = set()
     for group in re.findall(r"\\cite\w*\*?(?:\[[^\]]*\])*\{([^}]+)\}", tex):

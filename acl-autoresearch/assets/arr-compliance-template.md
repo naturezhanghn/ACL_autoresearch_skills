@@ -42,11 +42,11 @@ Paper:
 ## ARR Metadata
 - Topic area:
 - Contribution type:
-- Service contributor plan:
+- Service requirement for target cycle and plan if applicable:
 - Author/profile checks:
 
 ## Verdict
 
-Replace the line below only after every applicable item passes.
+Mark checked items with evidence. Document an inapplicable item and its rationale. Keep the final verdict blocked while any applicable item or author declaration is unresolved.
 
 Verdict: BLOCKED

@@ -28,7 +28,7 @@ protocol when the human content is inherited.
 - Human-cluster agreement (HCA) is agreement with collected aliases under a
   stated matcher. It is not cultural correctness, semantic validity, or a lower
   bound on human validity.
-- If a human audit is not present, say so in the abstract and limitations.
+- Identify inherited labels in the method. If absent human validation limits the headline, qualify it there and explain the consequence in Limitations.
 - A permissive lexical matcher is a mechanical sensitivity check, not a human
   audit.
 

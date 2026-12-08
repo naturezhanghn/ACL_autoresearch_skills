@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from manuscript import manuscript_text
+
 
 def load_json(path: Path) -> dict | None:
     try:
@@ -120,6 +122,7 @@ def inspect_pdf(idea: Path) -> dict:
     }
 
 
+
 def inspect_idea(
     root: Path,
     idea: Path,
@@ -151,6 +154,7 @@ def inspect_idea(
         gates["derivation"] = load_json(idea / "logs/derivation/derivation_gate.json")
         gates["math_report"] = load_json(idea / "logs/derivation/math_verification_gate.json")
     errors: list[str] = []
+    warnings: list[str] = []
     if strict:
         if pdf.get("status") != "READABLE":
             errors.append("PDF is missing or unreadable")
@@ -165,10 +169,6 @@ def inspect_idea(
                 errors.append(f"expected at least {min_appendix} appendix pages; found {pdf.get('appendix_pages')}")
             if not pdf.get("limitations_page") or pdf["limitations_page"] > pdf["references_page"]:
                 errors.append("Limitations must precede References")
-        if not (3 <= tables_count <= 4):
-            errors.append(f"expected 3-4 result tables, found {tables_count}")
-        if not (4 <= figures_count <= 5):
-            errors.append(f"expected teaser/framework plus 2-3 result figures, found {figures_count}")
         if review_files["mock_reviews"] < 2:
             errors.append("at least two mock-review rounds are required")
         for name, present in review_files.items():
@@ -185,7 +185,7 @@ def inspect_idea(
                 if not isinstance(bounds, dict) or not {"min", "max", "actual"} <= set(bounds):
                     errors.append(f"invalid word-count record: {section}")
                 elif not bounds["min"] <= bounds["actual"] <= bounds["max"]:
-                    errors.append(f"section {section} outside word target")
+                    warnings.append(f"section {section} outside planning range")
             expected = {"Abstract", "Introduction", "Related Work", "Method", "Experiments", "Conclusion"}
             missing = expected - set(sections["sections"])
             if missing:
@@ -218,8 +218,12 @@ def inspect_idea(
                     errors.append(f"stale {name} gate receipt")
         tex_path = idea / "paper" / "main.tex"
         if tex_path.exists():
-            tex = tex_path.read_text(encoding="utf-8")
-            for marker in ("\\appendix", "\\bibliography{"):
+            try:
+                tex = manuscript_text(tex_path)
+            except (OSError, ValueError) as exc:
+                errors.append(str(exc))
+                tex = ""
+            for marker in (["\\bibliography{"] + (["\\appendix"] if "appendix" in gates else [])):
                 if marker not in tex:
                     errors.append(f"missing LaTeX marker: {marker}")
             if re.search(r"\b(?:TODO|PLACEHOLDER)\b", tex):
@@ -232,6 +236,7 @@ def inspect_idea(
         "reviews": review_files,
         "gates": {key: value.get("verdict") if value else "MISSING" for key, value in gates.items()},
         "stats": locate_stats(idea, idea.name),
+        "warnings": warnings,
         "errors": errors,
     }
 

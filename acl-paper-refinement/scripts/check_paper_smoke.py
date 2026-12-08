@@ -77,6 +77,7 @@ def main() -> int:
     pdf = paper / "main.pdf"
     if not pdf.exists() and pdfs:
         pdf = pdfs[0]
+    text = ""
     if pdf.exists():
         info = run(["pdfinfo", str(pdf)])
         pages_match = re.search(r"Pages:\s+(\d+)", info)
@@ -110,8 +111,9 @@ def main() -> int:
     else:
         warnings.append("main.pdf not found")
 
-    tex_files = sorted(paper.rglob("*.tex")) if paper.exists() else []
-    tex = "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in tex_files)
+    if not text.strip():
+        warnings.append("No rendered text available for the wording check")
+    tex = text
     for marker in PLACEHOLDER_MARKERS:
         if marker.lower() in tex.lower():
             warnings.append(f"possible unresolved marker: {marker}")

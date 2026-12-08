@@ -23,7 +23,7 @@ Use one status:
 ## Four Questions Per Experiment
 
 1. Does it test the claimed mechanism or only a correlate?
-2. Is it paired on the same items, folds, seeds, and evaluation script?
+2. For a paired comparison, are item IDs, folds and measurement protocols matched? For independent groups, what is the sampling unit and estimand?
 3. Can it be recomputed offline from saved ledgers?
 4. Does it change the headline or only a secondary interpretation?
 

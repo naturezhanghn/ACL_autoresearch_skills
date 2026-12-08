@@ -33,9 +33,9 @@ Write `<STATS_ROOT>/<idea-id>_stats.json` with:
 ## Token Accounting
 
 - If the user requires exact token totals, set up a usage-aware provider wrapper or exported usage log before Phase 0. A run without a viable token-accounting path is blocked, not estimated.
-- Use `scripts/token_ledger.py` as the concrete accounting path: `add` appends one usage record per model call, `import-openai` ingests provider usage JSONL, and `summary --stats <idea>_stats.json` aggregates exact prompt/completion/total and writes the stats tokens field. Missing usage is recorded as null with `source: "blocked"`, never estimated.
+- Use `scripts/token_ledger.py` as the concrete accounting path: `add` appends one usage record per model call, `import-openai` ingests provider usage JSONL, and `summary --stats <idea>_stats.json` aggregates exact prompt/completion/total and writes the stats tokens field. Import each provider export once. The importer reads responses with usage fields. Reconcile imported IDs and component counts with the complete export, and add a missing-usage record for any call without counts. Report unavailable lifecycle totals as null.
 - Use provider or wrapper usage metadata for exact token counts.
-- Sum all model calls used in the paper lifecycle: idea review, literature search, drafting, coding, experiments, review, and revision.
+- Reconcile unique calls against provider records before reporting a lifecycle total. Cover idea review, literature search, drafting, coding, experiments, review, and revision.
 - If exact counts are unavailable while the user still requires totals, write `null`, `source: "blocked"`, and stop completion until accounting is fixed. Do not estimate unless the user explicitly authorizes an estimate.
 - Never replace missing token data with an invented number.
 
@@ -45,7 +45,7 @@ Use wall-clock UTC timestamps. `elapsed_seconds` is the difference between idea 
 
 ## GPU Telemetry
 
-Record:
+For GPU jobs, record the fields below. For CPU evaluation, record the command, environment and elapsed time.
 
 - device index/name;
 - total, used, and peak memory;

@@ -1,9 +1,8 @@
 # Section-by-Section ACL Authoring Contract
 
-Use this reference whenever a paper is written or substantially revised. It prevents a
-single-shot manuscript from becoming a smooth narrative disconnected from the evidence.
+For a new paper, plan sections around the question and decisive evidence. For a substantive revision, map each affected claim to its active section, experiment and comparison before editing.
 
-## 1. Canonical Eight-Part Shape
+## 1. Long-paper planning outline
 
 For an ACL long paper, plan and write the body to exactly 8 pages before
 References and Appendix. The first six are content sections; References and
@@ -14,7 +13,7 @@ for the 8-page body, not a substitute for the current official template.
 | Part | Target | Required job |
 | --- | ---: | --- |
 | Abstract | 150–250 words | Context, core method, validated headline result, bounded implication |
-| Introduction | 800–1,000 words | Motivation, concrete gap, proposed route, about three contributions |
+| Introduction | 800–1,000 words | Motivation, concrete gap, proposed route, evidence-backed contributions |
 | Related Work | 500–700 words | Thematic clusters of recent work and essential differences from closest work |
 | Method | 1,000–1,500 words | Formal task, architecture, modules, algorithm, equations, framework figure |
 | Experiments | 1,000–1,500 words | Data counts/splits, baselines, metrics, main results, ablations, error analysis |
@@ -28,8 +27,7 @@ follow Limitations.
 
 ### 1.1 Venue target changes the evidence contract
 
-Read `references/venue-patterns.md` before drafting. The same sentence can be a strong
-main-conference claim or an overclaim at Findings. Record the target and its evidence
+Read `references/venue-patterns.md` before drafting. The venue affects which contribution to emphasize. The evidence determines how strongly to state it. Record the target and its evidence
 contract in `logs/section_authoring.jsonl`:
 
 | Target | What must be strong | What not to claim |
@@ -91,12 +89,11 @@ State:
 - the data/table/figure/run/citation IDs that support those claims;
 - the boundary or failure condition that must remain visible.
 
-If the unit has no claim-evidence mapping, do not draft prose yet.
+For factual or evaluative statements, identify the supporting source. Definitions and transitions should clarify the question or inference in the surrounding paragraph.
 
 ### Step B: Draft only that unit
 
-Write the smallest coherent section or subsection. Do not create the Abstract,
-Introduction, Method, Experiments, and Conclusion in the same response. Preserve the
+Write the smallest coherent section or subsection. Draft related sections together when a changed result affects several claims; verify each section against the same evidence. Preserve the
 paper's current terminology, variable names, counts, and result precision.
 
 ### Step C: Evidence pass
@@ -130,7 +127,7 @@ calibrated uncertainty and required disclosures.
 
 Insert the unit into the shared manuscript. Compile and inspect the affected pages for
 undefined references, overfull boxes, table/figure placement, and section transitions.
-Update the section ledger. Only then start the next unit.
+Update the section ledger for the revised units.
 
 ## 4. Recommended Subsection Decomposition
 
@@ -212,7 +209,7 @@ Before final compilation:
   counts;
 - the body stays within the official page limit;
 - Limitations precedes References;
-- References and Appendix are present;
+- References are present and any supporting appendix is linked from the body;
 - source and PDF compile from the official template.
 
 ## 6. Stop Rules

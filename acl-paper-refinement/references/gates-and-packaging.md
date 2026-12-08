@@ -81,7 +81,7 @@ python3 "$AUTORESEARCH_DIR/scripts/check_arr_readiness.py" \
 
 It writes `logs/arr_readiness.json` and `reviews/arr_readiness.md`, and returns
 `READY_FOR_ARR_SUBMISSION` or `NEEDS_REVISION`. It blocks readiness for a paper
-whose body is not exactly 8 pages before References, whose last body page is an
+whose body misses the project target for the selected paper type, whose last body page is an
 orphan, or whose ARR evidence files are missing. It never submits the paper.
 
 Use the project's own commands for the remaining gates. A missing checker is
@@ -99,23 +99,9 @@ appendix section drifts:
 
 ## Package
 
-Rebuild archives from current sources only:
+Build the working main document and use its recorder file (`.fls`) to identify project-local inputs. Include the declared bibliography and local style files, preserving relative paths. Create the archive at a fresh path, unpack it in a clean directory, rebuild and compare its pages with the working PDF.
 
-```bash
-zip -q -r paper/source.zip paper/main.tex paper/refs.bib \
-  paper/sections tables/final figures/final
-zip -q -r tables/tables.zip tables/final tables/appendix tables/source
-cp paper/main.pdf <deliverable-path>
-```
-
-Then consolidate:
-
-```bash
-find . -maxdepth 2 -name '*.pdf' \( -path './paper/*' -o -path './*.pdf' \)
-```
-
-Keep exactly one paper delivery PDF. Move build copies and superseded versions
-to a recoverable backup rather than deleting them.
+Stage one manuscript PDF in the delivery location. Keep the edit tree, figure PDFs and earlier release snapshots available in their existing locations.
 
 ## Validation Ledger
 

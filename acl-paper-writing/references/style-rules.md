@@ -11,7 +11,7 @@ Write direct scientific prose. The goal is clarity and trust, not decoration.
 
 ## Paragraphs
 
-- Give each paragraph one message.
+- Give each paragraph one message. Read each sentence in order: does it introduce the object, explain the comparison, present evidence, or draw a warranted inference? Move or remove sentences whose role belongs elsewhere.
 - Put the claim or observation first when the paragraph develops it.
 - Use the reason, mechanism, evidence, and consequence in that order.
 - Delete a sentence that adds no fact, relation, or qualification.

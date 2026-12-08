@@ -24,7 +24,7 @@ button{border:0;border-radius:9px;padding:10px 15px;font-weight:700;cursor:point
 <section class="card">
 <h2>Paper</h2>
 <div class="row">
-<div><label>Working name <span class="req">*</span></label><input id="working_name" required></div>
+<div><label>Working name</label><input id="working_name"></div>
 <div><label>Venue</label><select id="venue"><option>ACL</option><option>ARR</option><option>EMNLP</option><option>NAACL</option><option>EACL</option><option>AACL</option><option>COLING</option></select></div>
 </div>
 <div class="row">
@@ -37,7 +37,7 @@ button{border:0;border-radius:9px;padding:10px 15px;font-weight:700;cursor:point
 <section class="card">
 <h2>Problem and gap</h2>
 <label>Task and application <span class="req">*</span></label><textarea id="task" required></textarea>
-<label>Observable failure of current work <span class="req">*</span></label><textarea id="failure" required></textarea>
+<label>Observed gap or unresolved question <span class="req">*</span></label><textarea id="failure" required></textarea>
 <div class="row">
 <div><label>Dominant prior approach</label><textarea id="prior_best"></textarea></div>
 <div><label>Technical reason for the gap</label><textarea id="failure_reason"></textarea></div>
@@ -73,7 +73,7 @@ button{border:0;border-radius:9px;padding:10px 15px;font-weight:700;cursor:point
 </div>
 <label>Stance: what should readers believe afterwards?</label><textarea id="stance"></textarea>
 <label>Release</label><textarea id="release" placeholder="code, data, model, benchmark, demo"></textarea>
-<label>Limitations for the Limitations section</label><textarea id="limitations"></textarea>
+<label>Conditions that bound the result and remaining limitations</label><textarea id="limitations"></textarea>
 <label>Figure 1 plan</label><textarea id="figure1"></textarea>
 <label>Other materials or requirements</label><textarea id="materials"></textarea>
 <label>Notes</label><textarea id="notes"></textarea>
@@ -111,7 +111,7 @@ function collect(){
   return {schema:SCHEMA,meta,required,enhancers,support};
 }
 function validate(){
-  const missing=["working_name","one_line","task","failure","method","results"].filter(id=>!$(id).value.trim());
+  const missing=["one_line","task","failure","method","results"].filter(id=>!$(id).value.trim());
   $("status").textContent=missing.length?"Missing required fields: "+missing.join(", "):"";
   return !missing.length;
 }

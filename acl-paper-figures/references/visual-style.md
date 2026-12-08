@@ -46,7 +46,7 @@ Rules:
 - Content: labels, spelling, math, direction, branch count, conditions, sources, roles, numbers, and caption agree.
 - Reading: white background, adequate whitespace, semantic color, consistent shapes, short labels, readable at final column width; no crossing arrows, clipping, wrong connections, or pseudo-text.
 - Evidence: every real example/value has a path; toy examples are marked; color, visual area, and order do not exaggerate an effect.
-- Paper: for a complete-paper deliverable, both teaser and framework appear in the body with citations; an appendix figure cannot replace the main teaser; the compiled 8-page body has no overflow or undefined references; the claim does not expand because of the drawing.
+- Paper: for a complete-paper deliverable, both teaser and framework appear in the body with citations; an appendix figure cannot replace the main teaser; the compiled body at the selected page target has no overflow or undefined references; the claim does not expand because of the drawing.
 
 ## Prompt Skeleton
 

@@ -12,8 +12,7 @@ Turn one or more user-supplied ideas into complete, experimentally validated ACL
 This package has four ACL-adapted companion skills:
 
 - Use `acl-paper-figures` for concept figures, dataset analyses and measured result plots.
-- Use `../acl-paper-writing/SKILL.md` after the evidence map is ready to draft or
-  revise ACL/ARR prose and figures.
+- Use `acl-paper-writing` to develop the argument, draft sections and integrate figure captions from the evidence map.
 - Use `../acl-paper-refinement/SKILL.md` when an existing paper or review packet
   needs triage, claim alignment, gates, and submission packaging.
 - Use `../acl-data-collection/SKILL.md` when a bounded web collection is an
@@ -38,7 +37,7 @@ STYLE_FRAMEWORK     optional framework style reference
 STATS_ROOT          default: IDEAS_ROOT/_auto_research_stats
 ```
 
-Do not hard-code a topic, number of ideas, research domain, dataset, GPU count, or user-specific absolute path in reusable instructions.
+Resolve artifact paths from the working project. Record resource requirements for the chosen experiment.
 
 ## Deliverable Contract
 
@@ -56,27 +55,15 @@ Process ideas sequentially unless the user explicitly asks for concurrent papers
   artifacts/
 ```
 
-Write one final statistics record per idea under `<STATS_ROOT>/<idea-id>_stats.json`, plus a human-readable `<idea-id>_timeline.log`. Every requested paper, dataset, code run, table, figure, review, log, and compiled PDF stays under its idea folder.
+Write one final statistics record per idea under `<STATS_ROOT>/<idea-id>_stats.json`, plus a human-readable `<idea-id>_timeline.log`. Keep each paper’s data, code, logs, tables, figures and working PDF together; record any shared external data or compute dependencies.
 
-## Mandatory Preflight Gate
+## Choose the starting evidence
 
-Do not begin paper drafting, data construction, or large GPU jobs until all items below pass:
+For a new idea, identify the target population, closest comparison, observable outcome, split unit, metric and evidence that would change the conclusion. Inspect a bounded sample and build the pilot inputs during preflight. Commit to full acquisition or expensive runs after the design, permissions and pilot support that decision. Record a failed pilot and repair the specific prerequisite.
 
-1. The idea has a concrete problem, testable claim, closest-work difference, data route, metric definition, baseline plan, and feasible method.
-2. A recent literature check covers at least the two most recent years and verifies the closest works through primary sources.
-3. The dataset is acquired, scriptable, or explicitly approved as a bounded collection task. Licenses, splits, leakage controls, storage, and sample size are known.
-4. Every metric has a gold source, computation rule, and human/automatic validation plan.
-5. A pilot establishes that the proposed method and baselines can run under the available hardware.
-6. Ethics, PII, human annotation, and model-release constraints are recorded.
-7. Available accelerators and co-resident jobs are included in the execution plan, with rules that protect other users' work.
+For an existing project, locate its working main file, released data version, result ledger and current PDF. Preserve its build command and release snapshot. Reuse accepted evidence that still applies. A changed split or metric reopens the affected comparisons; a wording edit reopens the sentence, supporting source and affected cross-references. Route a manuscript-only request to the appropriate specialist.
 
-If any gate fails, rewrite the idea/data/metric plan and repeat. Do not compensate with paper prose.
-
-When the project contains prior drafts or ideas from multiple agents, read
-`references/portfolio-idea-synthesis.md` before Phase 0. Build the portfolio table,
-trace reused assets, remove overlapping claims, and select or rewrite one route per
-idea before allocating GPU time. This synthesis layer is required for any number of
-candidate ideas and is independent of the folder names.
+Use `references/portfolio-idea-synthesis.md` when choosing between competing ideas or combining overlapping work. A collection of unrelated manuscripts can be revised one paper at a time.
 
 ## ReAct Execution
 
@@ -112,7 +99,7 @@ Reconcile the idea with its likely data, metrics, baselines, compute, and venue.
 
 Read `references/idea-and-data-gate.md` before this phase.
 
-If sibling idea folders exist, also produce `logs/idea_portfolio.tsv`,
+If comparing related ideas in a portfolio, also produce `logs/idea_portfolio.tsv`,
 `logs/idea_lineage.jsonl`, and `logs/portfolio_decision.md`. A prior draft is an
 input to review, not evidence. Reuse data, metrics, or baselines only after checking
 their source, license, and claim fit.
@@ -137,7 +124,7 @@ must come from primary sources.
 
 ## Phase 2: ACL Draft and Data Construction
 
-Use the bundled official ACL template in `assets/acl-style-files-master/`; do not
+For a new manuscript, use the bundled official ACL template in `assets/acl-style-files-master/`; do not
 download a replacement unless the user explicitly asks to refresh it. Prepare the
 paper directory with:
 
@@ -145,7 +132,7 @@ paper directory with:
 python3 scripts/setup_acl_template.py --target <idea-dir>/paper --engine latex
 ```
 
-Use `--engine lualatex` only when the paper needs XeLaTeX/LuaLaTeX. The script
+Use `--engine lualatex` for LuaLaTeX projects. The script
 copies the style dependencies and creates `paper/main.tex`; it refuses to overwrite
 existing files unless `--force` is explicit. In review mode, write Related Work and
 Method only after the preflight gate passes. In parallel, implement deterministic
@@ -183,7 +170,7 @@ Required before leaving this phase:
 - error analysis and uncertainty where applicable;
 - complete commands, seeds, environment, and run logs.
 
-Use the available accelerators and follow `references/gpu-orchestration.md`;
+For experiments that need accelerators, follow `references/gpu-orchestration.md`;
 plan launches with `scripts/gpu_plan.py`. Never terminate another user's
 process. If a co-resident job yields at launch, account for that behavior
 explicitly; cap allocation only against a fixed occupant.
@@ -203,7 +190,7 @@ Write the experiments section only after the results and Method agree.
 
 ## Phase 4: Tables and Figures
 
-Create 3-4 result tables and 2-3 result figures sized to the ACL column or full width. Tables and figures must be derived from the same final result artifacts and must not contradict each other.
+Select the comparisons the reader needs to judge the main claim. Use a table for exact values and a plot for patterns or uncertainty. Tables and figures must be derived from the same final result artifacts and must not contradict each other.
 
 Send the method description and verified tables to [acl-paper-figures](../acl-paper-figures/SKILL.md). For a full manuscript place a distinct teaser near the Introduction and framework near the Method. Choose result plots by the research question. If a redraw of all figures is requested, include the existing pair.
 
@@ -224,7 +211,7 @@ Reverse-update Related Work from the final Method and results. Then write Introd
 
 Reconcile the section word budgets before final polishing. The Abstract should
 state context, method, and validated result; the Introduction should make the
-gap and roughly three contributions explicit; the Conclusion should summarize
+gap and supported contributions explicit; the Conclusion should summarize
 the result and defer detailed limitations to the required Limitations section.
 
 Audit citations by reading each cited work or an authoritative primary record. Verify:
@@ -234,20 +221,18 @@ Audit citations by reading each cited work or an authoritative primary record. V
 - no hallucinated or duplicate reference;
 - contemporaneous work and concurrent submissions.
 
-Produce `reviews/citation_audit.csv` and a verified `paper/refs.bib`. Run
+Produce `reviews/citation_audit.csv` and verify the bibliography loaded by the working manuscript. Run
 `scripts/check_citation_audit.py` and `scripts/check_claim_map.py` for the
 mechanical checks, then verify claim support against primary sources.
 
 ## Phase 6: Compile, Mock Review, and Page Gate
 
-Compile the ACL PDF from the bundled template's `main.tex` (initially copied from
-`acl_latex.tex` or `acl_lualatex.tex`). Check page count, Limitations, anonymity,
+Compile the working main document with its established build command. Use the bundled template for a new project. Check page count, Limitations, anonymity,
 references, appendices, fonts, tables, figures, and artifact links. Run a strict
 ACL mock review for at least two rounds; fix the top three rejection risks each
 round and stop when the manuscript passes or a genuine blocker remains.
 
-The page gate is exact. An ACL long paper has exactly 8 pages of main content
-before References; an ACL short paper has exactly 4. References and appendices are
+The page gate is exact. This project targets eight body pages for a long paper and four for a short paper before References. References and appendices are
 excluded from this count. A 6- or 7-page body is under-developed for this project
 and must gain substantive related work, method, results, or analysis rather than
 padding. A 9-page body must be compressed without removing required evidence. The
@@ -281,7 +266,7 @@ evidence-and-package pass.
 ## Phase 7: ARR Readiness Report
 
 This phase is mandatory after the page gate and before declaring the paper
-complete. It is a read-only readiness check, not a prose-polish step and not a
+complete. It is a manuscript-preserving readiness check, not a prose-polish step and not a
 submission action.
 
 1. Read `references/arr-submission-compliance.md` and refresh the live ACL/ARR
@@ -290,7 +275,7 @@ submission action.
    `assets/arr-compliance-template.md`. Complete pass/fail entries for required
    structure, the Responsible NLP Checklist, AI-assistance disclosure, citation
    integrity, anonymity, originality/concurrent submissions, service
-   contributors, and resubmission status. The file must end with `Verdict: PASS`.
+   contributors, and resubmission status. Record `Verdict: PASS` only after every applicable item has evidence. Record unresolved author declarations as blocking items.
 3. Complete `reviews/responsible_nlp_checklist.md` and keep it consistent with
    the dataset card, splits, logs, and release scope.
 4. Run the fail-closed ARR readiness check:
@@ -299,9 +284,9 @@ submission action.
 python3 scripts/check_arr_readiness.py --root <idea-dir> --paper-type long
 ```
 
-The gate enforces exactly 8 body pages before References, a substantive last
+For a long paper the gate enforces 8 body pages before References, a substantive last
 body page, Limitations before References, one canonical PDF, the ARR report, the
-Responsible NLP checklist, the citation audit, and `paper/refs.bib`. It writes
+Responsible NLP checklist, the citation audit, and the active bibliography. It writes
 `logs/arr_readiness.json` and `reviews/arr_readiness.md`. The verdict is either
 `READY_FOR_ARR_SUBMISSION` (tell the author: you can take it to ARR) or
 `NEEDS_REVISION` (tell the author: continue revising). A non-ready verdict
@@ -320,8 +305,7 @@ Use `scripts/init_idea_run.py` to create the output skeleton,
 directory, `scripts/gpu_status.py` to inspect devices, `scripts/gpu_plan.py` to plan
 full-utilization co-resident launches, `scripts/token_ledger.py` to record per-call
 usage and aggregate exact token totals, and `scripts/record_stats.py` to update the
-canonical stats file. `scripts/check_arr_readiness.py` is the read-only
-page/ARR readiness report. When exact token totals are required, a run that
+canonical stats file. `scripts/check_arr_readiness.py` writes the local page/ARR readiness report. When exact token totals are required, a run that
 cannot account for them is blocked, not estimated. Read
 `references/stats-and-logging.md`.
 

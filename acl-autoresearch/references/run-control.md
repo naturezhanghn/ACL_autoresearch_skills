@@ -13,10 +13,8 @@ long-running stalls, and output overwrites.
 Every phase has one of these states:
 
 ```text
-pending → running → evidence_done → done
-                    ├─→ accepted
-                    └─→ failed / blocked
-skipped
+pending → running → evidence_done → done → accepted
+A failed check leaves the phase open for repair. Record skipped for an inapplicable phase.
 ```
 
 - `done`: the executor finished writing the declared artifact.
@@ -36,7 +34,7 @@ skipped
 - an inspectable artifact or trace.
 
 `run_state.py` separates artifact completion from gate completion. Use `set
---status done` only for an existing artifact, then `check-gates` to validate the
+--status evidence_done` with the phase artifact, then `check-gates` to validate the
 required receipts and advance `evidence_done → done`. Only then can `accept`
 record the required verdict. It rejects a missing/failing gate, a receipt whose
 `main.tex` hash is stale, or acceptance of a later phase before its predecessors
@@ -65,11 +63,11 @@ Record execution:
 python3 scripts/run_state.py set \
   --state logs/runs/run-001.json \
   --phase idea_review \
-  --status done \
+  --status evidence_done \
   --artifact logs/idea_review_round_1.md
 ```
 
-Record acceptance only after the gate:
+Run `check-gates --state logs/runs/run-001.json --phase idea_review` with the same script. Record acceptance after the check passes:
 
 ```bash
 python3 scripts/run_state.py accept \

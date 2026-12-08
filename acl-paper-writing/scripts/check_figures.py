@@ -13,20 +13,40 @@ def main() -> int:
     parser.add_argument("tex")
     args = parser.parse_args()
     path = Path(args.tex)
-    text = path.read_text(encoding="utf-8")
-    root = path.parent
+    root = path.resolve().parent
     issues: list[tuple[str, str]] = []
+
+    def expand(file, ancestors):
+        if file in ancestors:
+            raise ValueError(f"Circular input: {file}")
+        text = re.sub(r"(?<!\\)%[^\n]*", "", file.read_text(encoding="utf-8"))
+        def include(match):
+            target = root / match[1].strip()
+            if not target.is_file() and target.suffix != ".tex":
+                target = Path(str(target) + ".tex")
+            return expand(target.resolve(), ancestors | {file})
+        return re.sub(r"\\(?:input|include)\s*\{([^{}]+)\}", include, text)
+
+    try:
+        text = expand(path.resolve(), set())
+    except (OSError, ValueError) as exc:
+        print(f"Source inspection failed: {exc}")
+        return 1
     for pattern, message in [
         (
             r"\bcvpr\.sty\b"
-            r"|\\(?:input|include)\{[^}]*preamble(?:\.tex)?\}"
-            r"|sec/0_abstract|sec/1_intro|\\strip\b",
+            r"|\\documentclass(?:\[[^\]]*\])?\{cvpr\}",
             "non-ACL template leakage",
         ),
         (r"\\usepackage(?:\[[^\]]*\])?\{neurips\}", "non-ACL template package"),
     ]:
         if re.search(pattern, text, re.I):
             issues.append(("ERROR", message))
+    linked = {
+        label.strip()
+        for group in re.findall(r"\\(?:ref|autoref|[cC]ref|[cC]pageref|pageref)\*?\s*\{([^}]+)\}", text)
+        for label in group.split(",")
+    }
     labels: dict[str, str] = {}
     for kind in ("figure", "table"):
         for block in re.findall(rf"\\begin\{{{kind}\*?\}}(.+?)\\end\{{{kind}\*?\}}", text, re.S):
@@ -40,10 +60,13 @@ def main() -> int:
                 target = Path(graphic)
                 if not target.is_absolute():
                     target = root / target
-                if not target.exists():
+                candidates = [target] if target.suffix else [
+                    target.with_suffix(ext) for ext in (".pdf", ".png", ".jpg", ".jpeg", ".eps")
+                ]
+                if not any(candidate.is_file() for candidate in candidates):
                     issues.append(("ERROR", f"missing graphic: {graphic}"))
     for label, kind in labels.items():
-        if not re.search(rf"\\(?:ref|autoref|cref)\{{{re.escape(label)}\}}", text):
+        if label not in linked:
             issues.append(("WARN", f"{kind} label not referenced in body: {label}"))
     print(f"{path}: {'PASS' if not any(x[0] == 'ERROR' for x in issues) else 'FAIL'}")
     for level, message in issues:

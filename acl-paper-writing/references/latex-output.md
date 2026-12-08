@@ -1,6 +1,6 @@
 # Writing into the ACL LaTeX Template
 
-Use the ACL template bundled with `acl-autoresearch` under `../acl-autoresearch/assets/acl-style-files-master/`. Do not use a non-ACL author kit or section layout. Start from the ACL sample and keep its two-column structure.
+For an existing paper, follow its active main file, includes and build command. For a new project, use the ACL template bundled with `acl-autoresearch` under `../acl-autoresearch/assets/acl-style-files-master/`. Do not use a non-ACL author kit or section layout. Start from the ACL sample and keep its two-column structure.
 
 ## Prepare the Project
 
@@ -83,7 +83,7 @@ Use `\input{sections/<name>}` when the project already uses section files. Prese
 
 ## Citations
 
-Use `\citep{}` and `\citet{}` with the ACL natbib style. Copy the verified bibliography to `paper/refs.bib`. Cite only keys that exist. For a missing reference write `[TODO: cite ...]`; never invent a key.
+Use `\citep{}` and `\citet{}` with the ACL natbib style. Verify the files declared in the active bibliography command. New projects may use `paper/refs.bib`. Cite only keys that exist. For a missing reference write `[TODO: cite ...]`; never invent a key.
 
 ## Figures and Tables
 
@@ -100,7 +100,7 @@ cd paper
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-If `latexmk` is unavailable, run `pdflatex`, `bibtex`, then `pdflatex` twice. Check undefined references, missing figures, overfull boxes, and the exact 8-page body before References. The page count excludes References and Appendix.
+If `latexmk` is unavailable, run `pdflatex`, `bibtex`, then `pdflatex` twice. Check undefined references, missing figures, overfull boxes, and the selected paper-type body target before References. The page count excludes References and Appendix.
 
 ## Checks
 

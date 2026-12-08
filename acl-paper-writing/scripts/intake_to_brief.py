@@ -13,7 +13,7 @@ from pathlib import Path
 
 # Five required fields; the recommended ones are asked once if missing (never invented).
 REQUIRED = [("meta", "one_line", "One-line claim"), ("required", "task", "Task and applications"),
-            ("required", "failure", "Failure condition (observable)"),
+            ("required", "failure", "Observed gap or unresolved question"),
             ("required", "method", "Method components"), ("required", "results", "Headline results")]
 RECOMMENDED = [("required", "prior_best", "Dominant prior approach (mechanism)"),
                ("required", "failure_reason", "Technical reason for the failure"),
@@ -27,7 +27,7 @@ ENHANCERS = [("applications", "Further advantages and applications"), ("benefits
              ("tension", "Tension type"),
              ("trend", "Trend or inspiration (for the opening)"), ("stance", "Stance: what readers should believe afterwards")]
 SUPPORT = [("figure1", "Figure 1"), ("data_scale", "Data / model scale"), ("secondary", "Secondary results and ablations"),
-           ("release", "Release"), ("limitations", "Limitations (for the Limitations section only)"),
+           ("release", "Release"), ("limitations", "Result conditions and remaining limitations"),
            ("materials", "Other materials"), ("notes", "Other requirements")]
 
 
@@ -48,7 +48,7 @@ def fmt_list(key, items):
         if key == "method":
             lines.append(f"  {i}. {it.get('name', '')}: {it.get('mechanism', '')}")
         elif key == "results":
-            lines.append(f"  {i}. {it.get('benchmark', '')} | metric {it.get('metric', '')} {it.get('dir', '')} | baseline {it.get('baseline', '')} | ours {it.get('ours', '') or '[TODO: number]'} | {it.get('where', '')}")
+            lines.append(f"  {i}. {it.get('benchmark', '')} | metric {it.get('metric', '')} {it.get('dir', '')} | baseline {it.get('baseline', '')} | ours {it['ours'] if it.get('ours') not in ('', None) else '[TODO: number]'} | {it.get('where', '')}")
         elif key == "closest":
             key_ = f" [{it['bibkey']}]" if it.get("bibkey") else ""
             lines.append(f"  {i}. {it.get('name', '')}{key_}: {it.get('diff_type', '')}; {it.get('difference', '')}")
@@ -106,7 +106,7 @@ def main():
           ("objective", "Objective, optimization, inference"), ("implementation", "Implementation details"),
           ("datasets", "Datasets"), ("metrics", "Metrics"), ("baselines", "Baselines"), ("main_tables", "Main result tables"),
           ("ablations", "Ablations"), ("analysis", "Further analysis"), ("qualitative", "Qualitative results"),
-          ("failure_cases", "Failure cases (for Limitations)")]
+          ("failure_cases", "Measured failures and interpretation")]
     me_missing = []
     if any(present(mx.get(k)) for k, _ in ME):
         out += ["", "## Method and experiments (references/method.md, experiments.md)"]
@@ -128,12 +128,17 @@ def main():
             f"- Recommended (ask once in one compact message, then proceed with [TODO]): {', '.join(missing_rec) if missing_rec else 'none'}",
             f"- Method/experiments (needed only for those sections; missing mechanisms and numbers become [TODO]): {', '.join(me_missing) if me_missing else 'none'}"]
     text = "\n".join(out) + "\n"
+    outputs = [Path(v).resolve() for v in (a.out, a.bib if bib else None) if v]
+    if len(set(outputs)) != len(outputs) or any(p.exists() for p in outputs):
+        ap.error("Choose distinct, new brief and bibliography paths")
     if a.out:
-        Path(a.out).write_text(text, encoding="utf-8")
+        with Path(a.out).open("x", encoding="utf-8") as handle:
+            handle.write(text)
     else:
         print(text)
     if a.bib and bib:
-        Path(a.bib).write_text(bib + "\n", encoding="utf-8")
+        with Path(a.bib).open("x", encoding="utf-8") as handle:
+            handle.write(bib + "\n")
     return 2 if missing_req else 0
 
 

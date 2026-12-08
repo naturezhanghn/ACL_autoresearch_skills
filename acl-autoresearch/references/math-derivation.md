@@ -261,7 +261,7 @@ evidence:
     run_id: derivation-v1
 ```
 
-`check_claim_map.py --strict` must pass before the claim is promoted into the
+`check_claim_map.py check --spec logs/claim_map.yaml --root . --strict` must pass before the claim is promoted into the
 Abstract or Introduction.
 
 ## 11. Derivation Failure Modes

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -76,16 +77,18 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
 
 def classify_goal(goal: str) -> str:
     text = goal.lower()
+    if re.search(r"\b(from scratch|idea.to.paper|from (?:an? |the )?idea)\b|\bidea\b.*\b(?:into|to)\b.*\bpaper\b|从.{0,8}(?:想法|选题|零).*(?:论文|研究)|把.*(?:想法|idea).*论文", text):
+        return "idea-to-paper"
     rules = [
         ("submission-ready", ("submit", "submission", "arr", "camera-ready", "camera ready")),
         ("citation-audit", ("citation", "reference", "bibtex", "cite", "bibliography")),
         ("paper-ready", ("paper", "manuscript", "mock review", "draft", "limitations")),
-        ("baseline-repro", ("baseline", "reproduce", "replication", "reproduc")),
+        ("baseline-repro", ("baseline", "reproduce", "replication", "reproducibility")),
         ("experiment-blocked", ("bug", "broken", "failing", "error", "crash", "debug", "fix")),
         ("pilot", ("pilot", "feasibility", "feasible", "smoke test")),
     ]
     for archetype, words in rules:
-        if any(word in text for word in words):
+        if any(re.search(r"\b" + re.escape(word) + r"(?:s|ed|ing)?\b", text) for word in words):
             return archetype
     return "idea-to-paper"
 
@@ -427,7 +430,7 @@ def cmd_verdict(args: argparse.Namespace) -> int:
         "handoff": str(state_path.parent / "handoff.json"),
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
-    return 0 if verdict in {"CONTINUE", "VERIFY", "FORK"} else 3
+    return 0 if verdict in {"CONTINUE", "VERIFY", "FORK", "DONE"} else 3
 
 
 def cmd_validate(args: argparse.Namespace) -> int:

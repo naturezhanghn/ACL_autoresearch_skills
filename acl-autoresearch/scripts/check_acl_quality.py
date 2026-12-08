@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from manuscript import manuscript_text
+
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -95,6 +97,7 @@ def recent_fulltexts(path: Path) -> tuple[int, int, list[str]]:
     return total, recent, errors
 
 
+
 def check(
     idea: Path,
     min_appendix: int,
@@ -110,7 +113,11 @@ def check(
         # canonical path so the caller can repair the layout.
         nested = paper / "paper" / "main.tex"
         tex_path = nested if nested.exists() else tex_path
-    tex = tex_path.read_text(encoding="utf-8") if tex_path.exists() else ""
+    try:
+        tex = manuscript_text(tex_path)
+    except (OSError, ValueError) as exc:
+        errors.append(str(exc))
+        tex = ""
     if not tex:
         errors.append("paper/main.tex is missing")
     if "\\bibliography" not in tex:

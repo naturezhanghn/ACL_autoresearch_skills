@@ -41,8 +41,7 @@ venue target.
 - A position claim needs a clear conceptual distinction and a testable
   implication; domain concern alone is not enough.
 
-The venue label does not change the evidence. It changes which claim the paper
-is actually entitled to make.
+Choose the claim that matters to the target audience. Keep its scientific strength fixed by the evidence.
 
 ## 2. Claim Map
 
@@ -103,13 +102,7 @@ Default arc:
 setting → gap with reason → method/insight → one or two validated results
 ```
 
-Keep the Abstract concrete. Do not put limitations, failure cases, or defensive
-qualifiers there. A missing result stays `[TODO]`.
-
-State the strongest validated result and what it changes. A negative-result
-headline is allowed only when it overturns a specific citable belief or practice
-(`references/idea-and-data-gate.md` §3.1); "we tried X and it did not work" is not
-an abstract result.
+State the strongest supported result and its scope. A decrease, failure or unresolved comparison belongs in the abstract when it answers the research question. Give the comparator and conditions, and explain what the estimate allows a reader to conclude. Record missing evidence in the working brief.
 
 ### Introduction
 
@@ -205,7 +198,7 @@ Read `references/math-derivation.md` and run `check_derivation.py` and
 - No unsupported SOTA/first/significant wording.
 - Abstract and Introduction have no defensive limitations.
 - `[TODO]` items are listed in `report.md`.
-- `check_claim_map.py --strict` passes.
+- `check_claim_map.py check --spec logs/claim_map.yaml --root . --strict` passes.
 - Derivation claims have a derivation contract, executable checks, and a paper
   location.
 - The draft has been read aloud and edited for paragraph-level logic, not only

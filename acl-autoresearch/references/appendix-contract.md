@@ -1,7 +1,7 @@
 # Appendix Contract (evidence-driven, no page floor)
 
 Read in Phase 2 when planning the appendix and in Phase 6 when auditing it. The
-appendix is supplementary evidence for the exactly-8-page body, not a second
+appendix is supplementary evidence for the working paper’s main body, not a second
 paper and not padding. ARR imposes no minimum appendix length, and this project
 does not impose one either. Every appendix section must support a named body
 claim or a concrete reproducibility/ethics requirement. Delete material that
