@@ -1,2 +1,0 @@
--r requirements-core.txt
-# Optional checks and provider tooling are listed in requirements-optional.txt.
