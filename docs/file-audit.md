@@ -44,3 +44,4 @@ Linux 上运行总控、数据、图表、写作和精修各测试入口，合�
 - `acl-data-collection/scripts/acquire_snapshot.py` 增加单文件公开快照的许可、版本、字节数和 SHA-256 收据；`check_leakage.py` 与 `human_audit_kit.py` 继续负责划分和盲评。
 - `render_concept.py` 保留为可选的概念图分支；同一技能另有确定性矢量 `render_schematic.py`，并保留 README 介绍图所需的风格参考。
 - 新增 writing/refinement 测试入口和 V5 集合回归测试；`validate_collection.py` 默认忽略 `_review`/缓存，显式 `--require-clean` 仍可在发布前检查提交内容。
+- 旧 Apify 采集说明和旧领域私货移入 `_archive/legacy-*`，不在活动技能或 manifest 中加载。
