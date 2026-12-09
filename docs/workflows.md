@@ -22,18 +22,4 @@ For an existing manuscript, begin with the reviewer concern, locate the affected
 
 Run the [ARR check](../acl-paper-refinement/references/arr-readiness-gate.md) on the canonical PDF. It reports the target body length, section boundaries, reviewed PDF hash, technical status and outstanding author declarations. Page-only commands inspect layout. Portal declarations belong to the authors.
 
-## Installation and optional tools
-
-Use Python 3.10+ in the execution environment. From the collection root run
-`python -m pip install -r requirements-core.txt` and
-`python -B tools/validate_collection.py`. Optional packages are listed in
-`requirements-optional.txt`; missing `jsonschema`, `sympy`, `pypdf`, or
-`openai` must skip the corresponding check or produce a clear fallback. For
-strict schema validation use `--require-schemas`. LaTeX builds need a TeX
-distribution with the bundled ACL style dependencies. On Windows/WSL, run
-Python, pip, tests and TeX in the same environment; use paths native to that
-environment. Set PYTHONUTF8=1 when running the commands under a legacy Windows
-console code page. Python modules installed in Windows are separate from those
-inside WSL.
-
 For multi-session jobs use [persistent run control](../acl-autoresearch/references/run-control.md). For bounded model search use the [fixed-budget loop](../acl-autoresearch/references/program-driven-research.md). A self-contained drafting or plotting request can start at its specialist entry point.
