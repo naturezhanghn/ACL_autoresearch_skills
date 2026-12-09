@@ -179,3 +179,5 @@ Pass all checks before declaring completion:
   `reviews/arr_compliance.md` (topic area, contribution type, service-contributor plan),
   with a readiness receipt in `logs/arr_readiness.json` and the author-facing
   verdict in `reviews/arr_readiness.md`.
+
+When planning the main figures, use the [figure contract](figure-contract.md) to choose their claims and the [figures skill](../../acl-paper-figures/SKILL.md) to render them.

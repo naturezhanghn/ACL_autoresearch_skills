@@ -45,6 +45,36 @@ class AnalysisTest(unittest.TestCase):
         with self.assertRaises(ValueError):m.analyze([{'id':'a','g':'X','p':'B'}],options('confusion'))
 
 
+class ConceptPublicationTest(unittest.TestCase):
+    def test_png_decoding_and_receipt_collision(self):
+        import base64
+        import hashlib
+        from io import BytesIO
+        from PIL import Image
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from render_concept import publish_png
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "framework.png"
+            receipt = output.with_suffix(".metadata.json")
+            buf = BytesIO()
+            Image.new("RGB", (32, 16)).save(buf, "PNG")
+            png = buf.getvalue()
+            for data, size in [(b"plain text", "32x16"), (png, "16x16"), (png[:40], "32x16")]:
+                with self.assertRaises((ValueError, OSError, SyntaxError)):
+                    publish_png(base64.b64encode(data), output, size, {})
+                self.assertFalse(output.exists())
+                self.assertFalse(receipt.exists())
+            receipt.write_text("old receipt")
+            with self.assertRaises(FileExistsError):
+                publish_png(base64.b64encode(png), output, "32x16", {})
+            self.assertFalse(output.exists())
+            self.assertEqual(receipt.read_text(), "old receipt")
+            receipt.unlink()
+            publish_png(base64.b64encode(png), output, "32x16", {})
+            self.assertEqual(output.read_bytes(), png)
+            self.assertEqual(json.loads(receipt.read_text())["image_sha256"], hashlib.sha256(png).hexdigest())
+
+
 class ExportTest(unittest.TestCase):
     def call(self, name, *args):
         return subprocess.run([sys.executable,str(ROOT/'scripts'/name),*map(str,args)],capture_output=True,text=True, encoding="utf-8", errors="replace")

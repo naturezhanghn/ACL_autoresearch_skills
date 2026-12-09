@@ -12,9 +12,7 @@ The README retains five public skill names. The three execution lanes below shar
 
 Initialize the working directory following the [orchestrator](../acl-autoresearch/SKILL.md). Pin the design before the pilot. The [scientific evidence contract](../acl-autoresearch/references/scientific-scale-contract.md) describes empirical, formal and qualitative studies. A declared matrix is suitable for planning. The writing handoff reopens the evidence and verifies the saved receipt. When a comparator matches or beats the proposed method, review the mismatched cases, change the method if justified, or report the scoped negative result. Claims about downstream utility require a downstream comparison.
 
-For an early scale review use `check_experiment_scale.py`; it reports scope
-gaps as warnings and `--strict` promotes them to errors. The evidence-bound
-`check_scientific_scale.py` remains the blocking handoff gate.
+For early review, `check_experiment_scale.py` evaluates empirical scope or checks the declared evidence roles for formal and qualitative projects. Run `check_scientific_scale.py check --verify-dir <project>` to reopen the measured evidence before drafting.
 
 ## Revision and delivery
 
@@ -23,3 +21,18 @@ For an existing manuscript, begin with the reviewer concern, locate the affected
 Run the [ARR check](../acl-paper-refinement/references/arr-readiness-gate.md) on the canonical PDF. It reports the target body length, section boundaries, reviewed PDF hash, technical status and outstanding author declarations. Page-only commands inspect layout. Portal declarations belong to the authors.
 
 For multi-session jobs use [persistent run control](../acl-autoresearch/references/run-control.md). For bounded model search use the [fixed-budget loop](../acl-autoresearch/references/program-driven-research.md). A self-contained drafting or plotting request can start at its specialist entry point.
+
+## Which schemas validate instances?
+
+The [collection validator](../tools/validate_collection.py) checks all schema definitions against Draft 2020-12. It also validates distributed examples against six schemas: experiment_contract, claim_map, derivation_spec, figure_spec, idea_report and math_checks. The other twelve describe records maintained by scripts:
+
+| Records | Implementation |
+|---|---|
+| acl_orchestrator_state, run_state, stage_evidence | acl_orchestrator.py, run_state.py, stage_gate.py |
+| budget_guard, provider_probe, research_agenda | budget_guard.py, provider_probe.py, research_agenda.py |
+| experiment_integrity, experiment_loop, evals_report | experiment_integrity.py, metric_loop.py, evals_analyzer.py |
+| math_verification, scientific_regression, worktree_lab_manifest | check_math_verification.py, scientific_regression.py, worktree_lab.py |
+
+For these twelve, the owning command enforces its own checks. A successful schema-definition check alone gives no verdict on an individual run.
+
+For reproducibility, record the package versions actually used and any installation actions in the [run statistics](../acl-autoresearch/references/stats-and-logging.md). After setting up a new paper, run its selected TeX engine and record the result separately from template copying.

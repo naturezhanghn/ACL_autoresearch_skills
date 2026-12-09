@@ -81,6 +81,6 @@ acl-autoresearch (orchestrator)
 | `acl-paper-writing` | Specialist | Draft or rewrite the title, abstract, introduction, method, experiments, and captions in ACL LaTeX. |
 | `acl-paper-refinement` | Specialist | Revise from reviews, redraw figures, enforce the 8-page body, and keep exactly one final PDF. |
 
-The five skills cover research and data, figures, and writing and revision. New projects use five mock reviews of the same PDF, with a mean of at least 4/5 and closure of material findings before delivery. The report distinguishes technical readiness, outstanding author declarations and required revision. See the [workflow](docs/workflows.md) and [file audit](docs/file-audit.md).
+The five skills cover research and data, figures, and writing and revision. New projects use five mock reviews of the same PDF, with a mean of at least 4/5 and closure of material findings before delivery. The report distinguishes technical readiness, outstanding author declarations and required revision. See the [workflow](docs/workflows.md) and [maintenance history](docs/file-audit.md). Original materials are licensed under [CC BY 4.0](LICENSE). See the skill notices for third-party terms.
 
 Page and evidence thresholds live in `gates.yaml`: the long-paper body target is 8 pages and the short-paper target is 4.

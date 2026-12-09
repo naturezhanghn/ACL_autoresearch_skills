@@ -203,3 +203,5 @@ Read `references/math-derivation.md` and run `check_derivation.py` and
   location.
 - The draft has been read aloud and edited for paragraph-level logic, not only
   phrase-level warnings.
+
+Start a new claim ledger from the [claim-map example](../assets/paper-claim-map.example.yaml).

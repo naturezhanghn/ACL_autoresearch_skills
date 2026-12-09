@@ -75,3 +75,5 @@ Every path is relative to the idea folder or clearly labeled as the sibling stat
 ## Update Protocol
 
 Use `scripts/record_stats.py` after every stage and before the final response. The script must never silently delete an existing field. If two writers may update the same stats file, serialize updates or reject the write when a lock exists.
+
+After resolving dependencies, record the distributions actually used with `record_stats.py --stats <stats.json> --phase setup --event "environment checked" --dependency PyYAML --dependency jsonschema`. If packages were installed, describe the actual installation action in the event. For template builds attach the TeX engine version and build log with `--artifact`.

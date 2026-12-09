@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 import argparse
 import hashlib
 import json
@@ -33,12 +34,42 @@ def read_source(url: str, max_bytes: int) -> bytes:
     return data
 
 
-def write_atomic(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
-        temporary = Path(directory) / path.name
-        temporary.write_bytes(data)
-        os.replace(temporary, path)
+def publish_pair(output: Path, data: bytes, manifest: Path, record: bytes, force: bool) -> None:
+    """Stage both files before publishing. Serialize competing writers, including --force."""
+    targets = (output, manifest)
+    with ExitStack() as cleanup:
+        prepared = []
+        for path, payload in zip(targets, (data, record)):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            lock = path.with_name("." + path.name + ".snapshot-lock")
+            lock.mkdir()
+            cleanup.callback(lock.rmdir)
+            if path.is_symlink() or (path.exists() and not path.is_file()):
+                raise ValueError(f"expected a regular file destination: {path}")
+            if path.exists() and not force:
+                raise FileExistsError(f"destination already exists: {path}")
+            work = Path(cleanup.enter_context(tempfile.TemporaryDirectory(dir=path.parent)))
+            candidate = work / "new"
+            candidate.write_bytes(payload)
+            previous = None
+            if path.exists():
+                previous = work / "previous"
+                os.link(path, previous)
+            prepared.append((path, candidate, previous))
+
+        # Publish the manifest last, so a success receipt follows the data. Restore
+        # any prior bytes on a handled publication failure, even in force mode.
+        with ExitStack() as rollback:
+            for path, candidate, previous in prepared:
+                if force:
+                    os.replace(candidate, path)
+                else:
+                    os.link(candidate, path)
+                if previous is None:
+                    rollback.callback(path.unlink)
+                else:
+                    rollback.callback(os.replace, previous, path)
+            rollback.pop_all()
 
 
 def manifest_bytes(manifest: dict, target: Path) -> bytes:
@@ -67,6 +98,18 @@ def main() -> int:
     parser.add_argument("--max-bytes", type=int, default=2 * 1024 * 1024 * 1024)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
+    paths = [args.output, args.manifest]
+    if args.license_file:
+        paths.append(args.license_file)
+    if "://" not in args.source or args.source.startswith("file://"):
+        paths.append(Path(args.source.removeprefix("file://")).expanduser())
+    for index, target in enumerate(paths[:2]):
+        resolved = target.resolve()
+        for other in paths[index + 1:]:
+            other_path = other.resolve()
+            if (resolved == other_path or resolved in other_path.parents or other_path in resolved.parents
+                    or (target.exists() and other.exists() and target.samefile(other))):
+                parser.error(f"snapshot paths must refer to separate files: {target}, {other}")
     if args.output.exists() and not args.force:
         parser.error(f"output already exists (use --force to replace a frozen snapshot): {args.output}")
     if args.manifest.exists() and not args.force:
@@ -80,12 +123,14 @@ def main() -> int:
     observed = digest(data)
     if args.expected_sha256 and observed.lower() != args.expected_sha256.lower():
         parser.error(f"sha256 mismatch: expected {args.expected_sha256}, observed {observed}")
-    write_atomic(args.output, data)
     license_sha = None
     if args.license_file is not None:
         if not args.license_file.is_file():
             parser.error(f"license file not found: {args.license_file}")
-        license_sha = digest(args.license_file.read_bytes())
+        try:
+            license_sha = digest(args.license_file.read_bytes())
+        except OSError as exc:
+            parser.error(f"could not read license: {exc}")
     manifest = {
         "schema_version": "1.0",
         "source_id": args.source_id,
@@ -100,7 +145,10 @@ def main() -> int:
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "status": "FROZEN_SNAPSHOT",
     }
-    write_atomic(args.manifest, manifest_bytes(manifest, args.manifest))
+    try:
+        publish_pair(args.output, data, args.manifest, manifest_bytes(manifest, args.manifest), args.force)
+    except (OSError, ValueError) as exc:
+        parser.error(f"could not publish snapshot: {exc}")
     print(json.dumps({"status": "FROZEN_SNAPSHOT", "output": str(args.output),
                       "manifest": str(args.manifest), "sha256": observed}, ensure_ascii=False))
     return 0

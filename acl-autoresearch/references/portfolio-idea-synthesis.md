@@ -85,3 +85,5 @@ idea_optimized.md
 
 `portfolio_decision.md` must state which candidate was selected, which assets were
 reused, what was rejected, the evidence for the decision, and the exact next gate.
+
+Use the [candidate manifest example](../assets/ideas-manifest.example.yaml) to locate and compare each candidate before selecting a pilot.

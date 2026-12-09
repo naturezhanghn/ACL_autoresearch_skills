@@ -250,6 +250,9 @@ def main() -> int:
                 fail(errors, f"{name}: invalid openai.yaml: {exc}")
             else:
                 card = agent.get("interface") if isinstance(agent, dict) else None
+                policy = agent.get("policy") if isinstance(agent, dict) else None
+                if not isinstance(policy, dict) or policy.get("allow_implicit_invocation") is not True:
+                    fail(errors, f"{name}: expected explicit support for implicit invocation")
                 prompt = card.get("default_prompt") if isinstance(card, dict) else None
                 if not isinstance(card, dict) or not all(isinstance(card.get(k), str) and card[k].strip()
                         for k in ("display_name", "short_description", "default_prompt")):

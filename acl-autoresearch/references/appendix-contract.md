@@ -76,3 +76,5 @@ headline claim unsupported; it does not reward a longer appendix.
 - repeated prompts, raw per-item ledgers, and review-process notes are removed
   from the PDF unless a reviewer needs them, with the full files kept in the
   artifact.
+
+At full delivery, `check_arr_readiness.py` runs this check against the compiled appendix and reopens `logs/appendix_map.json` and the working claim map when present. The receipt records the map hash and errors. A paper without an appendix records `NOT_APPLICABLE`. Page-only and editorial checks leave the appendix evidence verdict unassessed.

@@ -80,7 +80,10 @@ def load_structured(path: Path) -> dict[str, Any]:
     elif suffix in {".yaml", ".yml"}:
         if yaml is None:
             raise RuntimeError("YAML contract requires PyYAML; use JSON or install PyYAML")
-        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+        try:
+            payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as exc:
+            raise ContractError(f"malformed YAML in {path}: {exc}") from exc
     else:
         raise ContractError("contract must end in .json, .yaml, or .yml")
     if not isinstance(payload, dict):

@@ -10,3 +10,5 @@
 For a composite teaser with measured results, render the statistical panel separately from real data; the image model handles only the mechanism/illustration region. Never ask an image model to redraw a numeric curve. A style reference is not a reusable scientific result or a licensed asset library.
 
 For a diagram specified as stages, boundaries and arrows, render the vector specification directly with `scripts/render_schematic.py`. See [schema and example commands](cluster-inference-and-macros.md).
+
+Generation succeeds after the returned file decodes as a complete PNG at the requested dimensions and the image and its metadata are published together. Visual and scientific review follows publication of the candidate.

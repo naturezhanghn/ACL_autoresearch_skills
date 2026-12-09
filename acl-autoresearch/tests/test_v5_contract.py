@@ -37,6 +37,44 @@ class V5ContractTest(unittest.TestCase):
         self.assertEqual(strict["verdict"], "BLOCKED")
         self.assertEqual(strict["warnings"], [])
 
+    def test_nonempirical_preflight_and_verified_handoff(self):
+        import tempfile
+        from check_scientific_scale import evaluate_matrix
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for track, roles in [("formal", ("statement", "derivation", "verification")),
+                                 ("qualitative", ("sampling", "observations", "analysis"))]:
+                evidence = {}
+                for role in roles:
+                    (root / role).write_text("bounded test material")
+                    evidence[role] = {"path": role, "finding": "fixture finding"}
+                spec = dict(paper_type="long", contribution_track=track, research_question="Question?",
+                            scope="fixture", validity_criterion="agreement", evidence=evidence)
+                self.assertEqual(inspect_spec(spec, strict=True)["verdict"], "DECLARED_ONLY")
+                self.assertEqual(evaluate_matrix(spec, verify_dir=root)["verdict"], "PASS")
+                del evidence[roles[0]]
+                self.assertEqual(inspect_spec(spec)["verdict"], "BLOCKED")
+            self.assertEqual(inspect_spec({"paper_type": "long", "contribution_track": "method"})["verdict"], "BLOCKED")
+
+    def test_page_configuration_and_individual_install(self):
+        import tempfile
+        import pdf_layout
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.object(pdf_layout, "__file__", str(root / "skill/scripts/pdf_layout.py")):
+                self.assertEqual(body_page_target("long"), 8)
+                config = root / "gates.yaml"
+                config.write_text("body_pages: {long: 7}")
+                self.assertEqual(body_page_target("long"), 7)
+                config.write_text("body_pages: [")
+                with self.assertRaisesRegex(ValueError, "Invalid configuration"):
+                    body_page_target("long")
+                config.unlink()
+                (root / "SKILLS.yaml").touch()
+                with self.assertRaisesRegex(ValueError, "Missing collection"):
+                    body_page_target("long")
+
     def test_collection_validator_passes_with_generated_caches(self) -> None:
         result = subprocess.run(
             [sys.executable, "-B", str(ROOT / "tools" / "validate_collection.py")],

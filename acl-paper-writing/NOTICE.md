@@ -14,8 +14,7 @@ The MIT licence text of the base skill is reproduced in `LICENSE-base-skill`.
 
 ## This skill
 Routing by paper type and motivation type, claim calibration, ACL style rules, the intake workflow, and the
-checking scripts are original to this project and released under CC BY 4.0, like the rest of the parent
-repository.
+checking scripts are original to this project and released under CC BY 4.0, as set out in the [repository license](../LICENSE).
 
 ## Third-party material
 

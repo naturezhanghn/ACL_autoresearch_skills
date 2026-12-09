@@ -148,3 +148,5 @@ Never invent result images, curves, bars, or numbers to fill a placeholder.
 ## Rendering and statistical ownership
 
 Use [acl-paper-figures](../../acl-paper-figures/SKILL.md) for all concept, measured and qualitative rendering. This contract owns claim-to-figure evidence checks; the specialist owns visual style, numeric plotting, provenance receipts and print-size review. Do not duplicate plotting rules here.
+
+Use the [figure-spec example](../assets/figure-spec.example.yaml) to bind each planned figure to an evidence source before rendering.

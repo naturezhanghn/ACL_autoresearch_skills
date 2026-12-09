@@ -1,3 +1,5 @@
+policy:
+  allow_implicit_invocation: true
 interface:
   display_name: "ACL Paper Figures"
   short_description: "Draw concept figures, data analyses and measured result plots"

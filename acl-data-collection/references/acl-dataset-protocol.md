@@ -161,3 +161,5 @@ Report quarantine counts and reasons. Quarantine is not a silent drop.
 - [ ] Quarantine counts and reasons reported.
 - [ ] Dataset card and provenance complete.
 - [ ] Parent data gate has accepted the artifact.
+
+Use distinct paths for source, license, data and manifest. Acquisition stages both outputs before publication. On a reported write failure it restores prior files; after an interrupted process, verify the manifest hash and confirm no writer is active before clearing a stale sibling .snapshot-lock directory and retrying.

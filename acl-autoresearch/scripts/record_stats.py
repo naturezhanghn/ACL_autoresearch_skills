@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from importlib import metadata
+import platform
 import argparse
 import json
 import os
@@ -110,16 +112,17 @@ def update_stats_file(
     blockers: list[str] | None = None,
     finish: bool = False,
     gpu: dict | None = None,
+    environment: dict | None = None,
 ) -> dict[str, Any]:
     stats_path = stats_path.expanduser().resolve()
     stats_path.parent.mkdir(parents=True, exist_ok=True)
     with stats_lock(stats_path):
         return update_locked(stats_path, phase, event, status, prompt_tokens, completion_tokens,
-                             token_source, estimated, elapsed_seconds, artifacts, blockers, finish, gpu)
+                             token_source, estimated, elapsed_seconds, artifacts, blockers, finish, gpu, environment)
 
 
 def update_locked(stats_path, phase, event, status, prompt_tokens, completion_tokens,
-                  token_source, estimated, elapsed_seconds, artifacts, blockers, finish, gpu):
+                  token_source, estimated, elapsed_seconds, artifacts, blockers, finish, gpu, environment=None):
     stats = load(stats_path)
     now = utc_now()
     stats["updated_at"] = now
@@ -140,12 +143,13 @@ def update_locked(stats_path, phase, event, status, prompt_tokens, completion_to
         stats["tokens"]["source"] = token_source
         stats["tokens"]["estimated"] = bool(estimated)
 
-    if phase or event:
+    if phase or event or environment is not None:
         stats.setdefault("stages", []).append(
             {
                 "timestamp": now,
                 "phase": phase,
                 "event": event,
+                **({"environment": environment} if environment is not None else {}),
                 "status": status or "running",
                 "elapsed_seconds": stats["elapsed_seconds"],
             }
@@ -202,12 +206,22 @@ def main() -> int:
     parser.add_argument("--elapsed-seconds", type=float)
     parser.add_argument("--artifact", action="append", default=[])
     parser.add_argument("--blocker", action="append", default=[])
+    parser.add_argument("--dependency", action="append", default=[], metavar="DIST",
+                        help="Record an installed Python distribution version in this event")
     parser.add_argument("--gpu-json", type=Path, help="JSON snapshot from gpu_status.py")
     parser.add_argument("--finish", action="store_true")
     args = parser.parse_args()
 
+    environment = None
+    if args.dependency:
+        try:
+            packages = {name: metadata.version(name) for name in args.dependency}
+        except metadata.PackageNotFoundError as exc:
+            parser.error(f"distribution not installed: {exc.name}")
+        environment = {"python": platform.python_version(), "packages": packages}
     stats = update_stats_file(
         Path(args.stats),
+        environment=environment,
         phase=args.phase,
         event=args.event,
         status=args.status,

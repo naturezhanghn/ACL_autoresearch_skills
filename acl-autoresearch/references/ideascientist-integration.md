@@ -102,3 +102,5 @@ by the run's provider/provenance manifest. It uses the upstream harness as an
 optional dependency and does not copy its training data or claim its evaluation
 results. The upstream project is licensed CC BY-NC 4.0. Check license and
 redistribution constraints before packaging its code or vault with an artifact.
+
+Use [the bridge CLI](../scripts/ideascientist_bridge.py) to classify the input and save its handoff. A complete idea uses the local path; external topic generation requires a configured IdeaScientist checkout.

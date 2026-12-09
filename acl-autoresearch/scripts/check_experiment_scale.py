@@ -20,6 +20,9 @@ def inspect_spec(spec: dict, strict: bool = False) -> dict:
     if paper_type not in {"long", "short"}:
         errors.append("paper_type must be long or short")
         paper_type = "long"
+    if spec.get("contribution_track") in {"formal", "qualitative"}:
+        from check_scientific_scale import scoped_study
+        return scoped_study(spec, spec.get("paper_type"), root=None)
     datasets = spec.get("datasets") if isinstance(spec.get("datasets"), list) else []
     models = spec.get("models") if isinstance(spec.get("models"), list) else []
     baselines = spec.get("baselines") if isinstance(spec.get("baselines"), list) else []

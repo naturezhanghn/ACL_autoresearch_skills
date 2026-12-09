@@ -7,8 +7,9 @@
 - Archive size: 36,949 bytes
 - Archive entries: 15 (10 files and 5 directories)
 
-The full archive is preserved as `acl-style-files-master.zip` and extracted,
-without modification, into `acl-style-files-master/`.
+The full archive is preserved as `acl-style-files-master.zip` and extracted into `acl-style-files-master/`. The local copy of
+`tests/regression/run_tests.py` adds explicit UTF-8 decoding with replacement for subprocess output.
+The other nine files, including the ACL style and bibliography style, match the archive byte for byte.
 
 The bundled files are the official ACL LaTeX style materials:
 

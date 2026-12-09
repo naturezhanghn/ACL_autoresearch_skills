@@ -18,6 +18,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from check_appendix import check_final_appendix
 from check_citation_audit import citation_coverage
 import first_delivery
 from pdf_layout import body_page_target, gate_config, inspect_pdf, pdf_text
@@ -155,6 +156,7 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         except (OSError, ValueError, RuntimeError) as exc:
             errors.append(f"scientific handoff: {exc}")
     submission_state = "NOT_ASSESSED"
+    appendix = {"verdict": "NOT_ASSESSED", "errors": []}
     if not page_only:
         report_ok, submission_state, report_detail = compliance_verdict(artifacts["arr_report"])
         artifact_status["arr_report"] = {
@@ -174,6 +176,8 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         except (OSError, ValueError) as exc:
             errors.append(f"Cannot inspect the active manuscript: {exc}")
             bibs = []
+        appendix = check_final_appendix(root, layout, source_text)
+        errors.extend(f"appendix: {msg}" for msg in appendix["errors"])
         if not bibs:
             errors.append("No active bibliography declared by the working manuscript")
         if source_text is not None and bibs:
@@ -233,6 +237,7 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "limitations_page": limitations_page,
         "limitations_before_references": layout.get("limitations_before_references"),
         "appendix_start_page": appendix_page,
+        "appendix_check": appendix,
         "last_body_page_non_whitespace_chars": last_chars,
         "last_body_page_substantive": last_ok,
         "last_body_page_has_float": has_float,
@@ -284,6 +289,7 @@ def write_author_report(path: Path, payload: dict) -> None:
         f"{payload.get('expected_body_pages')}",
         f"- References page: {payload.get('references_page')}",
         f"- Limitations page: {payload.get('limitations_page')}",
+        f"- Appendix evidence: {payload.get('appendix_check', {}).get('verdict', 'NOT_ASSESSED')}",
         f"- Canonical PDF: `{payload.get('pdf')}`",
         f"- PDF SHA-256: `{payload.get('pdf_sha256')}`",
         "",

@@ -6,7 +6,6 @@ body_pages:
 last_body_page_min_chars: 400
 arr_min_last_page_chars: 500
 first_delivery:
-  long_body_pages: 8
   min_column_fill: 0.90
 scientific_scale:
   long_min_benchmarks: 2

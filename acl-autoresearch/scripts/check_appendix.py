@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -46,13 +47,23 @@ def check_appendix(spec: dict, root: Path, min_pages: int, claim_map: dict | Non
     if not isinstance(sections, list) or not sections:
         errors.append("sections must be a non-empty list")
         sections = []
-    declared_claims = set(spec.get("body_claims") or [])
+    body_claims = spec.get("body_claims", [])
+    if not isinstance(body_claims, list) or not all(isinstance(c, str) and c.strip() for c in body_claims):
+        errors.append("body_claims must be a list of claim IDs")
+        body_claims = []
+    declared_claims = set(body_claims)
+    known_claims = set(declared_claims)
     if claim_map is not None:
         headline = {
             c.get("id") for c in claim_map.get("claims", [])
             if isinstance(c, dict) and c.get("type") == "headline"
         }
+        known_claims = {c["id"] for c in claim_map.get("claims", []) if isinstance(c, dict) and c.get("id")}
+        if declared_claims - known_claims:
+            errors.append("appendix map declares claims absent from the manuscript claim map")
         declared_claims |= headline
+    if not known_claims:
+        errors.append("declare the body claim IDs supported by the appendix")
     seen: set[str] = set()
     covered: set[str] = set()
     kinds: set[str] = set()
@@ -87,8 +98,11 @@ def check_appendix(spec: dict, root: Path, min_pages: int, claim_map: dict | Non
             errors.append(f"{sid}: supports must name at least one body claim")
         else:
             for cid in supports:
+                if not isinstance(cid, str) or not cid.strip():
+                    errors.append(f"{sid}: invalid claim ID")
+                    continue
                 covered.add(cid)
-                if declared_claims and cid not in declared_claims:
+                if cid not in known_claims:
                     errors.append(f"{sid}: supports unknown claim {cid}")
         artifacts = section.get("artifacts")
         if not isinstance(artifacts, list) or not artifacts:
@@ -97,7 +111,7 @@ def check_appendix(spec: dict, root: Path, min_pages: int, claim_map: dict | Non
             for artifact in artifacts:
                 if not isinstance(artifact, str) or not artifact:
                     errors.append(f"{sid}: empty artifact path")
-                elif not resolve(root, artifact).exists():
+                elif not resolve(root, artifact).is_file():
                     errors.append(f"{sid}: artifact not found: {artifact}")
     if min_pages > 0 and total < min_pages:
         errors.append(f"appendix page budget {total} < required {min_pages}")
@@ -126,6 +140,31 @@ def check_appendix(spec: dict, root: Path, min_pages: int, claim_map: dict | Non
         "errors": errors,
         "note": "PASS checks appendix structure and claim linkage, not acceptance.",
     }
+
+
+def check_final_appendix(root: Path, layout: dict, source: str | None) -> dict:
+    """Check the map against current artifacts when an appendix appears in the final paper."""
+    if layout["status"] != "READABLE":
+        return {"verdict": "NOT_ASSESSED", "errors": ["cannot inspect the appendix in an unreadable PDF"]}
+    if not layout.get("appendix_start_page"):
+        if source and re.search(r"\\appendix\b", source):
+            return {"verdict": "BLOCKED", "errors": ["appendix declared in TeX but missing in the PDF layout"]}
+        return {"verdict": "NOT_APPLICABLE", "errors": []}
+
+    path = root / "logs/appendix_map.json"
+    receipt = {"map": "logs/appendix_map.json", "verdict": "BLOCKED"}
+    try:
+        spec = load_structured(path)
+        receipt["source_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        claims = root / "logs/claim_map.yaml"
+        claim_map = load_structured(claims) if claims.exists() else None
+        if claim_map is not None:
+            receipt["claim_map_sha256"] = hashlib.sha256(claims.read_bytes()).hexdigest()
+        receipt.update(check_appendix(spec, root, int(spec.get("min_pages", 0)), claim_map,
+                                      layout.get("appendix_pages")))
+    except (OSError, ValueError, TypeError, RuntimeError, KeyError) as exc:
+        receipt["errors"] = [str(exc)]
+    return receipt
 
 
 def compiled_appendix_pages(pdf: Path) -> tuple[int | None, str | None]:

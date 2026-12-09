@@ -109,6 +109,44 @@ class DataWorkflows(unittest.TestCase):
         self.run_cli("check_leakage", *args, "--output",self.d/"bad.json",code=1)
         self.assertEqual({x["field"] for x in json.loads((self.d/"bad.json").read_text())["overlap_counts"]},{"text","group"})
 
+    def test_snapshot_alias_and_license_failure_leave_retryable_paths(self):
+        target, manifest = self.d / "data", self.d / "manifest"
+        args = ("--source", self.src, "--source-id", "test", "--revision", "1", "--license", "CC0")
+        self.run_cli("acquire_snapshot", *args, "--output", target, "--manifest", target, code=2)
+        self.assertFalse(target.exists())
+        self.run_cli("acquire_snapshot", *args, "--output", target, "--manifest", manifest,
+                     "--license-file", self.d / "absent", code=2)
+        self.assertFalse(target.exists())
+        self.assertFalse(manifest.exists())
+        self.run_cli("acquire_snapshot", *args, "--output", target, "--manifest", manifest)
+        self.assertEqual(json.loads(manifest.read_text())["sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+
+    def test_snapshot_rollback_on_second_publish(self):
+        import os
+        from unittest.mock import patch
+        sys.path.insert(0, str(SCRIPTS))
+        from acquire_snapshot import publish_pair
+        target, manifest = self.d / "data", self.d / "manifest"
+        for force in (False, True):
+            if force:
+                target.write_bytes(b"previous data")
+                manifest.write_bytes(b"previous manifest")
+            operation = os.replace if force else os.link
+            def fail_manifest(src, dst):
+                if Path(dst) == manifest:
+                    raise OSError("injected second write failure")
+                return operation(src, dst)
+            with patch("acquire_snapshot.os." + ("replace" if force else "link"), side_effect=fail_manifest):
+                with self.assertRaises(OSError):
+                    publish_pair(target, b"new", manifest, b"new manifest", force)
+            if force:
+                self.assertEqual((target.read_bytes(), manifest.read_bytes()), (b"previous data", b"previous manifest"))
+            else:
+                self.assertFalse(target.exists())
+                self.assertFalse(manifest.exists())
+        publish_pair(target, b"new", manifest, b"new manifest", True)
+        self.assertEqual((target.read_bytes(), manifest.read_bytes()), (b"new", b"new manifest"))
+
     def test_snapshot_acquisition_is_immutable_and_hash_bound(self):
         source = self.d / "release.jsonl"
         source.write_text('{"id":"one"}\n', encoding="utf-8")

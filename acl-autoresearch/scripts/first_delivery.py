@@ -107,7 +107,7 @@ def verify(root, pdf):
     if not isinstance(record, dict) or any(record.get(k) != expected[k] for k in ("pdf_sha256", "active_tex_sha256")):
         raise ValueError("first-delivery review is stale; review the current sources and compiled PDF")
     if not all(filled(record.get(k)) for k in ("motivation", "page_eight_inspection")):
-        raise ValueError("record the research motivation and visual inspection of both columns of page 8")
+        raise ValueError(f"record the research motivation and visual inspection of both columns on page {body_page_target('long')}")
     rows = record.get("units")
     if not isinstance(rows, list) or len(rows) != len(expected["units"]):
         raise ValueError("first-delivery passage/table inventory is incomplete")

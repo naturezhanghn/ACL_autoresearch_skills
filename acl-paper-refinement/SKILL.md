@@ -136,7 +136,7 @@ For a scoped edit, run the existing build and the checks affected by the revisio
 
 1. claim map and evidence ledger consistency;
 2. citation metadata and claim-to-source support;
-3. appendix sections mapped to body claims;
+3. appendix sections mapped to body claims in `logs/appendix_map.json` following the [appendix contract](../acl-autoresearch/references/appendix-contract.md); the full ARR check validates this map;
 4. math or derivation checks against implementation;
 5. table, figure, and prose numbers against the same result files;
 6. page, word, anonymity, Limitations, checklist, and AI-disclosure rules;

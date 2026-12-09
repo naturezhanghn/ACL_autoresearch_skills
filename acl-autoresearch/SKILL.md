@@ -15,6 +15,7 @@ Start here for a new idea. For an existing paper with reviews, start with [refin
 4. **Analysis and paper type.** Choose the preflight contribution track. For a formal or primary qualitative paper, provide the study-specific evidence roles in the scientific-scale contract. For an empirical study, build `logs/experiment_matrix.yaml` from saved predictions, evaluation receipts and split records. Run the scientific-scale check below before the first full draft and again if evidence changes. Check practical effect size, clustered uncertainty, natural/deployed settings, strong baselines and model diversity where these test the stated claim. Multiple prompts of one checkpoint do not constitute independent families. Distinguish missing evidence from failed comparisons. If the long-paper design is unsupported, return to the relevant experiment, or report a supported short-paper option. The 40-point rubric is an internal diagnostic. Its value does not predict acceptance.
 
 ```bash
+# Empirical: scale advisory. Formal/qualitative: evidence-role declaration check.
 python scripts/check_experiment_scale.py --spec <project>/logs/experiment_matrix.yaml
 # add --strict at the writing handoff to promote advisory gaps to errors
 python scripts/check_scientific_scale.py check --spec <project>/logs/experiment_matrix.yaml --verify-dir <project> --output <project>/logs/scientific_scale_gate.json --record-stats
@@ -28,6 +29,10 @@ python scripts/score_acl_rubric.py --spec <project>/logs/experiment_matrix.yaml 
 7. **First delivery.** For a new long paper, revise each paragraph, sentence and table against the motivation and evidence, then inspect both columns of page eight. Follow the [editorial record](references/section-by-section-authoring.md#first-delivery-revision) and run `scripts/check_arr_readiness.py --root <project> --first-delivery`. The latest review and editorial check must describe the same final PDF. A short paper uses its selected four-page target. Keep one canonical `paper/main.pdf`; archive prior builds outside the delivery directory.
 8. **Handoff.** Complete the [ARR evidence record](references/arr-submission-compliance.md) and run `scripts/check_arr_readiness.py --root <project> --paper-type long --record-stats` (use `short` for the short route). Return the editable sources, PDF, reproducible data/code and local readiness report. Distinguish technical defects from outstanding author declarations. The author controls external submission.
 
+For an appendix, use the [claim-linked appendix contract](references/appendix-contract.md). Full ARR readiness checks the compiled boundary and its supporting map.
+
 ## Optional execution modes
+
+For several candidate ideas use [portfolio selection](references/portfolio-idea-synthesis.md). For an underspecified topic requiring the external IdeaScientist workflow, use the [optional bridge](references/ideascientist-integration.md). Consult the [scientific control plane](references/scientific-control-plane.md) when coordinating multiple research loops and the [failure catalogue](references/autoresearch-retrospective.md) when diagnosing a stalled run.
 
 Use the [experiment loop](references/experiment-loop.md) and [fixed-budget single-GPU contract](references/program-driven-research.md) for bounded method search. Use [GPU telemetry](references/gpu-orchestration.md) for accelerator jobs. Use [persistent orchestration](references/acl-orchestrator.md), [worktrees](references/worktree-lab.md) or [recovery](references/run-control.md) when runs span sessions or isolated candidates. These facilities retain their existing commands and state formats. Read [statistics and logging](references/stats-and-logging.md) when recording time, resources or provider usage.

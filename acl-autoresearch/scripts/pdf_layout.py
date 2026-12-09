@@ -22,17 +22,27 @@ DEFAULT_GATES = {
 def gate_config() -> dict:
     """Read the repository-level gates file with conservative standalone defaults."""
     path = Path(__file__).resolve().parents[2] / "gates.yaml"
-    if not path.is_file():
+    if not path.exists():
+        if (path.parent / "SKILLS.yaml").is_file():
+            raise ValueError(f"Missing collection configuration: {path}")
         return DEFAULT_GATES
     try:
         import yaml
+    except ImportError as exc:
+        raise RuntimeError(f"PyYAML is required to read {path}") from exc
+    try:
         loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except Exception:
-        return DEFAULT_GATES
-    if not isinstance(loaded, dict):
-        return DEFAULT_GATES
-    result = {**DEFAULT_GATES, **loaded}
-    result["body_pages"] = {**DEFAULT_GATES["body_pages"], **(loaded.get("body_pages") or {})}
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid configuration in {path}: {exc}") from exc
+    if not isinstance(loaded, dict) or not loaded:
+        raise ValueError(f"{path}: expected a nonempty configuration mapping")
+    for section in ("body_pages", "scientific_scale", "first_delivery", "quality", "review"):
+        if section in loaded and not isinstance(loaded[section], dict):
+            raise ValueError(f"{path}: {section} must be a mapping")
+    pages = {**DEFAULT_GATES["body_pages"], **loaded.get("body_pages", {})}
+    if any(type(v) is not int or v < 1 for v in pages.values()):
+        raise ValueError(f"{path}: body page targets must be positive integers")
+    result = {**DEFAULT_GATES, **loaded, "body_pages": pages}
     return result
 
 

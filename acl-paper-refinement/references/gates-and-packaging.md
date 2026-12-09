@@ -121,3 +121,5 @@ Record:
 
 The ledger is internal provenance. It must not introduce claims that are absent
 from the manuscript.
+
+For a compiled appendix, the full ARR check runs the [appendix evidence check](../../acl-autoresearch/scripts/check_appendix.py) on `logs/appendix_map.json`. Report its verdict and map hash alongside the PDF hash. A missing map blocks delivery; a paper without an appendix records `NOT_APPLICABLE`.

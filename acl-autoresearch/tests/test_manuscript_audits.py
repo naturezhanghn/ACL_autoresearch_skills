@@ -148,6 +148,33 @@ class ManuscriptAuditsTest(unittest.TestCase):
         report = self.reviews / "arr_compliance.md"
         human = "## Human-Only Pre-Upload Declarations (ARR Portal)\n- [ ] Verify profiles\n"
         technical = "Technical Verdict: PASS\n"
+        report.write_text(technical + "Submission Verdict: PASS")
+        def full_check():
+            return arr.check(self.root, self.pdf, "short", None, 500, False, Path("reviews/triage.md"))
+        missing = full_check()
+        self.assertEqual((missing["verdict"], missing["appendix_check"]["verdict"]), ("NEEDS_REVISION", "BLOCKED"))
+        import pymupdf
+        original = self.pdf.read_bytes()
+        with pymupdf.open(self.pdf) as doc:
+            doc.delete_page(-1)
+            self.pdf.write_bytes(doc.tobytes())
+        without = full_check()
+        self.assertEqual((without["verdict"], without["appendix_check"]["verdict"]),
+                         ("READY_FOR_ARR_SUBMISSION", "NOT_APPLICABLE"))
+        self.pdf.write_bytes(original)
+        logs = self.root / "logs"
+        logs.mkdir(exist_ok=True)
+        appendix = logs / "appendix_map.json"
+        appendix.write_text(json.dumps({"body_claims": ["C1"], "sections": [{
+            "id": "A", "title": "Prompt Templates", "body_ref": "Method", "pages": 1, "kind": "prompts",
+            "supports": ["C1"], "artifacts": ["paper/main.tex"]}]}))
+        self.assertEqual(full_check()["appendix_check"]["verdict"], "PASS")
+        claims = logs / "claim_map.yaml"
+        claims.write_text("claims: [{id: other, type: headline}]")
+        self.assertEqual(full_check()["appendix_check"]["verdict"], "BLOCKED")
+        claims.write_text("claims: [{id: C1, type: headline}]")
+        self.assertIn("claim_map_sha256", full_check()["appendix_check"])
+
         for content, verdict, code in [
             (technical + "Submission Verdict: PASS", "READY_FOR_ARR_SUBMISSION", 0),
             (human + technical + "Submission Verdict: PENDING_HUMAN_DECLARATIONS", "READY_PENDING_HUMAN_DECLARATIONS", 0),

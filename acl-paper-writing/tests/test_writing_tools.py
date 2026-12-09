@@ -13,6 +13,28 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_draft.py"
 
 
 class WritingToolsTest(unittest.TestCase):
+    def test_intake_and_style_metrics(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            form, brief = root / "intake.json", root / "brief.md"
+            form.write_text(json.dumps({"meta": {"one_line": "Measure a gap."}, "required": {
+                "task": "Classification", "failure": "Uncertain labels",
+                "method": [{"name": "Audit", "mechanism": "group votes"}],
+                "results": [{"benchmark": "Fixture", "metric": "rate", "ours": 0}]}}))
+            cmd = [sys.executable, str(SCRIPT.with_name("intake_to_brief.py")), str(form), "--out", str(brief)]
+            subprocess.run(cmd, check=True)
+            self.assertIn("ours 0", brief.read_text())
+            brief.unlink()
+            form.write_text("{}")
+            self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
+            sample = root / "intro.tex"
+            sample.write_text("We may improve. Clearly 2 cases differ.")
+            summary = subprocess.check_output([sys.executable, str(SCRIPT.with_name("style_metrics.py")),
+                                               "--json", str(sample)])
+            stats = json.loads(summary)[str(sample)]
+            self.assertEqual([stats[k] for k in ("sentences", "hedges", "boosters", "numbers")], [2, 1, 1, 1])
+
     def test_monolithic_and_split_file_checks_agree(self) -> None:
         text = r"""\begin{document}
 \begin{abstract}This analysis does not establish the claimed effect.\end{abstract}

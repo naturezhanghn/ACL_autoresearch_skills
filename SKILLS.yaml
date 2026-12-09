@@ -24,6 +24,11 @@ gates:
     owner: acl-autoresearch
     script: acl-autoresearch/scripts/check_arr_readiness.py
     required_after: independent_review
+    appendix_evidence:
+      when: compiled appendix present
+      map: logs/appendix_map.json
+      checker: acl-autoresearch/scripts/check_appendix.py
+      receipt_field: appendix_check
     technical_pass_pending_authors: READY_PENDING_HUMAN_DECLARATIONS
     new_project_review_policy: {reviewers: 5, minimum_mean: 4.0, scale_max: 5}
     review_evidence:
