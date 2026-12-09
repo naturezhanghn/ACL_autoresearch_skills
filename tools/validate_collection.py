@@ -42,7 +42,7 @@ SCAN_EXEMPT = {
     Path("tools/validate_collection.py"),
     Path("acl-autoresearch/scripts/contract_lib.py"),
 }
-NON_DISTRIBUTION_PARTS = {".git", "_review", "_archive", "__pycache__", ".pytest_cache"}
+NON_DISTRIBUTION_PARTS = {".git", "__pycache__", ".pytest_cache"}
 
 
 def fail(errors: list[str], message: str) -> None:

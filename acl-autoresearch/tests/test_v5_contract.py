@@ -37,7 +37,7 @@ class V5ContractTest(unittest.TestCase):
         self.assertEqual(strict["verdict"], "BLOCKED")
         self.assertEqual(strict["warnings"], [])
 
-    def test_collection_validator_ignores_review_and_generated_artifacts(self) -> None:
+    def test_collection_validator_passes_with_generated_caches(self) -> None:
         result = subprocess.run(
             [sys.executable, "-B", str(ROOT / "tools" / "validate_collection.py")],
             capture_output=True,

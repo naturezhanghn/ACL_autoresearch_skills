@@ -20,10 +20,3 @@ id_rsa*
 _auto_research_stats/
 */_auto_research_stats/
 *.log
-!_review/verification.log
-
-# Local review extracts contain machine-specific paths and are not distribution files.
-_review/v4_ref/
-_review/eval_ref/
-docs/architecture_v5.png
-docs/architecture_v5.metadata.json

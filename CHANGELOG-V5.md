@@ -17,9 +17,9 @@ submission behavior.
   entry points, with 8-page and 4-page targets.
 - Added UTF-8 error replacement to the remaining subprocess boundary and
   retained explicit decoding in the other gates.
-- `validate_collection.py` now ignores local `_review/`, `_archive/`, and
-  generated caches by default; `--require-clean` retains the release-time cache
-  check. This makes the documented compile/test/validate sequence reproducible.
+- `validate_collection.py` now ignores generated caches by default;
+  `--require-clean` retains the release-time cache check. This makes the
+  documented compile/test/validate sequence reproducible.
 - Added `acquire_snapshot.py` for immutable public-file acquisition with
   licence, revision, byte-count and SHA-256 receipts.
 - Added writing and refinement test entry points so all documented test
@@ -56,7 +56,6 @@ submission behavior.
 
 ## Verification
 
-The final verification log is written to `_review/verification.log`. Commands
-cover compileall, all unit-test entry points, collection validation, the four
-PDF entry-point fixture, the no-extensions graphics fixture, the appendix
-fixture, and the scale-advisory fixture.
+The verification commands cover compileall, all unit-test entry points,
+collection validation, the four PDF entry-point fixture, the no-extensions
+graphics fixture, the appendix fixture, and the scale-advisory fixture.

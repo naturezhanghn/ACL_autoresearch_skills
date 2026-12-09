@@ -1,6 +1,6 @@
 # 本地技能、参考实现及 GitHub 版本评测的逐项核对
 
-[逐文件对照表](file-comparison.csv)按来源分别列出修改前的本地文件、两个输入 ZIP 中的每个非目录成员，以及交付目录中的新增文件。表中有源路径、处理决定、对应的交付路径、职责与 SHA-256。同一文件可以有多个来源。目录项没有独立内容，解释器缓存单列为忽略；对照表自身免填目标散列。评测报告针对其记录的 GitHub 提交，原始测试结果与本次复测分别记录。
+本文按来源记录修改前后的行为、验证入口和取舍。评测报告针对其记录的 GitHub 提交；临时解压副本、解释器缓存和发布用验证日志不进入仓库。
 
 ## 六个模块
 
@@ -43,5 +43,5 @@ Linux 上运行总控、数据、图表、写作和精修各测试入口，合�
 - `audit_snapshot.py` 改用共享 `pdf_layout.py`，四个论文 PDF 入口和汇总审计不再各自维护边界正则。
 - `acl-data-collection/scripts/acquire_snapshot.py` 增加单文件公开快照的许可、版本、字节数和 SHA-256 收据；`check_leakage.py` 与 `human_audit_kit.py` 继续负责划分和盲评。
 - `render_concept.py` 保留为可选的概念图分支；同一技能另有确定性矢量 `render_schematic.py`，并保留 README 介绍图所需的风格参考。
-- 新增 writing/refinement 测试入口和 V5 集合回归测试；`validate_collection.py` 默认忽略 `_review`/缓存，显式 `--require-clean` 仍可在发布前检查提交内容。
-- 旧 Apify 采集说明和旧领域私货移入 `_archive/legacy-*`，不在活动技能或 manifest 中加载。
+- 新增 writing/refinement 测试入口和 V5 集合回归测试；`validate_collection.py` 默认忽略解释器缓存，显式 `--require-clean` 仍可在发布前检查提交内容。
+- 旧 Apify 采集说明和旧领域私货不再进入活动技能或 manifest；发布版本只保留干净的五个技能目录。
