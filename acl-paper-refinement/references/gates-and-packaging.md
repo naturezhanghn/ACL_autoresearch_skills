@@ -52,8 +52,9 @@ official page limits.
 3. **Appendix map**: each appendix section serves a named body claim.
 4. **Math and execution**: formulas, code, and reported metrics agree.
 5. **Table and figure consistency**: source data and prose use one version.
-6. **Strict snapshot**: PDF readable, exactly 8 body pages, body/reference/appendix
-   boundaries correct, Limitations before References, last body page substantive.
+6. **Strict snapshot**: PDF readable, exactly 8 body pages for a long paper
+   (4 for a short paper), body/reference/appendix boundaries correct,
+   Limitations before References, last body page substantive.
 7. **ARR readiness (read-only)**: `arr_compliance.md`, Responsible NLP checklist,
    citation audit, AI disclosure, anonymity, service-contributor plan, and
    `logs/arr_readiness.json` / `reviews/arr_readiness.md` all pass.
@@ -82,7 +83,7 @@ python3 "$AUTORESEARCH_DIR/scripts/check_arr_readiness.py" \
 For existing work, add `--review-triage <record>` for supplied reviews or `--existing-paper` for numbered mock reviews. The default new-long-paper route also checks the first-delivery editorial record and page-eight fill.
 
 It writes `logs/arr_readiness.json` and `reviews/arr_readiness.md`, and returns
-`READY_FOR_ARR_SUBMISSION` or `NEEDS_REVISION`. It blocks readiness for a paper
+`READY_FOR_ARR_SUBMISSION`, `READY_PENDING_HUMAN_DECLARATIONS` or `NEEDS_REVISION`. It blocks readiness for a paper
 whose body misses the project target for the selected paper type, whose last body page is an
 orphan, or whose ARR evidence files are missing. It never submits the paper.
 

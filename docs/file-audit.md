@@ -1,193 +1,46 @@
-# README 与实现的逐文件核对
+# 本地技能、参考实现及 GitHub 版本评测的逐项核对
 
-核对范围为此版本的 187 个仓库文件。以中英文首页的两条工作流为依据，分别核对研究总控、采集、图表、写作、精修及支撑材料。第三方 LaTeX 文件与上游归档逐项比较。测试夹具只用于验证程序行为。
+[逐文件对照表](file-comparison.csv)按来源分别列出修改前的本地文件、两个输入 ZIP 中的每个非目录成员，以及交付目录中的新增文件。表中有源路径、处理决定、对应的交付路径、职责与 SHA-256。同一文件可以有多个来源。目录项没有独立内容，解释器缓存单列为忽略；对照表自身免填目标散列。评测报告针对其记录的 GitHub 提交，原始测试结果与本次复测分别记录。
 
-| 文件 | 所属环节 | 对应职责 | 核对内容 |
-|---|---|---|---|
-| .gitignore | 集合 | 代码、凭证和生成文件边界 | 核对文本内容及用途 |
-| README.en.md | 集合 | 英文调用契约 | 核对正文与工作流职责，含 How To Invoke / Workflow |
-| README.md | 集合 | 中文调用契约 | 核对正文与工作流职责，含 如何调用 / 工作流 |
-| SKILLS.yaml | 集合 | 一总控、四分支和就绪门清单 | 解析数据结构并核对使用位置 |
-| acl-autoresearch/NOTICE.md | 研究总控 | 作者归属、许可和素材边界 | 核对正文与工作流职责 |
-| acl-autoresearch/SKILL.md | 研究总控 | 研究总控分支的触发、交接和交付 | 核对正文与工作流职责，含 Companion Skills / Inputs |
-| acl-autoresearch/agents/openai.yaml | 研究总控 | 研究总控分支的会话入口 | 解析数据结构并核对使用位置 |
-| acl-autoresearch/assets/ACL_TEMPLATE_PROVENANCE.md | 研究总控 | 官方排版模板来源与归档校验值 | 核对正文与工作流职责 |
-| acl-autoresearch/assets/acl-style-files-master/.github/workflows/tests.yml | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/README.md | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/acl.sty | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/acl_latex.tex | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/acl_lualatex.tex | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/acl_natbib.bst | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/anthology.bib.txt | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/custom.bib | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/formatting.md | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master/tests/regression/run_tests.py | 研究总控 | 官方 ACL 模板组成文件 | 与上游归档相应条目逐字节一致 |
-| acl-autoresearch/assets/acl-style-files-master.zip | 研究总控 | 官方 ACL LaTeX 模板压缩包 | 核对 SHA-256、CRC 和每个解压文件 |
-| acl-autoresearch/assets/arr-compliance-template.md | 研究总控 | 引用审计或作者交付前的 ARR 就绪判断 | 核对正文与工作流职责，含 Required Structure / Responsible NLP Checklist |
-| acl-autoresearch/assets/derivation-spec.example.yaml | 研究总控 | 方法主张、公式、代码及其验证 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/assets/experiment-contract.example.yaml | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/assets/figure-spec.example.yaml | 研究总控 | 图表来源、排版和最终图件检查 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/assets/idea-lab.example.yaml | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/assets/ideas-manifest.example.yaml | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 解析数据结构并核对使用位置 |
-| acl-autoresearch/assets/paper-claim-map.example.yaml | 研究总控 | 主张的来源、强度和适用范围 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/assets/program-driven-contract.example.yaml | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/assets/program.md.template | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 核对文本内容及用途 |
-| acl-autoresearch/references/acl-orchestrator.md | 研究总控 | 阶段顺序、断点、证据和复审回路 | 核对正文与工作流职责，含 ACL Archetypes / Commands |
-| acl-autoresearch/references/acl-paper-contract.md | 研究总控 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 1. Template and Review Mode / 2. Paper Structure |
-| acl-autoresearch/references/appendix-contract.md | 研究总控 | 附录中的支持证据 | 核对正文与工作流职责，含 1. Claim-linked blueprint / 2. How it supports novelty, method, and conclusion |
-| acl-autoresearch/references/arr-submission-compliance.md | 研究总控 | 引用审计或作者交付前的 ARR 就绪判断 | 核对正文与工作流职责，含 Manuscript and package / Cycle-specific and author checks |
-| acl-autoresearch/references/autoresearch-retrospective.md | 研究总控 | 进入审稿前的稿件质量与收尾检查 | 核对正文与工作流职责，含 1. What works / 2. Failure catalogue |
-| acl-autoresearch/references/claim-and-style.md | 研究总控 | 主张的来源、强度和适用范围 | 核对正文与工作流职责，含 1. Claim Wording Ladder / 2. Claim Map |
-| acl-autoresearch/references/experiment-loop.md | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 核对正文与工作流职责，含 From a search result to a paper comparison / Required Configuration |
-| acl-autoresearch/references/figure-contract.md | 研究总控 | 图表来源、排版和最终图件检查 | 核对正文与工作流职责，含 1. Plan the figure against a claim / 2. One Claim per Figure |
-| acl-autoresearch/references/gpu-orchestration.md | 研究总控 | 实验所需算力、成本和运行记录 | 核对正文与工作流职责，含 1. Inspect Before Launch / 2. Co-Resident Policy |
-| acl-autoresearch/references/idea-and-data-gate.md | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 核对正文与工作流职责，含 1. Normalize the Idea / 2. Recent Literature Review |
-| acl-autoresearch/references/idea-lab.md | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 核对正文与工作流职责，含 1. Four Innovation Types / 2. Six Gap Lenses |
-| acl-autoresearch/references/ideascientist-integration.md | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 核对正文与工作流职责，含 Input resolution / What is borrowed from IdeaScientist |
-| acl-autoresearch/references/math-derivation.md | 研究总控 | 方法主张、公式、代码及其验证 | 核对正文与工作流职责，含 1. Derivation Artifacts / 2. Required Contract |
-| acl-autoresearch/references/portfolio-idea-synthesis.md | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 核对正文与工作流职责，含 1. Discover candidates / 2. Compare before selecting |
-| acl-autoresearch/references/proactive-research.md | 研究总控 | 阶段顺序、断点、证据和复审回路 | 核对正文与工作流职责，含 Principle / Four Arbitration Questions |
-| acl-autoresearch/references/program-driven-research.md | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 核对正文与工作流职责，含 1. Source audit and integration decisions / 2. When to use it |
-| acl-autoresearch/references/prose-quality.md | 研究总控 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 1. Organize Around the Strongest Verified Contribution / 2. Anti-Defensive Decisions |
-| acl-autoresearch/references/react-and-review.md | 研究总控 | 阶段顺序、断点、证据和复审回路 | 核对正文与工作流职责，含 1. Loop Record / 2. Progress Rule |
-| acl-autoresearch/references/run-control.md | 研究总控 | 阶段顺序、断点、证据和复审回路 | 核对正文与工作流职责，含 1. Two Different Completion States / 2. Resumable State |
-| acl-autoresearch/references/scientific-control-plane.md | 研究总控 | 实验判据与可复现的对照 | 核对正文与工作流职责，含 Non-Negotiable Separation / Optional Proactive Research Layer |
-| acl-autoresearch/references/section-by-section-authoring.md | 研究总控 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 1. Long-paper planning outline / 2. Never Write the Whole Paper in One Pass |
-| acl-autoresearch/references/stats-and-logging.md | 研究总控 | 实验所需算力、成本和运行记录 | 核对正文与工作流职责，含 Canonical Stats File / Token Accounting |
-| acl-autoresearch/references/venue-patterns.md | 研究总控 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 1. Venue families / 2. Contribution types |
-| acl-autoresearch/references/worktree-lab.md | 研究总控 | 实验判据与可复现的对照 | 核对正文与工作流职责，含 When to Use / Create a Round |
-| acl-autoresearch/schemas/acl_orchestrator_state.schema.json | 研究总控 | 阶段顺序、断点、证据和复审回路 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/budget_guard.schema.json | 研究总控 | 实验所需算力、成本和运行记录 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/claim_map.schema.json | 研究总控 | 主张的来源、强度和适用范围 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/derivation_spec.schema.json | 研究总控 | 方法主张、公式、代码及其验证 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/evals_report.schema.json | 研究总控 | 实验判据与可复现的对照 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/experiment_contract.schema.json | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/experiment_integrity.schema.json | 研究总控 | 实验判据与可复现的对照 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/experiment_loop.schema.json | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/figure_spec.schema.json | 研究总控 | 图表来源、排版和最终图件检查 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/idea_report.schema.json | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/math_checks.schema.json | 研究总控 | 方法主张、公式、代码及其验证 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/math_verification.schema.json | 研究总控 | 方法主张、公式、代码及其验证 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/provider_probe.schema.json | 研究总控 | 实验所需算力、成本和运行记录 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/research_agenda.schema.json | 研究总控 | 阶段顺序、断点、证据和复审回路 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/run_state.schema.json | 研究总控 | 阶段顺序、断点、证据和复审回路 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/scientific_regression.schema.json | 研究总控 | 实验判据与可复现的对照 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/stage_evidence.schema.json | 研究总控 | 阶段顺序、断点、证据和复审回路 | JSON Schema 元验证 |
-| acl-autoresearch/schemas/worktree_lab_manifest.schema.json | 研究总控 | 实验判据与可复现的对照 | JSON Schema 元验证 |
-| acl-autoresearch/scripts/acl_orchestrator.py | 研究总控 | 阶段顺序、断点、证据和复审回路 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/audit_snapshot.py | 研究总控 | 进入审稿前的稿件质量与收尾检查 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/budget_guard.py | 研究总控 | 实验所需算力、成本和运行记录 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_acl_quality.py | 研究总控 | 进入审稿前的稿件质量与收尾检查 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_appendix.py | 研究总控 | 附录中的支持证据 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_arr_readiness.py | 研究总控 | 引用审计或作者交付前的 ARR 就绪判断 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_citation_audit.py | 研究总控 | 引用审计或作者交付前的 ARR 就绪判断 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_claim_map.py | 研究总控 | 主张的来源、强度和适用范围 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_derivation.py | 研究总控 | 方法主张、公式、代码及其验证 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_draft_style.py | 研究总控 | 论文章节、引文及 LaTeX 交付 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_figure_spec.py | 研究总控 | 图表来源、排版和最终图件检查 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_idea_report.py | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/check_math_verification.py | 研究总控 | 方法主张、公式、代码及其验证 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/contract_lib.py | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 解析 Python 实现和调用职责 |
-| acl-autoresearch/scripts/evals_analyzer.py | 研究总控 | 实验判据与可复现的对照 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/experiment_contract.py | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/experiment_integrity.py | 研究总控 | 实验判据与可复现的对照 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/gpu_plan.py | 研究总控 | 实验所需算力、成本和运行记录 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/gpu_status.py | 研究总控 | 实验所需算力、成本和运行记录 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/ideascientist_bridge.py | 研究总控 | 研究问题、对照、可证伪观察和选题可行性 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/init_idea_run.py | 研究总控 | 阶段顺序、断点、证据和复审回路 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/manuscript.py | 研究总控 | 引用审计或作者交付前的 ARR 就绪判断 | 解析 Python 实现和调用职责 |
-| acl-autoresearch/scripts/math_check.py | 研究总控 | 方法主张、公式、代码及其验证 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/metric_loop.py | 研究总控 | 基线、搜索预算、开发集选择和独立确认 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/provider_probe.py | 研究总控 | 实验所需算力、成本和运行记录 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/record_stats.py | 研究总控 | 实验所需算力、成本和运行记录 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/research_agenda.py | 研究总控 | 阶段顺序、断点、证据和复审回路 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/review_feedback.py | 研究总控 | 阶段顺序、断点、证据和复审回路 | 解析 Python 实现和调用职责 |
-| acl-autoresearch/scripts/run_state.py | 研究总控 | 阶段顺序、断点、证据和复审回路 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/scientific_regression.py | 研究总控 | 实验判据与可复现的对照 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/setup_acl_template.py | 研究总控 | 论文章节、引文及 LaTeX 交付 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/stage_gate.py | 研究总控 | 阶段顺序、断点、证据和复审回路 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/token_ledger.py | 研究总控 | 实验所需算力、成本和运行记录 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/watchdog.py | 研究总控 | 阶段顺序、断点、证据和复审回路 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/scripts/worktree_lab.py | 研究总控 | 实验判据与可复现的对照 | 解析源码并执行命令行帮助 |
-| acl-autoresearch/tests/fixtures/assets/appendix-map.example.yaml | 研究总控 | 测试夹具，验证 方法、数学或附录的检查逻辑 | 解析数据结构并核对使用位置 |
-| acl-autoresearch/tests/fixtures/assets/derivation-code.example.py | 研究总控 | 测试夹具，验证 方法、数学或附录的检查逻辑 | 解析 Python 实现和调用职责 |
-| acl-autoresearch/tests/fixtures/assets/derivation-report.example.md | 研究总控 | 测试夹具，验证 方法、数学或附录的检查逻辑 | 核对正文与工作流职责，含 Problem / Assumptions |
-| acl-autoresearch/tests/fixtures/assets/derivation-spec.example.yaml | 研究总控 | 测试夹具，验证 方法主张、公式、代码及其验证 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/tests/fixtures/assets/idea-lab.example.yaml | 研究总控 | 测试夹具，验证 方法、数学或附录的检查逻辑 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/tests/fixtures/assets/math-check-results.example.json | 研究总控 | 测试夹具，验证 方法、数学或附录的检查逻辑 | 解析数据结构并核对使用位置 |
-| acl-autoresearch/tests/fixtures/assets/math-checks.example.yaml | 研究总控 | 测试夹具，验证 方法主张、公式、代码及其验证 | 按消费方输入 schema 验证字段 |
-| acl-autoresearch/tests/fixtures/assets/math-experiment-verification.example.json | 研究总控 | 测试夹具，验证 方法、数学或附录的检查逻辑 | 解析数据结构并核对使用位置 |
-| acl-autoresearch/tests/fixtures/assets/math-verification.example.md | 研究总控 | 测试夹具，验证 方法主张、公式、代码及其验证 | 核对正文与工作流职责，含 Symbols / Assumptions |
-| acl-autoresearch/tests/test_automation.py | 研究总控 | 总控行为、实验或审稿修订的回归验证 | 解析测试并运行所属测试集 |
-| acl-autoresearch/tests/test_manuscript_handoff.py | 研究总控 | 总控行为、实验或审稿修订的回归验证 | 解析测试并运行所属测试集 |
-| acl-data-collection/SKILL.md | 数据 | 数据分支的触发、交接和交付 | 核对正文与工作流职责，含 Scope And Handoff / Non-Negotiables |
-| acl-data-collection/agents/openai.yaml | 数据 | 数据分支的会话入口 | 解析数据结构并核对使用位置 |
-| acl-data-collection/references/acl-dataset-protocol.md | 数据 | 数据许可、版本、快照、采样单位和分割去重 | 核对正文与工作流职责，含 Construct And Unit / Rights And Access |
-| acl-data-collection/references/apify/actor-index.md | 数据 | 数据许可、版本、快照、采样单位和分割去重 | 核对正文与工作流职责，含 Instagram / Facebook |
-| acl-data-collection/references/apify/gotchas.md | 数据 | 数据许可、版本、快照、采样单位和分割去重 | 核对正文与工作流职责，含 Pricing models / Cost estimation protocol |
-| acl-data-collection/references/collection-patterns.md | 数据 | 数据许可、版本、快照、采样单位和分割去重 | 核对正文与工作流职责，含 Public Social Discourse / Review And Feedback Corpora |
-| acl-paper-figures/SKILL.md | 图表 | 图表分支的触发、交接和交付 | 核对正文与工作流职责，含 Choose a Branch / Shared Contract |
-| acl-paper-figures/agents/openai.yaml | 图表 | 图表分支的会话入口 | 解析数据结构并核对使用位置 |
-| acl-paper-figures/assets/style/framework_reference.png | 图表 | 概念图样式与素材溯源 | 图像解码、散列与视觉检查，1730 × 1008 |
-| acl-paper-figures/assets/style/provenance.json | 图表 | 概念图样式与素材溯源 | 解析数据结构并核对使用位置 |
-| acl-paper-figures/assets/style/teaser_reference.png | 图表 | 概念图样式与素材溯源 | 图像解码、散列与视觉检查，1834 × 912 |
-| acl-paper-figures/references/concept-workflow.md | 图表 | 图表来源、排版和最终图件检查 | 核对正文与工作流职责 |
-| acl-paper-figures/references/data-plots.md | 图表 | 实验数据到统计量、图和配套表格 | 核对正文与工作流职责，含 Offline Demo |
-| acl-paper-figures/references/figure-delivery.md | 图表 | 图表来源、排版和最终图件检查 | 核对正文与工作流职责 |
-| acl-paper-figures/references/qualitative-panels.md | 图表 | 图表来源、排版和最终图件检查 | 核对正文与工作流职责 |
-| acl-paper-figures/references/statistical-analysis.md | 图表 | 实验数据到统计量、图和配套表格 | 核对正文与工作流职责，含 Estimators and Independent Units / Reproducible Commands |
-| acl-paper-figures/references/visual-style.md | 图表 | 图表来源、排版和最终图件检查 | 核对正文与工作流职责，含 Source and Scope / Shared Visual Language |
-| acl-paper-figures/scripts/analyze_results.py | 图表 | 实验数据到统计量、图和配套表格 | 解析源码并执行命令行帮助 |
-| acl-paper-figures/scripts/demo_figures.py | 图表 | 实验数据到统计量、图和配套表格 | 解析源码并执行命令行帮助 |
-| acl-paper-figures/scripts/export_table.py | 图表 | 实验数据到统计量、图和配套表格 | 解析源码并执行命令行帮助 |
-| acl-paper-figures/scripts/render_concept.py | 图表 | 方法图和 teaser 的生成或可编辑模板 | 解析源码并执行命令行帮助 |
-| acl-paper-figures/scripts/render_data.py | 图表 | 实验数据到统计量、图和配套表格 | 解析源码并执行命令行帮助 |
-| acl-paper-figures/tests/test_analysis.py | 图表 | 实验数据到统计量、图和配套表格 | 解析测试并运行所属测试集 |
-| acl-paper-refinement/SKILL.md | 精修 | 精修分支的触发、交接和交付 | 核对正文与工作流职责，含 Scope And Routing / Non-Negotiables |
-| acl-paper-refinement/agents/openai.yaml | 精修 | 精修分支的会话入口 | 解析数据结构并核对使用位置 |
-| acl-paper-refinement/references/arr-readiness-gate.md | 精修 | 引用审计或作者交付前的 ARR 就绪判断 | 核对正文与工作流职责，含 Hard Page Rule / Required ARR Evidence |
-| acl-paper-refinement/references/domains/cultural-qa.md | 精修 | 审稿问题定位、验证、重跑与正文修订 | 核对正文与工作流职责，含 What belongs in the paper / Coverage and score definitions |
-| acl-paper-refinement/references/domains/selective-answering.md | 精修 | 审稿问题定位、验证、重跑与正文修订 | 核对正文与工作流职责，含 Baseline Order / Learned-Selector Protocol |
-| acl-paper-refinement/references/evidence-ledger.md | 精修 | 审稿问题定位、验证、重跑与正文修订 | 核对正文与工作流职责，含 One row per claim / Round table |
-| acl-paper-refinement/references/experiment-alignment.md | 精修 | 审稿问题定位、验证、重跑与正文修订 | 核对正文与工作流职责，含 Required Table / Four Questions Per Experiment |
-| acl-paper-refinement/references/figures.md | 精修 | 图表来源、排版和最终图件检查 | 核对正文与工作流职责，含 Captions / Verification |
-| acl-paper-refinement/references/gates-and-packaging.md | 精修 | 引用审计或作者交付前的 ARR 就绪判断 | 核对正文与工作流职责，含 Build / Word And Page Budget |
-| acl-paper-refinement/references/review-score-evolution.md | 精修 | 审稿问题定位、验证、重跑与正文修订 | 核对正文与工作流职责，含 Freeze before each round / Evidence priority |
-| acl-paper-refinement/references/review-triage.md | 精修 | 审稿问题定位、验证、重跑与正文修订 | 核对正文与工作流职责，含 Goal / Step 1: Extract testable claims |
-| acl-paper-refinement/references/rewrite-playbook.md | 精修 | 审稿问题定位、验证、重跑与正文修订 | 核对正文与工作流职责，含 Whole-paper pass before line edits / Core Rule |
-| acl-paper-refinement/scripts/check_paper_smoke.py | 精修 | 进入审稿前的稿件质量与收尾检查 | 解析源码并执行命令行帮助 |
-| acl-paper-refinement/scripts/check_single_pdf.py | 精修 | 引用审计或作者交付前的 ARR 就绪判断 | 解析源码并执行命令行帮助 |
-| acl-paper-refinement/scripts/wrap_gptimage_figure.py | 精修 | 方法图和 teaser 的生成或可编辑模板 | 解析源码并执行命令行帮助 |
-| acl-paper-writing/LICENSE-base-skill | 写作 | 作者归属、许可和素材边界 | 核对文本内容及用途 |
-| acl-paper-writing/NOTICE.md | 写作 | 作者归属、许可和素材边界 | 核对正文与工作流职责，含 Base skill / This skill |
-| acl-paper-writing/SKILL.md | 写作 | 写作分支的触发、交接和交付 | 核对正文与工作流职责，含 Required Context / Workflow |
-| acl-paper-writing/agents/openai.yaml | 写作 | 写作分支的会话入口 | 解析数据结构并核对使用位置 |
-| acl-paper-writing/assets/figures/acl-paper.mplstyle | 写作 | 方法图和 teaser 的生成或可编辑模板 | 核对文本内容及用途 |
-| acl-paper-writing/assets/figures/figures_preamble.tex | 写作 | 方法图和 teaser 的生成或可编辑模板 | 核对可编辑模板、图注与占位内容 |
-| acl-paper-writing/assets/figures/overview_tikz.tex | 写作 | 方法图和 teaser 的生成或可编辑模板 | 核对可编辑模板、图注与占位内容 |
-| acl-paper-writing/assets/figures/plot_style.py | 写作 | 方法图和 teaser 的生成或可编辑模板 | 解析 Python 实现和调用职责 |
-| acl-paper-writing/assets/figures/qualitative_grid.tex | 写作 | 方法图和 teaser 的生成或可编辑模板 | 核对可编辑模板、图注与占位内容 |
-| acl-paper-writing/assets/figures/teaser_strip.tex | 写作 | 方法图和 teaser 的生成或可编辑模板 | 核对可编辑模板、图注与占位内容 |
-| acl-paper-writing/assets/intake_form.html | 写作 | 写作材料、事实输入与研究简报 | 核对浏览器输入及导出的写作材料 |
-| acl-paper-writing/references/abstract.md | 写作 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 Default Arc / Sentence Jobs |
-| acl-paper-writing/references/claim-calibration.md | 写作 | 主张的来源、强度和适用范围 | 核对正文与工作流职责，含 Claim Classes / Rules |
-| acl-paper-writing/references/experiments.md | 写作 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 Shape / Table Contract |
-| acl-paper-writing/references/figures.md | 写作 | 图表来源、排版和最终图件检查 | 核对正文与工作流职责 |
-| acl-paper-writing/references/intake-form.md | 写作 | 写作材料、事实输入与研究简报 | 核对正文与工作流职责，含 Required / Strongly recommended (these make the writing memorable) |
-| acl-paper-writing/references/introduction.md | 写作 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 Four Movements / Paragraph Plan |
-| acl-paper-writing/references/latex-output.md | 写作 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 Prepare the Project / Main File |
-| acl-paper-writing/references/method.md | 写作 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 Shape / Writing Rules |
-| acl-paper-writing/references/routing.md | 写作 | 主张的来源、强度和适用范围 | 核对正文与工作流职责，含 Tension Type / Default Arcs |
-| acl-paper-writing/references/style-rules.md | 写作 | 论文章节、引文及 LaTeX 交付 | 核对正文与工作流职责，含 Voice / Paragraphs |
-| acl-paper-writing/scripts/check_draft.py | 写作 | 论文章节、引文及 LaTeX 交付 | 解析源码并执行命令行帮助 |
-| acl-paper-writing/scripts/check_figures.py | 写作 | 图表来源、排版和最终图件检查 | 解析源码并执行命令行帮助 |
-| acl-paper-writing/scripts/intake_to_brief.py | 写作 | 写作材料、事实输入与研究简报 | 解析源码并执行命令行帮助 |
-| acl-paper-writing/scripts/style_metrics.py | 写作 | 论文章节、引文及 LaTeX 交付 | 解析源码并执行命令行帮助 |
-| docs/README.md | 工作流说明 | 技术文档导航 | 核对正文与工作流职责 |
-| docs/architecture.metadata.json | 工作流说明 | 架构图、提示和风格参考的生成记录 | 解析数据结构并核对使用位置 |
-| docs/architecture.png | 工作流说明 | 总控、四个分支及模拟审稿反馈箭头 | 图像解码、散列与视觉检查，2304 × 1536 |
-| docs/architecture.spec.json | 工作流说明 | 架构图布局和修订回路绘图规格 | 解析数据结构并核对使用位置 |
-| docs/file-audit.md | 工作流说明 | 本次逐文件核对记录 | 核对正文与工作流职责 |
-| docs/workflows.md | 工作流说明 | README 两条路径及分支的输入输出 | 核对正文与工作流职责，含 Choose the entry from the README / Orchestrator Stages |
-| requirements.txt | 集合 | 数据分析、绘图和校验的运行依赖 | 核对文本内容及用途 |
-| tools/validate_collection.py | 维护 | 入口、互引、语法、schema 和示例校验 | 解析 Python 实现和调用职责 |
+## 六个模块
+
+| 评测模块 | 采纳的改动 | 验证入口 |
+|---|---|---|
+| 01 集合治理 | 三条执行线对应五个可单独安装的入口；检查清单、上下游、前置门、图标卡元数据和相对链接。缺少可选 jsonschema 时报告跳过，严格模式报错。 | [集合校验](../tools/validate_collection.py) |
+| 02 总控与门禁 | 新论文在写作和最终交付前核验已落盘的证据及散列。实证研究检查样本、失败输出、有效基线、效应方向和聚类区间。形式化与定性研究分别提供推导/验证或采样/观察/分析。将长期运行、并行工作树、GPU 和固定预算搜索移入按需路径。 | [科学证据契约](../acl-autoresearch/references/scientific-scale-contract.md)、[科学门回归](../acl-autoresearch/tests/test_scientific_scale.py) |
+| 03 数据采集 | 将默认入口改为固定版本的数据源或本地快照；移除商业采集器目录。按 ID、分组和规范化文本查跨划分重叠。盲评核对抽样包、两份独立署名代号的回填表、分歧和原始文件散列。 | [划分与盲评协议](../acl-data-collection/references/frozen-splits-and-human-audit.md) |
+| 04 图表统计 | 保留原有图形和风格参考；方法框图可直接输出矢量 PDF。加入整簇配对重采样与多阈值风险上界，同一结果源导出图、表和正文数值宏。LaTeX 放置样例集中到图表技能。 | [统计方法与命令](../acl-paper-figures/references/cluster-inference-and-macros.md) |
+| 05 论文写作 | 写作、图件和完整性检查递归展开有效 TeX 文件，识别注释、缺失输入、循环、无扩展名图件及图形搜索路径；按内容区分需修补的错误和需作者判断的提示。 | [写作入口](../acl-paper-writing/SKILL.md)、[论文检查回归](../acl-autoresearch/tests/test_manuscript_audits.py) |
+| 06 审稿精修 | 移除特定旧选题配方。保留原命令行入口，将 PDF 边界判断汇总到相同实现；新增空表与结构检查。审稿意见可回到方法和实验；新项目核验五人评分、PDF 和审稿文本。技术通过后单列作者待填声明。 | [反馈与评分](../acl-autoresearch/references/react-and-review.md)、[终稿门](../acl-paper-refinement/references/arr-readiness-gate.md) |
+
+## 缺陷逐点处理
+
+| 输入中的问题 | 在整合版中的处理与验证 |
+|---|---|
+| 评测 Bug 1、2：附录误判与多个脚本报告冲突 | 用 PDF 标题、字形和版面识别边界。引用标题以 A 开头、参考文献续页、真附录及 Limitations 与 References 同页均有对照。独立安装的脚本共享等价副本，测试检查字节一致。 |
+| Bug 3：非 UTF-8 主机解码子进程失败 | 集合自有脚本显式解码子进程输出。上游 ACL 样式归档按原样分发。 |
+| Bug 4、5：多文件跳检与无扩展名图路径 | 用活动输入树检查段落、图表、引用和资源，实测嵌套、缺文件、循环引用、注释、带点的文件名和图形搜索路径。 |
+| Bug 6：可选验证依赖缺失 | 区分基础校验和严格 JSON Schema 校验；符号计算专项测试按 SymPy 可用性执行。 |
+| Phase 0、3、6 与 L1–L3：创新不足、证据范围和实质效应 | 在预检记录最接近工作、可证伪问题及对照。对相应实证长文查自然场景、交叉设定、模型家族、非平凡对照、下游评估和整批推理健康。审稿复核模型来源与选择理由。作者指定长文时，报告缺口；转短文需改变交付约定。 |
+| L4a：计时未更新 | 科学门、质量门及 ARR 门支持记录当前阶段；统计文件跟随初始化位置，累计时间和事件，保留没有测到的用量。 |
+| L4b、L4c：作者声明与末页右栏 | 报告分开技术就绪和作者声明；明确阻塞、技术未勾选、审稿或引用缺失都不能交付。稀疏右栏产生布局提示，新长文的首次交付仍检查第八页双栏深度。 |
+| RT1：划分计数结构 | inspect-splits 可读取扁平 eligible/official_validation 与分语言嵌套计数。完成评估的样本数另按逐项记录核对。 |
+| RT2：伪造矩阵和评分 | 缺原始文件、重复样本、失效输出、评分与评估器不符或证据已变时拦截。单填 YAML 不产生分数。40 分量表仅记录本地实证覆盖；审稿均分另算。 |
+| RT3：GPU 占用遗漏 | 在线探针查询设备和计算进程，按 UUID 匹配。CPU 路径和快照模式有明确输出。 |
+| RT4：多行标注与盲评表 | 浏览器测试往返带引号、换行、Unicode 的 CSV；编译器检查包、回填槽位与署名，并导出 LaTeX。未定义的 kappa 如实报告。 |
+| RT5、RT6：嵌套源与安装 | 三个论文脚本检查输入树；五个界面卡片与调用名对应；文档说明 WSL/Windows 的 Python、TeX 和依赖须安装在同一环境。 |
+
+## 取舍与复测
+
+保留公开调用名、已有实验循环和可指定风格的生图入口。主工作流按研究与数据、图表、写作与精修组织。数值图使用确定性渲染，绘制风格化示意图时才需要图像服务。旧项目审稿记录可继续读取。新项目默认按同一版 PDF 收集五份报告，均分至少 4/5，且方法与实验问题须有闭环证据。
+
+Linux 上运行总控、数据、图表、写作和精修各测试入口，合计至少 84 项通过。合成绘图演示完成 7 项分析并生成 12 张 PDF 图、1 张表和 1 份数值宏。现有 QualSteel PDF 的只读分页结果为正文 8 页，Limitations 与 References 在第 9 页按此顺序出现，第 11 页进入附录。此处核验的是分页。原评测包中硬编码的 Windows/WSL 路径、原作者私有实验现场和真实标注员未用于本次复测；统计演示和回归夹具的数据性质已分别标明。
+
+## V5 整合补充
+
+- `gates.yaml` 统一长文 8 页、短文 4 页、科学证据和五人审稿阈值；脚本保留独立安装时的保守默认值。
+- `check_experiment_scale.py` 提供默认 WARN 的实验规模早期检查，`--strict` 才升为阻断；证据绑定仍由 `check_scientific_scale.py` 负责。
+- `audit_snapshot.py` 改用共享 `pdf_layout.py`，四个论文 PDF 入口和汇总审计不再各自维护边界正则。
+- `acl-data-collection/scripts/acquire_snapshot.py` 增加单文件公开快照的许可、版本、字节数和 SHA-256 收据；`check_leakage.py` 与 `human_audit_kit.py` 继续负责划分和盲评。
+- `render_concept.py` 保留为可选的概念图分支；同一技能另有确定性矢量 `render_schematic.py`，并保留 README 介绍图所需的风格参考。
+- 新增 writing/refinement 测试入口和 V5 集合回归测试；`validate_collection.py` 默认忽略 `_review`/缓存，显式 `--require-clean` 仍可在发布前检查提交内容。

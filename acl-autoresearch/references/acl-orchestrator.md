@@ -19,7 +19,7 @@ tracks remaining evidence units.
 
 `idea_review` and `data_gate` are human gates. The `arr_readiness` hop is a
 read-only readiness report: it requires exactly eight body pages before
-References for a long paper, the ARR compliance report, the Responsible NLP
+References for a long paper (four for a short paper), the ARR compliance report, the Responsible NLP
 checklist, citation audit, AI disclosure, anonymity check, and
 service-contributor plan. Its receipt is `logs/arr_readiness.json` and its
 author-facing report is `reviews/arr_readiness.md`. It tells the author either

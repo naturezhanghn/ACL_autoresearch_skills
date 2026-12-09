@@ -15,11 +15,11 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from pdf_layout import body_page_target, gate_config, gate_value, inspect_pdf
 from manuscript import bibliography_files, manuscript_text
 
 
@@ -40,36 +40,6 @@ def load_yaml(path: Path) -> Any:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
     except Exception:
         return None
-
-
-def pdf_stats(pdf: Path) -> dict[str, Any]:
-    if not pdf.exists():
-        return {"status": "MISSING"}
-    try:
-        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True, check=True).stdout
-        text = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, check=True).stdout
-    except (OSError, subprocess.CalledProcessError) as exc:
-        return {"status": "UNREADABLE", "error": str(exc)}
-    pages_match = re.search(r"Pages:\s+(\d+)", info)
-    pages = int(pages_match.group(1)) if pages_match else None
-    page_texts = text.split("\f")
-    ref_page = None
-    appendix_page = None
-    for i, page in enumerate(page_texts, 1):
-        if ref_page is None and i > 3 and re.search(r"(?i)\bReferences\b", page):
-            ref_page = i
-        if ref_page and appendix_page is None and re.search(r"(?i)\bAppendix\b|\bA\s+[A-Z]", page):
-            appendix_page = i
-    if appendix_page is None and ref_page:
-        for i in range(ref_page, len(page_texts) + 1):
-            if re.search(r"(?i)\bAppendix\s+A\b|\bA\s+[A-Z][A-Za-z ]{3,}", page_texts[i - 1]):
-                appendix_page = i
-                break
-    appendix_pages = pages - appendix_page + 1 if pages and appendix_page else 0
-    return {
-        "status": "READABLE", "pages": pages, "references_page": ref_page,
-        "appendix_start_page": appendix_page, "appendix_pages": appendix_pages,
-    }
 
 
 def recent_fulltexts(path: Path) -> tuple[int, int, list[str]]:
@@ -144,10 +114,12 @@ def check(
         errors.append("missing derivation spec: logs/derivation/derivation.yaml")
 
     evidence_total, evidence_recent, evidence_errors = recent_fulltexts(idea / "logs" / "literature_evidence.jsonl")
-    if evidence_total < 6:
-        errors.append(f"need at least 6 full-text literature records, found {evidence_total}")
-    if evidence_recent < 4:
-        errors.append(f"need at least 4 recent full-text records from the last two years, found {evidence_recent}")
+    min_fulltext = int(gate_value("quality", "min_fulltext_records", 6))
+    min_recent = int(gate_value("quality", "min_recent_fulltext_records", 4))
+    if evidence_total < min_fulltext:
+        errors.append(f"need at least {min_fulltext} full-text literature records, found {evidence_total}")
+    if evidence_recent < min_recent:
+        errors.append(f"need at least {min_recent} recent full-text records from the last two years, found {evidence_recent}")
     warnings.extend(evidence_errors)
 
     required = {
@@ -204,13 +176,16 @@ def check(
         if not derivation.get("paper_locations", {}).get("body") or not derivation.get("paper_locations", {}).get("experiments"):
             errors.append("derivation must map to both Method and Experiments")
 
-    pdf = pdf_stats(paper / "main.pdf")
+    min_last_page_chars = int(gate_config().get("last_body_page_min_chars", 400))
+    pdf = inspect_pdf(paper / "main.pdf", expected_body_pages, min_last_page_chars)
     if pdf.get("status") == "MISSING" and (paper / "paper" / "main.pdf").exists():
-        pdf = pdf_stats(paper / "paper" / "main.pdf")
+        pdf = inspect_pdf(paper / "paper" / "main.pdf", expected_body_pages, min_last_page_chars)
     if pdf.get("status") != "READABLE":
         errors.append("compiled paper PDF is missing or unreadable")
     else:
-        body = (pdf.get("references_page") or 0) - 1
+        if pdf["last_body_page_sparse_trailing_column"]:
+            warnings.append("last body page has a sparse trailing right column; inspect the rendered page")
+        body = pdf.get("body_pages")
         if body != expected_body_pages:
             errors.append(
                 f"body must be exactly {expected_body_pages} pages before References, found {body}; "
@@ -245,7 +220,8 @@ def check(
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--idea-dir", type=Path, required=True)
-    parser.add_argument("--body-pages", type=int, default=8)
+    parser.add_argument("--paper-type", choices=("long", "short"), default="long")
+    parser.add_argument("--body-pages", type=int, default=None, help="Explicit body-page target; defaults to long=8 or short=4")
     parser.add_argument("--min-appendix", type=int, default=0)
     parser.add_argument(
         "--require-derivation",
@@ -253,15 +229,21 @@ def main() -> int:
         help="require a formal derivation contract and its empirical verification",
     )
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--record-stats", action="store_true", help="Append this check to run telemetry")
     args = parser.parse_args()
+    body_pages = body_page_target(args.paper_type, args.body_pages)
     payload = check(
         args.idea_dir.resolve(),
         args.min_appendix,
-        args.body_pages,
+        body_pages,
         args.require_derivation,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.record_stats:
+        from record_stats import auto_record_stage
+        auto_record_stage(Path(args.idea_dir).resolve(), "acl_quality", payload["verdict"],
+                          "passed" if payload["verdict"] == "PASS" else "blocked", str(args.output))
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0 if payload["verdict"] == "PASS" else 3
 

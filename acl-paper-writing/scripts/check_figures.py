@@ -7,6 +7,11 @@ import argparse
 import re
 from pathlib import Path
 
+from manuscript import manuscript_text
+
+DOCUMENT_CLASS_RE = re.compile(r"\\documentclass(?:\[[^\]]*\])?\{([^{}]+)\}")
+ALLOWED_DOCUMENT_CLASSES = {"article", "acl"}
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -16,37 +21,43 @@ def main() -> int:
     root = path.resolve().parent
     issues: list[tuple[str, str]] = []
 
-    def expand(file, ancestors):
-        if file in ancestors:
-            raise ValueError(f"Circular input: {file}")
-        text = re.sub(r"(?<!\\)%[^\n]*", "", file.read_text(encoding="utf-8"))
-        def include(match):
-            target = root / match[1].strip()
-            if not target.is_file() and target.suffix != ".tex":
-                target = Path(str(target) + ".tex")
-            return expand(target.resolve(), ancestors | {file})
-        return re.sub(r"\\(?:input|include)\s*\{([^{}]+)\}", include, text)
-
     try:
-        text = expand(path.resolve(), set())
+        text = manuscript_text(path)
     except (OSError, ValueError) as exc:
         print(f"Source inspection failed: {exc}")
         return 1
-    for pattern, message in [
-        (
-            r"\bcvpr\.sty\b"
-            r"|\\documentclass(?:\[[^\]]*\])?\{cvpr\}",
-            "non-ACL template leakage",
-        ),
-        (r"\\usepackage(?:\[[^\]]*\])?\{neurips\}", "non-ACL template package"),
-    ]:
-        if re.search(pattern, text, re.I):
-            issues.append(("ERROR", message))
+    for match in DOCUMENT_CLASS_RE.finditer(text):
+        document_class = match.group(1).strip().lower()
+        if document_class not in ALLOWED_DOCUMENT_CLASSES:
+            issues.append(("ERROR", f"non-ACL document class: {document_class}"))
+            break
     linked = {
         label.strip()
         for group in re.findall(r"\\(?:ref|autoref|[cC]ref|[cC]pageref|pageref)\*?\s*\{([^}]+)\}", text)
         for label in group.split(",")
     }
+    graphic_dirs = [root]
+    for group in re.findall(r"\\graphicspath\s*\{\s*((?:\{[^{}]+\}\s*)+)\}", text):
+        graphic_dirs.extend(root / name for name in re.findall(r"\{([^{}]+)\}", group))
+    # Inline graphics and those inside a macro invocation also need an on-disk asset.
+    for graphic in re.findall(r"\\includegraphics\*?\s*(?:\[[^\]]*\]\s*)?\{([^{}]+)\}", text):
+        if "#" in graphic or "\\" in graphic:
+            issues.append(("WARN", f"dynamic graphic path requires inspection: {graphic}"))
+            continue
+        matched = None
+        for directory in graphic_dirs:
+            target = directory / graphic.strip()
+            for suffix in ("", ".pdf", ".png", ".jpg", ".jpeg", ".eps"):
+                candidate = Path(str(target) + suffix)
+                if candidate.is_file():
+                    matched = candidate
+                    break
+            if matched:
+                break
+        if matched is None:
+            issues.append(("ERROR", f"missing graphic: {graphic}"))
+        elif matched.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+            issues.append(("WARN", f"raster graphic ({matched.name}); inspect the final print resolution"))
     labels: dict[str, str] = {}
     for kind in ("figure", "table"):
         for block in re.findall(rf"\\begin\{{{kind}\*?\}}(.+?)\\end\{{{kind}\*?\}}", text, re.S):
@@ -56,15 +67,6 @@ def main() -> int:
                 issues.append(("WARN", f"{kind} without label"))
             for label in re.findall(r"\\label\{([^}]+)\}", block):
                 labels[label] = kind
-            for graphic in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", block):
-                target = Path(graphic)
-                if not target.is_absolute():
-                    target = root / target
-                candidates = [target] if target.suffix else [
-                    target.with_suffix(ext) for ext in (".pdf", ".png", ".jpg", ".jpeg", ".eps")
-                ]
-                if not any(candidate.is_file() for candidate in candidates):
-                    issues.append(("ERROR", f"missing graphic: {graphic}"))
     for label, kind in labels.items():
         if label not in linked:
             issues.append(("WARN", f"{kind} label not referenced in body: {label}"))

@@ -10,6 +10,47 @@ TARGETS = {"data": "data_gate", "method": "pilot", "experiment": "experiment",
            "analysis": "analysis", "figures": "figures", "writing": "writing", "citations": "citation_audit"}
 
 
+def panel_mean(policy, decision, directory):
+    """Validate the separately authored reports bound to this PDF, then average their scores."""
+    if not isinstance(policy, dict):
+        raise ValueError("invalid review policy")
+    count, threshold, maximum = (policy.get(k) for k in ("reviewers", "minimum_mean", "scale_max"))
+    if (type(count) is not int or count < 1 or type(maximum) is not int or maximum < 1
+            or type(threshold) not in (int, float) or not 1 <= threshold <= maximum):
+        raise ValueError("invalid mock-review policy: reviewers, minimum_mean, scale_max")
+    panel = decision.get("panel")
+    if not isinstance(panel, list) or len(panel) != count:
+        raise ValueError(f"round {decision['round']} requires {count} separate reviewer reports")
+    authors, reports, scores = set(), set(), []
+    for entry in panel:
+        if not isinstance(entry, dict):
+            raise ValueError("invalid review panel entry")
+        author, score, name = (entry.get(k) for k in ("reviewer", "score", "report"))
+        if (not isinstance(author, str) or not author.strip() or author.strip() in authors
+                or type(score) not in (int, float) or not 1 <= score <= maximum
+                or not isinstance(name, str)):
+            raise ValueError("missing or repeated reviewer or invalid score")
+        path = (directory / name).resolve()
+        if (not path.is_relative_to(directory.resolve()) or path in reports or not path.is_file()
+                or path.parent == directory.resolve() and path.name.startswith("mock_review_round_")):
+            raise ValueError("review report must be a distinct reviewer file in reviews/")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry.get("report_sha256"):
+            raise ValueError(f"changed reviewer report: {name}")
+        note = raw.decode("utf-8")
+        match = re.search(r"(?im)^Score:\s*(\d+(?:\.\d+)?)\s*/\s*(\d+)\s*$", note)
+        if (decision["pdf_sha256"] not in note or not match or float(match[1]) != score
+                or int(match[2]) != maximum):
+            raise ValueError(f"review score or PDF mismatch in {name}")
+        authors.add(author.strip())
+        reports.add(path)
+        scores.append(score)
+    result = sum(scores) / count
+    if decision.get("verdict") == "PASS" and result < threshold:
+        raise ValueError(f"review mean {result:.3g} below required {threshold}")
+    return result
+
+
 def review_history(root: Path, pdf: Path) -> dict:
     directory = root / "reviews"
     numbered = {}
@@ -19,14 +60,16 @@ def review_history(root: Path, pdf: Path) -> dict:
             numbered.setdefault(int(match[1]), {})[match[2]] = path
     if not numbered:
         raise ValueError("no mock-review rounds recorded")
+    policy_path = root / "logs" / "review_policy.json"
+    policy = json.loads(policy_path.read_text(encoding="utf-8")) if policy_path.is_file() else None
     issues = {}
     for expected, number in enumerate(sorted(numbered), 1):
         pair = numbered[number]
         if number != expected or set(pair) != {"md", "json"}:
             raise ValueError(f"round {expected} needs its numbered Markdown review and JSON decision")
-        if not pair["md"].read_text().strip():
+        if not pair["md"].read_text(encoding="utf-8").strip():
             raise ValueError(f"empty review in round {number}")
-        data = json.loads(pair["json"].read_text())
+        data = json.loads(pair["json"].read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("round") != number:
             raise ValueError(f"invalid round number in {pair['json'].name}")
         verdict = data.get("verdict")
@@ -35,6 +78,7 @@ def review_history(root: Path, pdf: Path) -> dict:
         assessment = data.get("assessment")
         if not isinstance(assessment, str) or not assessment.strip() or not re.fullmatch("[0-9a-f]{64}", str(data.get("pdf_sha256"))):
             raise ValueError(f"round {number} needs a substantive assessment and the reviewed PDF hash")
+        mean = panel_mean(policy, data, directory) if policy is not None else None
         rows = data.get("findings")
         if not isinstance(rows, list):
             raise ValueError(f"round {number} needs a findings list")
@@ -71,5 +115,5 @@ def review_history(root: Path, pdf: Path) -> dict:
         raise ValueError("latest mock review does not cover the current PDF")
     targets = {TARGETS[row["target"]] for row in open_issues}
     resume = next((hop for hop in REPAIR_HOPS if hop in targets), None)
-    return {"round": number, "verdict": verdict, "resume_at": resume,
+    return {"panel_mean": mean, "round": number, "verdict": verdict, "resume_at": resume,
             "open_issues": open_issues, "reviewed_pdf_sha256": data["pdf_sha256"]}

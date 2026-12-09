@@ -400,6 +400,9 @@ def cmd_record(args: argparse.Namespace) -> int:
         state["blockers"].append({"timestamp": utc_now(), "hop": hop, "outcome": args.outcome,
                                   "notes": args.notes})
     advance = args.outcome == "progressed" and state["current_hop"] == hop
+    if advance and hop in {"analysis", "writing"} and state["archetype"] == "idea-to-paper":
+        from scientific_handoff import current_study
+        current_study(Path(state.get("idea_dir") or ".").resolve())
     if advance and hop in {"independent_review", "arr_readiness"}:
         root = Path(state.get("idea_dir") or ".").resolve()
         if hop == "arr_readiness":

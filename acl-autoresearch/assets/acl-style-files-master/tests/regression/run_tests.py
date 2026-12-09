@@ -174,7 +174,7 @@ def run_bibtex(cases, workdir):
         cwd=workdir,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
     )
     # bibtex returns 0 on success, and a non-zero status for warnings (1),
     # errors (2), or fatal problems (3). The test entries are deliberately

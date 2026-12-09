@@ -28,7 +28,8 @@
         "PASS",
         "ACCEPT",
         "ACCEPTED",
-        "READY_FOR_ARR_SUBMISSION"
+        "READY_FOR_ARR_SUBMISSION",
+        "READY_PENDING_HUMAN_DECLARATIONS"
       ]
     },
     "reviewer": {

@@ -8,9 +8,9 @@ the exact cycle; this file states the project's delivery contract.
 ## Hard Page Rule
 
 - Project target for a long paper: exactly 8 pages of main content before References. References
-  and appendix are excluded.
+  and appendices are excluded.
 - Project target for a short paper: exactly 4 pages before References.
-- A 6- or 7-page body is blocked as under-developed. Add substantive related
+- For a long paper, a 6- or 7-page body is blocked as under-developed. Add substantive related
   work, method, results, or analysis, not padding.
 - A 9-page body is blocked as over budget. Compress without dropping required
   evidence.
@@ -20,8 +20,7 @@ the exact cycle; this file states the project's delivery contract.
 
 ## Required ARR Evidence
 
-Use the orchestrator’s [compliance template](../../acl-autoresearch/assets/arr-compliance-template.md) when installed, then write `reviews/arr_compliance.md` with `Verdict: PASS` only
-after checking:
+Use the orchestrator’s [compliance template](../../acl-autoresearch/assets/arr-compliance-template.md) when installed, then write `reviews/arr_compliance.md` using its technical and submission verdict lines after checking the following items.
 
 - official template, paper size, fonts, margins, and anonymity;
 - Limitations placement and content;
@@ -53,9 +52,10 @@ A new full manuscript keeps its numbered Markdown mock reviews and matching JSON
 
 
 The check writes `logs/arr_readiness.json` and `reviews/arr_readiness.md`.
-It returns one of two author-facing verdicts:
+It reports the status for the author.
 
 - `READY_FOR_ARR_SUBMISSION`: the author can take the paper to ARR;
+- `READY_PENDING_HUMAN_DECLARATIONS`: technical evidence passed and identified portal declarations need author action.
 - `NEEDS_REVISION`: continue modifying and rerun the check.
 
 It never submits the paper or replaces the author's submission decision.

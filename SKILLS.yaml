@@ -1,14 +1,31 @@
-schema_version: 2
+schema_version: 4
+execution_lanes:
+  research_and_data: [acl-autoresearch, acl-data-collection]
+  figures: [acl-paper-figures]
+  writing_and_refinement: [acl-paper-writing, acl-paper-refinement]
 collection:
   name: ACL Autoresearch Skills
   prefix: acl-
   naming: lowercase-kebab-case
   install_unit: individual-skill-directory
 gates:
+  config: gates.yaml
+  scientific_scale:
+    owner: acl-autoresearch
+    script: acl-autoresearch/scripts/check_scientific_scale.py
+    receipt: logs/scientific_scale_gate.json
+    required_before: writing
+  experiment_scale_advisory:
+    owner: acl-autoresearch
+    script: acl-autoresearch/scripts/check_experiment_scale.py
+    default_effect: warning
+    strict_flag: --strict
   arr_readiness:
     owner: acl-autoresearch
     script: acl-autoresearch/scripts/check_arr_readiness.py
-    required_after: citation_audit
+    required_after: independent_review
+    technical_pass_pending_authors: READY_PENDING_HUMAN_DECLARATIONS
+    new_project_review_policy: {reviewers: 5, minimum_mean: 4.0, scale_max: 5}
     review_evidence:
       new_paper: numbered reviews and decisions through a passing round on the current PDF
       existing_paper: completed review triage or two numbered mock-review records
@@ -97,7 +114,7 @@ skills:
   role: specialist
   stage: data-acquisition
   entrypoint: acl-data-collection/SKILL.md
-  summary: Bounded, permission-aware Apify collection with provenance, dataset cards,
+  summary: Bounded academic releases, local snapshots and web collection with provenance, dataset cards,
     split units, and leakage checks.
   triggers:
   - collect public NLP research data

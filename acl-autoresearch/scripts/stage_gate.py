@@ -96,6 +96,9 @@ def check_gate(
         if status != "accepted":
             missing.append(name)
             continue
+        if full_study and name == "arr_readiness":
+            from run_state import stage_gate_checks
+            invalid.extend(stage_gate_checks(state, name))
         accepted.append(name)
         record = latest.get(name)
         if not record:
@@ -107,7 +110,10 @@ def check_gate(
         elif not resolve_artifact(root, artifact).exists():
             invalid.append(f"{name}:artifact not found: {artifact}")
         verdict = str(record.get("verdict", "")).upper()
-        if verdict not in {"PASS", "ACCEPT", "ACCEPTED", "READY_FOR_ARR_SUBMISSION"}:
+        allowed = {"PASS", "ACCEPT", "ACCEPTED"}
+        if name == "arr_readiness":
+            allowed.update({"READY_PENDING_HUMAN_DECLARATIONS", "READY_FOR_ARR_SUBMISSION"})
+        if verdict not in allowed:
             invalid.append(f"{name}:verdict {verdict or 'missing'}")
         kind = record.get("reviewer_kind")
         if name in review_phases:

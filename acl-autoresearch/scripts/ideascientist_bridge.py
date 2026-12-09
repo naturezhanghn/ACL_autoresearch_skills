@@ -111,7 +111,7 @@ def run_upstream(repo: Path, problem: Path, run_dir: Path, config: dict[str, Any
     ]
     env = os.environ.copy()
     # Never synthesize credentials. The upstream client reads these at runtime.
-    result = subprocess.run(command, cwd=repo, env=env, text=True, capture_output=True)
+    result = subprocess.run(command, cwd=repo, env=env, text=True, encoding="utf-8", errors="replace", capture_output=True)
     log = result.stdout + "\n" + result.stderr
     return result.returncode, log
 

@@ -20,6 +20,35 @@ from manuscript import bibliography_files, manuscript_text
 
 
 class ManuscriptHandoffTest(unittest.TestCase):
+    def make_study(self, root):
+        from check_scientific_scale import evaluate_matrix
+        logs = root / "logs"
+        logs.mkdir(exist_ok=True)
+        matrix = {"paper_type": "long", "contribution_track": "formal",
+                  "research_question": "Which budget optimizes the bound?", "scope": "Finite test instance",
+                  "validity_criterion": "Exact enumeration matches the analytic bound.", "evidence": {}}
+        for role, finding in (("statement", "At most two flips."), ("derivation", "Both terms are binary."),
+                              ("verification", "Enumeration gives two.")):
+            name = role + ".txt"
+            (root / name).write_text(finding)
+            matrix["evidence"][role] = {"path": name, "finding": finding}
+        (logs / "experiment_matrix.json").write_text(json.dumps(matrix))
+        (logs / "scientific_scale_gate.json").write_text(json.dumps(evaluate_matrix(matrix, verify_dir=root)))
+
+    def test_scientific_handoff_rechecks_current_evidence(self):
+        from scientific_handoff import current_study
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with self.assertRaises(ValueError):
+                current_study(root)
+            self.make_study(root)
+            self.assertEqual(current_study(root, "long")["contribution_track"], "formal")
+            with self.assertRaisesRegex(ValueError, "paper type"):
+                current_study(root, "short")
+            (root / "verification.txt").write_text("Observed counterexample")
+            with self.assertRaisesRegex(ValueError, "stale receipt"):
+                current_study(root)
+
     def editorial_record(self, root, pdf):
         record = first_delivery.snapshot(root, pdf)
         record.update(motivation="Identify the correct comparison.", page_eight_inspection="Both columns end with study limitations.")
@@ -31,6 +60,29 @@ class ManuscriptHandoffTest(unittest.TestCase):
                 unit["sentence_notes"] = ["Specifies the scope of inference." for _ in unit["sentences"]]
         (root / first_delivery.RECORD).write_text(json.dumps(record))
         return record
+
+    def test_panel_mean_binds_five_distinct_reports_to_reviewed_pdf(self):
+        from review_feedback import panel_mean
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            policy = {"reviewers": 5, "minimum_mean": 4.0, "scale_max": 5}
+            sha = hashlib.sha256(b"frozen PDF").hexdigest()
+            decision = {"round": 1, "verdict": "PASS", "panel": [], "pdf_sha256": sha}
+            for n in range(5):
+                path = directory / f"reader-{n}.md"
+                path.write_text(f"Review from {n} on {sha}\nScore: 4/5\n")
+                decision["panel"].append({"reviewer": f"reader-{n}", "score": 4, "report": path.name,
+                                          "report_sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+            self.assertEqual(panel_mean(policy, decision, directory), 4)
+            path.write_text(f"Review on {sha}\nScore: 3.5/5\n")
+            with self.assertRaisesRegex(ValueError, "changed"):
+                panel_mean(policy, decision, directory)
+            decision["panel"][-1].update(score=3.5, report_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+            with self.assertRaisesRegex(ValueError, "3.9"):
+                panel_mean(policy, decision, directory)
+            decision["panel"][-1]["reviewer"] = "reader-0"
+            with self.assertRaisesRegex(ValueError, "repeated"):
+                panel_mean(policy, decision, directory)
 
     def test_new_idea_and_existing_paper_enter_different_phases(self):
         self.assertEqual(classify_goal("turn the calibration idea into an ACL long paper"), "idea-to-paper")
@@ -60,6 +112,7 @@ class ManuscriptHandoffTest(unittest.TestCase):
             pdf.write_bytes(b"fixture")
             (pdf.parent / "main.tex").write_text(r"\begin{document}An inference \cite{study}.\bibliography{refs}\end{document}")
             (pdf.parent / "refs.bib").write_text("@article{study, title={A study}}")
+            self.make_study(root)
             (reviews / "arr_compliance.md").write_text("Verdict: PASS")
             (reviews / "responsible_nlp_checklist.md").write_text("Licenses checked.")
             audit = reviews / "citation_audit.csv"
@@ -92,6 +145,7 @@ class ManuscriptHandoffTest(unittest.TestCase):
     def test_review_reopens_method_and_requires_new_evidence_before_arr(self):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()):
             root = Path(folder)
+            self.make_study(root)
             state_path = root / "state.json"
             reviews = root / "reviews"
             reviews.mkdir()

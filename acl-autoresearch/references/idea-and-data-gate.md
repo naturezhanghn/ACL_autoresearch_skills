@@ -165,3 +165,16 @@ idea_optimized.md
 ```
 
 Only a `PASS` allows the workflow to proceed to paper drafting or large experiments.
+
+When the proposed mechanism is already present in the closest paper, identify a new testable question. Compare against the strongest relevant published approach, including a matched-cost control for multi-call systems. Preserve a replicated null result as a diagnostic finding when it informs the question. Freeze the contribution and prospective comparison before re-examining held-out outcomes.
+
+## Contribution-preservation checklist
+
+Before a prior-art collision changes the paper, check each item:
+
+- [ ] State the strongest new observation that remains after subtracting the closest work.
+- [ ] Name the measured comparison that can distinguish it from the strongest simple and published baselines.
+- [ ] Check whether the proposed contribution improves a real downstream outcome, a mechanism-level explanation, or only bookkeeping.
+- [ ] If the result is only an accounting identity or a null audit, mark the paper as a short diagnostic and do not stretch it to a long paper.
+- [ ] If the evidence cannot support the stronger claim, record the missing experiment and route back to the pilot; do not shrink the contribution merely to pass a wording check.
+- [ ] Require the final long-paper claim to survive a paragraph-level motivation check and a fresh review of the same PDF.

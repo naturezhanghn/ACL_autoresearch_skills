@@ -32,7 +32,8 @@ Write direct scientific prose. The goal is clarity and trust, not decoration.
 - Keep abbreviations consistent.
 - Use `\citep{}`/`\citet{}` correctly and never cite a key that is absent from `refs.bib`.
 - Use `booktabs` tables and `figure`/`figure*` floats.
-- The body is exactly 8 pages before References for a long paper (4 for short).
+- The body is exactly 8 pages before References for a long paper (4 for a
+  short paper).
 
 ## Common Problems
 

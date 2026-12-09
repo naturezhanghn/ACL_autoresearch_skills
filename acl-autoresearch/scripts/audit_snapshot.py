@@ -12,11 +12,11 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 from manuscript import bibliography_files, manuscript_text
+from pdf_layout import body_page_target, inspect_pdf as inspect_pdf_layout
 from review_feedback import review_history
 
 
@@ -26,14 +26,6 @@ def load_json(path: Path) -> dict | None:
     except (OSError, json.JSONDecodeError):
         return None
     return value if isinstance(value, dict) else None
-
-
-def run(command: list[str]) -> tuple[int, str]:
-    try:
-        process = subprocess.run(command, text=True, capture_output=True)
-        return process.returncode, process.stdout + process.stderr
-    except FileNotFoundError:
-        return 127, f"missing executable: {command[0]}"
 
 
 def sha256(path: Path) -> str:
@@ -66,59 +58,23 @@ def inspect_pdf(idea: Path) -> dict:
     pdf = idea / "paper" / "main.pdf"
     if not pdf.exists():
         return {"status": "MISSING", "path": "paper/main.pdf"}
-    code, info = run(["pdfinfo", str(pdf)])
-    if code != 0:
-        return {"status": "UNREADABLE", "path": "paper/main.pdf", "detail": info[-500:]}
-    pages_match = re.search(r"Pages:\s+(\d+)", info)
-    pages = int(pages_match.group(1)) if pages_match else None
-    code, text = run(["pdftotext", "-raw", str(pdf), "-"])
-    if code != 0:
-        return {"status": "TEXT_EXTRACTION_FAILED", "pages": pages, "path": "paper/main.pdf", "detail": text[-500:]}
-    page_texts = text.split("\f")
-    limitation_page = None
-    reference_page = None
-    for index, page in enumerate(page_texts, 1):
-        if limitation_page is None and re.search(
-            r"(?im)^\s*(?:\d+\s+)?limitations(?:\s+\d+)?\s*$", page
-        ):
-            limitation_page = index
-        if reference_page is None and re.search(
-            r"(?im)^\s*(?:\d+\s+)?references(?:\s+\d+)?\s*$", page
-        ):
-            reference_page = index
-    body_pages = reference_page - 1 if reference_page else None
-    appendix_page = None
-    appendix_matches: list[tuple[int, str]] = []
-    appendix_heading = re.compile(r"(?im)^\s*(?:appendix\s+)?([A-Z])(?:\s+|\.)")
-    if reference_page:
-        for index in range(reference_page, len(page_texts) + 1):
-            page = page_texts[index - 1]
-            if re.search(r"(?im)^\s*appendix\s*$", page):
-                appendix_page = index
-                break
-            for line in page.splitlines():
-                cleaned = re.sub(r"\s+\d+\s*$", "", line).strip()
-                match = appendix_heading.match(cleaned)
-                if match and len(cleaned) < 100:
-                    appendix_matches.append((index, match.group(1)))
-        if appendix_page is None and appendix_matches:
-            expected = "A"
-            for index, letter in appendix_matches:
-                if letter == expected:
-                    if letter == "A":
-                        appendix_page = index
-                    expected = chr(ord(expected) + 1)
-    appendix_pages = (pages - appendix_page + 1) if (pages and appendix_page) else None
+    layout = inspect_pdf_layout(pdf)
+    if layout["status"] != "READABLE":
+        return {
+            "status": "UNREADABLE" if layout["status"] == "UNREADABLE" else "TEXT_EXTRACTION_FAILED",
+            "path": "paper/main.pdf",
+            "detail": layout.get("error", "PDF could not be read"),
+        }
     return {
         "status": "READABLE",
         "path": "paper/main.pdf",
         "sha256": sha256(pdf),
-        "pages": pages,
-        "body_pages_before_references": body_pages,
-        "limitations_page": limitation_page,
-        "references_page": reference_page,
-        "appendix_start_page": appendix_page,
-        "appendix_pages": appendix_pages,
+        "pages": layout["pages"],
+        "body_pages_before_references": layout["body_pages"],
+        "limitations_page": layout["limitations_page"],
+        "references_page": layout["references_page"],
+        "appendix_start_page": layout["appendix_start_page"],
+        "appendix_pages": layout["appendix_pages"],
         "text_extractable": True,
     }
 
@@ -252,7 +208,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, required=True, help="directory containing one folder per idea")
     parser.add_argument("--output", type=Path, help="optional JSON output path")
     parser.add_argument("--strict", action="store_true")
-    parser.add_argument("--body-pages", type=int, default=8)
+    parser.add_argument("--body-pages", type=int, default=None)
     parser.add_argument("--min-appendix", type=int, default=0)
     parser.add_argument(
         "--require-derivation",
@@ -267,13 +223,14 @@ def main() -> int:
         child for child in root.iterdir()
         if child.is_dir() and (child / "paper" / "main.pdf").exists()
     )
+    expected_body_pages = args.body_pages or body_page_target("long")
     results = [
         inspect_idea(
             root,
             idea,
             args.strict,
             args.min_appendix,
-            args.body_pages,
+            expected_body_pages,
             args.require_derivation,
         )
         for idea in ideas

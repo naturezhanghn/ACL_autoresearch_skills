@@ -1,0 +1,126 @@
+paper_type: long
+contribution_track: method
+upstream_only: false
+higher_is_better: true
+# Illustrative matrix. Relative paths refer to outputs produced by the project.
+datasets:
+  - name: HotpotQA-distractor
+    split_total: 7404
+    evaluated_n: 7404
+    setting: closed_pool
+    data_realism: natural
+    evidence_path: data/evaluated_units.jsonl
+    split_unit: question_id
+    has_leakage_check: true
+  - name: HotpotQA-fullwiki
+    split_total: 7405
+    evaluated_n: 7404
+    setting: open_domain
+    data_realism: natural
+    evidence_path: data/evaluated_units.jsonl
+    split_unit: question_id
+    has_leakage_check: true
+  - name: MuSiQue-dev
+    split_total: 2417
+    evaluated_n: 2417
+    setting: ood_holdout
+    data_realism: natural
+    evidence_path: data/evaluated_units.jsonl
+    split_unit: question_id
+    has_leakage_check: true
+models:
+  - name: BM25
+    family: lexical
+    model_tier: heuristic_lexical
+    params_b: 0.0
+    role: ranker
+    loader_type: deterministic_index
+    max_new_tokens: 0
+    thinking_enabled: false
+    truncation_rate_pct: 0.0
+    parse_fail_rate_pct: 0.0
+    api_filter_rate_pct: 0.0
+  - name: all-MiniLM-L6-v2
+    family: minilm
+    model_tier: pretrained_transformer
+    params_b: 0.022
+    role: ranker
+    loader_type: onnx_int8
+    max_new_tokens: 0
+    thinking_enabled: false
+    truncation_rate_pct: 0.0
+    parse_fail_rate_pct: 0.0
+    api_filter_rate_pct: 0.0
+  - name: Qwen3-8B
+    family: qwen
+    model_tier: modern_pretrained_llm
+    params_b: 8.0
+    role: reader
+    loader_type: text_causal
+    health_evidence_path: logs/inference.jsonl
+    max_new_tokens: 2048
+    thinking_enabled: false
+    truncation_rate_pct: 0.4
+    parse_fail_rate_pct: 0.2
+    api_filter_rate_pct: 0.0
+  - name: Llama-3.1-8B-Instruct
+    family: llama
+    model_tier: modern_pretrained_llm
+    params_b: 8.0
+    role: reader
+    loader_type: text_causal
+    health_evidence_path: logs/inference.jsonl
+    max_new_tokens: 2048
+    thinking_enabled: false
+    truncation_rate_pct: 0.3
+    parse_fail_rate_pct: 0.1
+    api_filter_rate_pct: 0.0
+  - name: GPT-family-API
+    family: openai
+    model_tier: modern_pretrained_llm
+    params_b: 0.0
+    role: reader
+    loader_type: api_chat
+    health_evidence_path: logs/inference.jsonl
+    max_new_tokens: 2048
+    thinking_enabled: false
+    truncation_rate_pct: 0.1
+    parse_fail_rate_pct: 0.1
+    api_filter_rate_pct: 0.0
+baselines:
+  - name: Disjoint-2sent
+    kind: simple_sanity
+    score: 58.60
+  - name: Single-sent
+    kind: simple_sanity
+    score: 59.87
+  - name: Raw-Overlap
+    kind: closest_published
+    score: 51.66
+  - name: MMR-Dedup
+    kind: strong_non_trivial
+    score: 60.40
+proposed_method:
+  name: Hybrid-Cohesion-Dedup-Packer
+  metric: task_score
+  score_evidence_path: logs/scorer_output.json
+  primary_score: 62.80
+  higher_is_better: true
+  relative_improvement_pct: 4.89
+  beats_all_simple_baselines: true
+  beats_closest_published: true
+  upward_pivot_applied: true
+statistics:
+  interval_evidence_path: logs/domain_intervals.json
+  cluster_unit: question_id
+  uses_iid_on_clustered_prompts: false
+  multiplicity_m_consistent: true
+  permutation_collision_rate_pct: 0.0
+  block_or_domain_ci_crosses_zero_count: 0
+  total_domains_or_corpora: 3
+human_or_witness_audit:
+  executed: true
+  receipt_path: logs/human_audit.json
+  sample_size: 150
+  double_blind_kappa: 0.84
+  programmatic_exact_witness: true

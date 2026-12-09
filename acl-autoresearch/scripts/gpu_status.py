@@ -28,7 +28,7 @@ def run(command: list[str]) -> str:
         command,
         check=True,
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
     )
     return completed.stdout.strip()
 
@@ -86,8 +86,16 @@ def main() -> int:
     args = parser.parse_args()
 
     if shutil.which("nvidia-smi") is None:
-        print("nvidia-smi is not available", file=sys.stderr)
-        return 2
+        snapshot = {"captured_at": datetime.now(timezone.utc).isoformat(),
+                    "compute_mode": "cpu_only", "gpus": [], "compute_processes": [],
+                    "reason": "nvidia-smi unavailable"}
+        result = json.dumps(snapshot) if args.format == "json" else snapshot["reason"]
+        if args.output:
+            with open(args.output, "w", encoding="utf-8") as handle:
+                handle.write(result + "\n")
+        else:
+            print(result)
+        return 0
 
     query = ",".join(GPU_FIELDS)
     try:
@@ -111,6 +119,7 @@ def main() -> int:
 
     snapshot = {
         "captured_at": datetime.now(timezone.utc).isoformat(),
+        "compute_mode": "gpu" if gpu_raw.strip() else "cpu_only",
         "gpus": parse_gpu_rows(gpu_raw),
         "compute_processes": parse_processes(process_raw),
     }

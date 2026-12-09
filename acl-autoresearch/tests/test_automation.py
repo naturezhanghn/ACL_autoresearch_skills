@@ -8,6 +8,7 @@ import csv
 import subprocess
 import sys
 import tempfile
+import importlib.util
 import unittest
 from pathlib import Path
 
@@ -23,7 +24,7 @@ def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedPr
     return subprocess.run(
         cmd,
         cwd=cwd,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         check=check,
@@ -1379,6 +1380,7 @@ class AppendixTest(unittest.TestCase):
             self.assertIn("body claims without appendix support", uncovered.stdout)
 
 
+@unittest.skipUnless(importlib.util.find_spec("sympy"), "optional symbolic checks require sympy")
 class MathCheckTest(unittest.TestCase):
     def test_example_pass_and_wrong_expected_fail(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

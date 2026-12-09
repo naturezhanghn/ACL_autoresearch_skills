@@ -8,3 +8,5 @@
 6. Judge readability at the actual column width, not the canvas size. Raster output should be at least 300 dpi; labels should be 9-11 pt. A raster wrapped in PDF must be labeled as a raster wrapper, not native vector.
 
 For a composite teaser with measured results, render the statistical panel separately from real data; the image model handles only the mechanism/illustration region. Never ask an image model to redraw a numeric curve. A style reference is not a reusable scientific result or a licensed asset library.
+
+For a diagram specified as stages, boundaries and arrows, render the vector specification directly with `scripts/render_schematic.py`. See [schema and example commands](cluster-inference-and-macros.md).

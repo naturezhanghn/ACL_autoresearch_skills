@@ -1,0 +1,31 @@
+# Single source of truth for delivery and evidence thresholds.
+# Skills keep conservative fallbacks for standalone installation.
+body_pages:
+  long: 8
+  short: 4
+last_body_page_min_chars: 400
+arr_min_last_page_chars: 500
+first_delivery:
+  long_body_pages: 8
+  min_column_fill: 0.90
+scientific_scale:
+  long_min_benchmarks: 2
+  long_min_model_families: 3
+  short_min_model_families: 2
+  full_split_fraction: 0.90
+  full_split_min_items: 2000
+  long_method_min_relative_gain_pct: 2.0
+  max_interval_cross_zero_fraction: 0.50
+  max_truncation_rate_pct: 2.0
+  max_parse_fail_rate_pct: 2.0
+  max_api_filter_rate_pct: 1.0
+  max_empty_output_fraction: 0.02
+  max_generation_budget_ratio: 2.0
+  min_human_audit_items: 100
+review:
+  reviewers: 5
+  minimum_mean: 4.0
+  scale_max: 5
+quality:
+  min_fulltext_records: 6
+  min_recent_fulltext_records: 4

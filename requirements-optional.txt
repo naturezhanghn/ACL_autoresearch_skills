@@ -1,0 +1,5 @@
+# Optional features. Missing packages must degrade gracefully or be skipped.
+# pypdf>=4.0          # fallback PDF reader when PyMuPDF is unavailable
+# jsonschema>=4.18    # strict example/schema validation
+# sympy>=1.12         # symbolic math verification
+# openai>=1.0         # optional concept-image provider

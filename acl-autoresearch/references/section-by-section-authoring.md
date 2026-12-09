@@ -5,10 +5,12 @@ For a new paper, plan sections around the question and decisive evidence. For a 
 ## 1. Long-paper planning outline
 
 For an ACL long paper, plan and write the body to exactly 8 pages before
-References and Appendix. The first six are content sections; References and
-Appendix are supporting parts. A 6- or 7-page body is under-developed for this
-project; a 9-page body is over budget. The word ranges below are planning targets
-for the 8-page body, not a substitute for the current official template.
+References and Appendix. For a short paper, use exactly 4 pages before
+References. The first six are content sections; References and Appendix are
+supporting parts. A 6- or 7-page body is under-developed for the long-paper
+profile; a body above the selected target is over budget. The word ranges below
+are planning targets for the 8-page long-paper body, not a substitute for the
+current official template.
 
 | Part | Target | Required job |
 | --- | ---: | --- |

@@ -2,10 +2,10 @@
   "kind": "framework",
   "model": "gpt-image-2.5-flare",
   "size": "2304x1536",
-  "elapsed_seconds": 40.475851979106665,
+  "elapsed_seconds": 54.24768552556634,
   "prompt_sha256": "ad7023edecab928573ee80257bbb8f0344c7d8b9ee457aab0174b52ff7b78c8e",
   "reference_sha256": "9dd279737951f2098d67ad968c97a32306f5745814896fca545c28624fa820d8",
-  "image_sha256": "d6e49c2ce1f6243dea31499084bd141b1cd4c20bc7d442d4920df7756fc2667c",
+  "image_sha256": "03df1ab035bf11ac86511404d1d052a0db3fa758949fa8fb06f5b8c9c6566b8d",
   "usage": {
     "input_tokens": 1797,
     "input_tokens_details": {
@@ -20,6 +20,5 @@
     }
   },
   "spec": "architecture.spec.json",
-  "output": "architecture.png",
-  "visual_review": "Verified the four specialist cards, the revise-and-rerun arrow from mock review back to method and experiments, and the pass arrow to ARR readiness at README display width."
+  "output": "architecture.png"
 }

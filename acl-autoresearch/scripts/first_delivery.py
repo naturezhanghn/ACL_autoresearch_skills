@@ -6,12 +6,13 @@ from pathlib import Path
 import re
 
 from manuscript import manuscript_text
+from pdf_layout import body_page_target, gate_value
 
 RECORD = "reviews/first_delivery.json"
 TABLE = re.compile(r"\\begin\{(table\*?|longtable|tabularx?|tabular\*|sidewaystable\*?|wraptable)\}(.*?)\\end\{\1\}", re.S)
 BREAK = re.compile(r"\n\s*\n|\\par\b|(?=\\(?:sub)*section\*?\{|\\paragraph\*?\{)")
 SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\\(\x60])|(?<=[。！？])")
-LAYOUT_THRESHOLD = 0.90
+LAYOUT_THRESHOLD = float(gate_value("first_delivery", "min_column_fill", 0.90))
 
 
 def digest(data):
@@ -71,9 +72,10 @@ def occupied_depths(pdf):
     except ImportError:
         import fitz
     with fitz.open(pdf) as doc:
-        if len(doc) < 8:
-            raise ValueError("Page 8 is missing")
-        page = doc[7]
+        last_body_page = body_page_target("long")
+        if len(doc) < last_body_page:
+            raise ValueError(f"Page {last_body_page} is missing")
+        page = doc[last_body_page - 1]
         margin = 72 * 2.5 / 2.54  # bundled ACL geometry, in PDF points
         gutter = 72 * .6 / 2.54
         top, bottom = margin, page.rect.height - margin
@@ -125,7 +127,10 @@ def verify(root, pdf):
                 raise ValueError(f"unit {n}: incomplete or outdated sentence decisions")
     depths = occupied_depths(pdf)
     if min(depths) < LAYOUT_THRESHOLD:
-        raise ValueError(f"page 8 column depths {depths[0]:.0%}, {depths[1]:.0%}; each must reach 90%")
+        raise ValueError(
+            f"page {body_page_target('long')} column depths {depths[0]:.0%}, {depths[1]:.0%}; "
+            f"each must reach {LAYOUT_THRESHOLD:.0%}"
+        )
     return {"review": RECORD, "record_sha256": digest(path.read_bytes()), "units": len(rows), "tables": sum(r["kind"] == "table" for r in rows),
             "page_eight_column_depths": depths}
 

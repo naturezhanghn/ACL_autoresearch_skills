@@ -1,4 +1,4 @@
-# ACL Autoresearch Skills 
+# ACL Autoresearch Skills
    
 > 把你的研究想法和这个 GitHub 链接完整地丢给 Codex会话框，让 Codex 基于这套 skills 生成一篇 ACL 论文。
 
@@ -27,7 +27,7 @@ https://github.com/naturezhanghn/ACL_autoresearch_skills
 ```text
 想法
   -> acl-autoresearch
-       数据门 -> pilot -> 实验 -> 分析
+       数据门 -> pilot -> 实验 -> 分析与科学证据核验
        图表 -> 写作 -> 按研究动机逐段、逐句、逐表修订 -> 引用审计 -> 模拟审稿
        模拟审稿要求修订 -> 修正方法或实验、重跑受影响的比较、更新稿件 -> 再次模拟审稿
        关键问题关闭并通过复审 -> 首次交付前核验正文排满 8 页 -> ARR 就绪结论
@@ -59,6 +59,7 @@ ACL_autoresearch_skills/
 ├── acl-paper-refinement/   # 审稿修订、8 页检查与单一 PDF
 ├── docs/                   # 架构与工作流说明
 ├── tools/                  # 集合检查工具
+├── gates.yaml              # 页数、证据与审稿阈值
 └── SKILLS.yaml             # 技能与 ARR 就绪门清单
 ```
 
@@ -79,3 +80,7 @@ acl-autoresearch（总控）
 | `acl-paper-figures` | 专用 | 画 teaser、framework，以及主结果、消融、分布、校准等数据结果展示图。 |
 | `acl-paper-writing` | 专用 | 用 ACL LaTeX 起草或改写标题、摘要、引言、方法、实验和图注。 |
 | `acl-paper-refinement` | 专用 | 按审稿意见修订、重画图、检查 8 页正文，并只保留一个最终 PDF。 |
+
+工作按研究与数据、图表、写作与精修三条线组织。新项目默认请五位模拟审稿人评同一版 PDF，均分达到 4/5 且实质问题关闭后交付。报告区分技术通过、待作者声明和需要修订。详见[执行流程](docs/workflows.md)和[逐文件核对](docs/file-audit.md)。
+
+最终页数和证据阈值统一由 `gates.yaml` 管理；长文目标为 8 页正文，短文目标为 4 页正文。

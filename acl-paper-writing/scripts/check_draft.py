@@ -7,16 +7,12 @@ import argparse
 import re
 from pathlib import Path
 
+from manuscript import manuscript_text
 from style_metrics import metrics, strip_latex
 
 
-TEMPLATE_PATTERNS = [
-    (
-        r"\\documentclass(?:\[[^\]]*\])?\{cvpr\}",
-        "non-ACL template structure",
-    ),
-    (r"\\usepackage(?:\[[^\]]*\])?\{neurips\}", "non-ACL template package"),
-]
+DOCUMENT_CLASS_RE = re.compile(r"\\documentclass(?:\[[^\]]*\])?\{([^{}]+)\}")
+ALLOWED_DOCUMENT_CLASSES = {"article", "acl"}
 
 ERROR_PATTERNS = [
     (r"\bTODO\b|\bPLACEHOLDER\b|\[TODO:", "unresolved placeholder"),
@@ -54,12 +50,17 @@ DEFENSIVE_PATTERN = (
 
 
 def check_file(path: Path) -> list[tuple[str, str]]:
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = manuscript_text(path)
+    except (OSError, ValueError) as exc:
+        return [("ERROR", f"Source inspection failed: {exc}")]
     clean = strip_latex(text)
     issues: list[tuple[str, str]] = []
-    for pattern, message in TEMPLATE_PATTERNS:
-        if re.search(pattern, text, re.I):
-            issues.append(("ERROR", message))
+    for match in DOCUMENT_CLASS_RE.finditer(text):
+        document_class = match.group(1).strip().lower()
+        if document_class not in ALLOWED_DOCUMENT_CLASSES:
+            issues.append(("ERROR", f"non-ACL document class: {document_class}"))
+            break
     for pattern, message in ERROR_PATTERNS:
         if re.search(pattern, clean, re.I):
             issues.append(("ERROR", message))
@@ -68,18 +69,24 @@ def check_file(path: Path) -> list[tuple[str, str]]:
             issues.append(("WARN", message))
     m = metrics(text)
     name = path.name.lower()
-    if ("abstract" in name or "intro" in name) and re.search(
-        DEFENSIVE_PATTERN, clean, re.I
-    ):
-        issues.append(("WARN", "Check whether the qualification defines the result or repeats a caveat"))
-    if "abstract" in name:
-        if not 120 <= m["words"] <= 320:
-            issues.append(("WARN", f"abstract has {m['words']} words; aim for 150-250"))
-        if m["numbers"] > 6:
-            issues.append(("WARN", f"abstract has {m['numbers']} numbers; keep the decisive evidence"))
-    elif "intro" in name:
-        if not 600 <= m["words"] <= 1400:
-            issues.append(("WARN", f"introduction has {m['words']} words; aim for 800-1,000"))
+    section = r"\\section\*?\s*(?:\[[^\]]*\]\s*)?\{"
+    abstract = re.search(r"\\begin\s*\{abstract\}(.*?)\\end\s*\{abstract\}", text, re.S)
+    intro = re.search(section + r"\s*Introduction\s*\}(.*?)(?=" + section +
+                      r"|\\appendix\b|\\bibliography\b|\\end\{document\}|\Z)", text, re.S | re.I)
+    for label, match, fallback in (("abstract", abstract, "abstract"), ("introduction", intro, "intro")):
+        if match is None and fallback not in name:
+            continue
+        excerpt = match[1] if match is not None else text
+        summary = metrics(excerpt)
+        if re.search(DEFENSIVE_PATTERN, strip_latex(excerpt), re.I):
+            issues.append(("WARN", f"Check whether the qualification in the {label} defines the result or repeats a caveat"))
+        if label == "abstract":
+            if not 120 <= summary["words"] <= 320:
+                issues.append(("WARN", f"abstract has {summary['words']} words; aim for 150-250"))
+            if summary["numbers"] > 6:
+                issues.append(("WARN", f"abstract has {summary['numbers']} numbers; keep the decisive evidence"))
+        elif not 600 <= summary["words"] <= 1400:
+            issues.append(("WARN", f"introduction has {summary['words']} words; aim for 800-1,000"))
     if m["em_dashes"] > 0:
         issues.append(("ERROR", "em dash in ACL prose; use a colon, comma, or short sentence"))
     if m["mean_sentence_words"] > 32:

@@ -13,12 +13,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pdf_layout import inspect_pdf
 from contract_lib import load_structured
 
 
@@ -131,29 +130,12 @@ def check_appendix(spec: dict, root: Path, min_pages: int, claim_map: dict | Non
 
 def compiled_appendix_pages(pdf: Path) -> tuple[int | None, str | None]:
     """Measure the appendix boundary from the compiled PDF."""
-    try:
-        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True, check=True).stdout
-        text = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, check=True).stdout
-    except (OSError, subprocess.CalledProcessError) as exc:
-        return None, str(exc)
-    match = re.search(r"Pages:\s+(\d+)", info)
-    pages = int(match.group(1)) if match else None
-    chunks = text.split("\f")
-    reference_page = None
-    appendix_page = None
-    for number, chunk in enumerate(chunks, 1):
-        if reference_page is None and re.search(r"(?im)^\s*references\s*$", chunk):
-            reference_page = number
-        if reference_page and appendix_page is None and re.search(r"(?im)^\s*appendix\s*$", chunk):
-            appendix_page = number
-    if appendix_page is None and reference_page:
-        for number in range(reference_page, len(chunks) + 1):
-            if re.search(r"(?im)^\s*A\s+", chunks[number - 1]):
-                appendix_page = number
-                break
-    if pages is None or appendix_page is None:
+    layout = inspect_pdf(pdf)
+    if layout["status"] != "READABLE":
+        return None, layout["error"]
+    if not layout["appendix_start_page"]:
         return 0, "could not locate appendix boundary in compiled PDF"
-    return pages - appendix_page + 1, None
+    return layout["appendix_pages"], None
 
 
 def main() -> int:

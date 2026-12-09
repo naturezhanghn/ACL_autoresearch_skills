@@ -9,10 +9,10 @@ claim, figure, or ARR readiness gates.
 from __future__ import annotations
 
 import argparse
-import re
-import shutil
-import subprocess
 from pathlib import Path
+
+
+from pdf_layout import body_page_target, inspect_pdf
 
 
 PLACEHOLDER_MARKERS = ("TODO", "PLACEHOLDER", "LOREM IPSUM")
@@ -25,42 +25,19 @@ OVERCLAIM_CUES = (
 )
 
 
-def run(command: list[str]) -> str:
-    if not shutil.which(command[0]):
-        return ""
-    try:
-        return subprocess.check_output(
-            command,
-            text=True,
-            stderr=subprocess.DEVNULL,
-        )
-    except subprocess.CalledProcessError:
-        return ""
-
-
-def find_heading_page(pages: list[str], heading: str) -> int | None:
-    pattern = re.compile(rf"(?im)^\s*(?:\d+\s+)?{re.escape(heading)}\b")
-    for index, page in enumerate(pages, start=1):
-        if pattern.search(page):
-            return index
-    return None
-
-
-def find_appendix_page(pages: list[str], after_page: int | None) -> int | None:
-    start = after_page or 0
-    for index in range(start + 1, len(pages) + 1):
-        first = next((line for line in pages[index - 1].splitlines() if line.strip()), "")
-        if re.match(r"^\s*(?:\d+\s+)?(?:Appendix|[A-Z]\s{2,}[A-Z])", first):
-            return index
-    return None
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--paper-dir", type=Path, default=Path("paper"))
-    parser.add_argument("--expected-body-pages", type=int, default=8)
+    parser.add_argument("--paper-type", choices=("long", "short"), default="long")
+    parser.add_argument(
+        "--expected-body-pages",
+        type=int,
+        default=None,
+        help="Explicit body-page target; defaults to long=8 or short=4",
+    )
     parser.add_argument("--strict", action="store_true")
     args = parser.parse_args()
+    expected_body_pages = body_page_target(args.paper_type, args.expected_body_pages)
 
     paper = args.paper_dir
     warnings: list[str] = []
@@ -79,35 +56,25 @@ def main() -> int:
         pdf = pdfs[0]
     text = ""
     if pdf.exists():
-        info = run(["pdfinfo", str(pdf)])
-        pages_match = re.search(r"Pages:\s+(\d+)", info)
-        facts["pages"] = int(pages_match.group(1)) if pages_match else None
-        text = run(["pdftotext", "-layout", str(pdf), "-"])
-        page_text = text.split("\f") if text else []
-        references_page = find_heading_page(page_text, "References")
-        limitations_page = find_heading_page(page_text, "Limitations")
-        appendix_page = find_heading_page(page_text, "Appendix")
-        if appendix_page is None:
-            appendix_page = find_appendix_page(page_text, references_page)
-        facts.update(
-            {
-                "references_start_page": references_page,
-                "limitations_page": limitations_page,
-                "body_pages": references_page - 1 if references_page else None,
-                "appendix_start_page": appendix_page,
-            }
-        )
+        layout = inspect_pdf(pdf, expected_body_pages, include_pages=True)
+        if layout["status"] != "READABLE":
+            warnings.append(f"PDF unreadable: {layout['error']}")
+        references_page, limitations_page = layout.get("references_page"), layout.get("limitations_page")
+        text = "\n".join(layout.get("page_texts", []))
+        facts.update(pages=layout.get("pages"), references_start_page=references_page,
+                     limitations_page=limitations_page, body_pages=layout.get("body_pages"),
+                     appendix_start_page=layout.get("appendix_start_page"))
         if references_page is None:
             warnings.append("References heading not found in PDF text")
-        elif facts["body_pages"] != args.expected_body_pages:
+        elif facts["body_pages"] != expected_body_pages:
             warnings.append(
                 f"body has {facts['body_pages']} pages before References; "
-                f"expected exactly {args.expected_body_pages}"
+                f"expected exactly {expected_body_pages} for a {args.paper_type} paper"
             )
         if limitations_page is None:
             warnings.append("Limitations heading not found in PDF text")
-        elif references_page and limitations_page > references_page:
-            warnings.append("Limitations appears after References")
+        elif references_page and layout.get("limitations_before_references") is not True:
+            warnings.append("Could not verify that Limitations appears before References")
     else:
         warnings.append("main.pdf not found")
 

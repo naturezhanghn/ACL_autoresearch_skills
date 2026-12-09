@@ -15,70 +15,57 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
 from check_citation_audit import citation_coverage
 import first_delivery
+from pdf_layout import body_page_target, gate_config, inspect_pdf, pdf_text
 from review_feedback import review_history
 from manuscript import bibliography_files, manuscript_text
 
 
 
 SCHEMA_VERSION = "1.0"
-EXPECTED_BODY_PAGES = {"long": 8, "short": 4}
-
-
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(command: list[str]) -> tuple[int, str]:
-    try:
-        process = subprocess.run(command, text=True, capture_output=True)
-        return process.returncode, process.stdout + process.stderr
-    except FileNotFoundError:
-        return 127, f"missing executable: {command[0]}"
-
-
-def pdf_text(pdf: Path) -> tuple[int | None, list[str] | None, str | None]:
-    code, info = run(["pdfinfo", str(pdf)])
-    if code != 0:
-        return None, None, info[-800:]
-    pages_match = re.search(r"Pages:\s+(\d+)", info)
-    pages = int(pages_match.group(1)) if pages_match else None
-    code, text = run(["pdftotext", "-raw", str(pdf), "-"])
-    if code != 0:
-        return pages, None, text[-800:]
-    return pages, text.split("\f"), None
-
-
-def page_with_heading(page_texts: list[str], heading: str, start: int = 1) -> int | None:
-    pattern = re.compile(rf"(?im)^\s*(?:\d+\s+)?{re.escape(heading)}(?:\s+\d+)?\s*$")
-    for index in range(max(start, 1), len(page_texts) + 1):
-        if pattern.search(page_texts[index - 1]):
-            return index
-    return None
-
-
-def substantive_last_body_page(page_text: str, min_chars: int) -> tuple[bool, int, bool]:
-    compact = re.sub(r"\s+", "", page_text)
-    has_float = bool(re.search(r"(?im)^\s*(?:figure|table)\s+\d+", page_text))
-    threshold = min_chars if not has_float else min(min_chars, 150)
-    return len(compact) >= threshold, len(compact), has_float
+def compliance_verdict(path: Path) -> tuple[bool, str, str]:
+    """Return technical approval, submission state, and an actionable explanation."""
+    if not path.is_file():
+        return False, "BLOCKED", "missing compliance report"
+    lines = [line.strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
+    tiered = any(re.match(r"(?:Technical|Submission)\s+Verdict\s*:", line, re.I) for line in lines)
+    human_section = False
+    pending_human = False
+    for line in lines:
+        if line.startswith("#"):
+            human_section = bool(re.fullmatch(r"##\s+Human-Only Pre-Upload Declarations(?: \(ARR Portal\))?", line, re.I))
+        elif re.match(r"[-*]\s+\[ \]", line):
+            if not (tiered and human_section):
+                return False, "BLOCKED", "unresolved technical checklist item"
+            pending_human = True
+    if not tiered:
+        ok = bool(lines and re.fullmatch(r"(?:overall\s+)?verdict\s*:\s*(?:pass|accepted|accept)", lines[-1], re.I))
+        return ok, "READY" if ok else "BLOCKED", "PASS" if ok else "final verdict is missing or failing"
+    verdicts = [line for line in lines if re.match(r"(?:(?:technical|submission|overall)\s+)?verdict\s*:", line, re.I)]
+    if len(verdicts) != 2 or verdicts != lines[-2:]:
+        return False, "BLOCKED", "expected one terminal technical verdict followed by one submission verdict"
+    tech = re.fullmatch(r"Technical Verdict\s*:\s*(PASS|BLOCKED)", verdicts[0], re.I)
+    sub = re.fullmatch(r"Submission Verdict\s*:\s*(PASS|PENDING_HUMAN_DECLARATIONS|BLOCKED)", verdicts[1], re.I)
+    if not tech or not sub:
+        return False, "BLOCKED", "invalid technical or submission verdict"
+    if tech[1].upper() != "PASS":
+        return False, "BLOCKED", "technical verdict is blocked"
+    if sub[1].upper() == "BLOCKED" or (sub[1].upper() == "PASS" and pending_human):
+        return True, "BLOCKED", "submission is blocked or human declarations remain unchecked"
+    return True, ("READY" if sub[1].upper() == "PASS" else "PENDING_HUMAN_DECLARATIONS"), "PASS"
 
 
 def read_arr_report(path: Path) -> tuple[bool, str]:
-    if not path.exists():
-        return False, "missing"
-    text = path.read_text(encoding="utf-8", errors="replace")
-    last_line = text.rstrip().splitlines()[-1].strip() if text.strip() else ""
-    if not re.fullmatch(r"(?:overall\s+)?verdict\s*:\s*(?:pass|accepted|accept)", last_line, re.I):
-        return False, "final verdict is missing or failing"
-    if re.search(r"(?m)^\s*[-*]\s+\[ \]", text):
-        return False, "unresolved checklist item"
-    return True, "PASS"
+    ok, state, detail = compliance_verdict(path)
+    return ok and state != "BLOCKED", detail
 
 
 def paper_pdfs(root: Path) -> list[Path]:
@@ -92,11 +79,12 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
           first_only: bool = False, existing_paper: bool = False) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
-    expected = expected_body if expected_body is not None else EXPECTED_BODY_PAGES[paper_type]
+    expected = body_page_target(paper_type, expected_body)
 
     check_first = paper_type == "long" and (first_only or (not page_only and not existing_paper and review_triage is None))
-    if (not page_only or first_only) and expected != EXPECTED_BODY_PAGES[paper_type]:
-        errors.append(f"full readiness requires {EXPECTED_BODY_PAGES[paper_type]} body pages for a {paper_type} paper")
+    configured_pages = body_page_target(paper_type)
+    if (not page_only or first_only) and expected != configured_pages:
+        errors.append(f"full readiness requires {configured_pages} body pages for a {paper_type} paper")
     if not pdf.is_file():
         errors.append(f"PDF is missing: {pdf}")
         missing_verdict = "PAGE_CHECK_FAILED" if page_only else "NEEDS_REVISION"
@@ -106,6 +94,8 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             "schema_version": SCHEMA_VERSION,
             "checked_at": datetime.now(timezone.utc).isoformat(),
             "verdict": missing_verdict,
+            "technical_readiness": "NOT_ASSESSED" if page_only else "REVISE",
+            "submission_readiness": "NOT_ASSESSED" if page_only else "BLOCKED",
             "readiness": "NOT_ASSESSED" if page_only else "REVISE",
             "author_message": "Page check failed: PDF missing." if page_only else "Needs revision: no readable final PDF was found.",
             "paper_type": paper_type,
@@ -116,51 +106,32 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             "note": "ARR readiness check inspects the package; it does not submit or accept the paper.",
         }
 
-    pages, page_texts, error = pdf_text(pdf)
-    last_chars: int | None = None
-    last_ok = False
-    has_float = False
-    body_pages: int | None = None
-    references_page: int | None = None
-    limitations_page: int | None = None
-    appendix_page: int | None = None
-    if pages is None or page_texts is None:
-        errors.append(f"PDF is unreadable: {error}")
+    layout = inspect_pdf(pdf, expected, min_last_page_chars, extract=pdf_text)
+    pages = layout.get("pages")
+    references_page = layout.get("references_page")
+    limitations_page = layout.get("limitations_page")
+    body_pages = layout.get("body_pages")
+    appendix_page = layout.get("appendix_start_page")
+    last_chars = layout.get("last_body_page_non_whitespace_chars")
+    last_ok = layout.get("last_body_page_substantive", False)
+    has_float = layout.get("last_body_page_has_float", False)
+    if layout["status"] != "READABLE":
+        errors.append(f"PDF is unreadable: {layout['error']}")
+    elif references_page is None:
+        errors.append("cannot locate a standalone References page")
     else:
-        references_page = page_with_heading(page_texts, "References", start=2)
-        limitations_page = page_with_heading(page_texts, "Limitations", start=2)
-        if references_page is None:
-            errors.append("cannot locate a standalone References page")
-            body_pages = None
-        else:
-            body_pages = references_page - 1
-            if body_pages != expected:
-                errors.append(
-                    f"{paper_type} paper must have exactly {expected} body pages before References; "
-                    f"found {body_pages}. References and appendices are excluded."
-                )
-            if limitations_page is None:
-                errors.append("Limitations section is missing")
-            elif limitations_page >= references_page:
-                errors.append("Limitations must appear before References")
-            if body_pages >= 1:
-                last_ok, last_chars, has_float = substantive_last_body_page(
-                    page_texts[body_pages - 1], min_last_page_chars
-                )
-                if not last_ok:
-                    errors.append(
-                        f"last body page is not substantive: {last_chars} non-whitespace characters "
-                        f"(minimum {min_last_page_chars}, or {min(min_last_page_chars, 150)} with a float)"
-                    )
-            else:
-                last_chars = None
-                last_ok = False
-                has_float = False
-        if references_page:
-            for index in range(references_page + 1, len(page_texts) + 1):
-                if re.search(r"(?im)^\s*(?:appendix\s*$|A\s+[A-Z])", page_texts[index - 1]):
-                    appendix_page = index
-                    break
+        if body_pages != expected:
+            errors.append(f"{paper_type} paper must have exactly {expected} body pages before References; found {body_pages}")
+        if limitations_page is None:
+            errors.append("Limitations section is missing")
+        elif layout["limitations_before_references"] is not True:
+            errors.append("Limitations must appear before References")
+        if not last_ok:
+            errors.append(f"last body page is not substantive: {last_chars} non-whitespace characters")
+        if appendix_page and appendix_page <= references_page:
+            errors.append("Appendix must start after References")
+        if layout["last_body_page_sparse_trailing_column"]:
+            warnings.append("last body page has a sparse trailing right column; inspect the rendered page")
 
     artifacts = {
         "arr_report": root / "reviews" / "arr_compliance.md",
@@ -176,12 +147,21 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             editorial = first_delivery.verify(root, pdf)
         except (ValueError, OSError, ImportError, RuntimeError) as exc:
             errors.append(f"first delivery: {exc}")
+    study = None
+    if not page_only and not first_only and not existing_paper and review_triage is None:
+        from scientific_handoff import current_study
+        try:
+            study = current_study(root, paper_type)
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors.append(f"scientific handoff: {exc}")
+    submission_state = "NOT_ASSESSED"
     if not page_only:
-        report_ok, report_detail = read_arr_report(artifacts["arr_report"])
+        report_ok, submission_state, report_detail = compliance_verdict(artifacts["arr_report"])
         artifact_status["arr_report"] = {
             "path": str(artifacts["arr_report"]),
             "ok": report_ok,
             "detail": report_detail,
+            "submission_verdict": submission_state,
         }
         if not report_ok:
             errors.append(
@@ -229,6 +209,10 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             + ", ".join(str(path.relative_to(root)) if path.is_relative_to(root) else str(path) for path in duplicates)
         )
 
+    technical_ok = not errors
+    if not page_only and report_ok and submission_state == "BLOCKED":
+        errors.append(f"reviews/arr_compliance.md: {report_detail}")
+
     payload = {
         "schema_version": SCHEMA_VERSION,
         "checked_at": datetime.now(timezone.utc).isoformat(),
@@ -247,10 +231,16 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "expected_body_pages": expected,
         "references_page": references_page,
         "limitations_page": limitations_page,
+        "limitations_before_references": layout.get("limitations_before_references"),
         "appendix_start_page": appendix_page,
         "last_body_page_non_whitespace_chars": last_chars,
         "last_body_page_substantive": last_ok,
         "last_body_page_has_float": has_float,
+        "technical_readiness": "NOT_ASSESSED" if page_only else ("READY" if technical_ok else "REVISE"),
+        "submission_readiness": "NOT_ASSESSED" if page_only else ("BLOCKED" if errors else submission_state),
+        "backend": layout.get("backend"),
+        **{k: v for k, v in layout.items() if k.startswith("last_body_page_")},
+        "scientific_study": study,
         "first_delivery": editorial,
         "artifacts": artifact_status,
         "paper_pdfs": [str(path.relative_to(root)) if path.is_relative_to(root) else str(path) for path in duplicates],
@@ -265,6 +255,8 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "main_tex_sha256": sha256(artifacts["main_tex"]) if artifacts["main_tex"].exists() else None,
         "note": "Read-only readiness report. It does not submit, upload, or contact ARR/OpenReview.",
     }
+    if not errors and submission_state == "PENDING_HUMAN_DECLARATIONS":
+        payload.update(verdict="READY_PENDING_HUMAN_DECLARATIONS", author_message="Technical checks passed. Author declarations remain pending.")
     if page_only:
         payload.update(verdict="PAGE_CHECK_FAILED" if errors else "PAGE_CHECK_PASSED",
                        readiness="NOT_ASSESSED", author_message="Page check only. Full ARR readiness has not been assessed.")
@@ -285,6 +277,8 @@ def write_author_report(path: Path, payload: dict) -> None:
         f"**{payload['author_message']}**",
         "",
         f"- Verdict: `{payload['verdict']}`",
+        f"- Technical readiness: {payload.get('technical_readiness')}",
+        f"- Submission declarations: {payload.get('submission_readiness')}",
         f"- Paper type: {payload.get('paper_type')}",
         f"- Body pages before References: {payload.get('body_pages_before_references')} / "
         f"{payload.get('expected_body_pages')}",
@@ -321,7 +315,7 @@ def main() -> int:
     parser.add_argument("--pdf", default=None, help="canonical paper PDF")
     parser.add_argument("--paper-type", choices=("long", "short"), default="long")
     parser.add_argument("--expected-body-pages", type=int, default=None)
-    parser.add_argument("--min-last-page-chars", type=int, default=500)
+    parser.add_argument("--min-last-page-chars", type=int, default=None)
     parser.add_argument("--review-triage", type=Path, help="existing paper: completed reviewer concern / evidence / revision record, relative to --root")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--first-delivery", action="store_true", help="verify the new long paper editorial record and full eight pages before sharing")
@@ -329,18 +323,22 @@ def main() -> int:
     mode.add_argument("--page-only", action="store_true", help="check pages without ARR evidence files")
     parser.add_argument("--output", default=None, help="JSON report path; default logs/arr_readiness.json or logs/page_check.json")
     parser.add_argument("--report", default=None, help="author-facing Markdown report; default reviews/arr_readiness.md or reviews/page_check.md")
+    parser.add_argument("--record-stats", action="store_true", help="Append this check to run telemetry")
     args = parser.parse_args()
 
     if args.first_delivery and (args.paper_type != "long" or args.review_triage is not None):
         parser.error("--first-delivery is for a new long paper")
     root = Path(args.root).expanduser().resolve()
     pdf = Path(args.pdf).expanduser().resolve() if args.pdf else root / "paper" / "main.pdf"
+    min_last_page_chars = args.min_last_page_chars
+    if min_last_page_chars is None:
+        min_last_page_chars = int(gate_config().get("arr_min_last_page_chars", 500))
     payload = check(
         root,
         pdf,
         args.paper_type,
         args.expected_body_pages,
-        args.min_last_page_chars,
+        min_last_page_chars,
         args.page_only or args.first_delivery,
         args.review_triage, args.first_delivery, args.existing_paper,
     )
@@ -350,6 +348,10 @@ def main() -> int:
     output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report = Path(args.report).expanduser().resolve() if args.report else root / "reviews" / f"{default_name}.md"
     write_author_report(report, payload)
+    if args.record_stats:
+        from record_stats import auto_record_stage
+        auto_record_stage(root, default_name, payload["verdict"], "blocked" if payload["errors"] else "passed",
+                          str(output), finish=payload["verdict"] == "READY_FOR_ARR_SUBMISSION")
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 3 if payload["errors"] else 0
 

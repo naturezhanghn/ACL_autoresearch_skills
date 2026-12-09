@@ -47,7 +47,7 @@ class AnalysisTest(unittest.TestCase):
 
 class ExportTest(unittest.TestCase):
     def call(self, name, *args):
-        return subprocess.run([sys.executable,str(ROOT/'scripts'/name),*map(str,args)],capture_output=True,text=True)
+        return subprocess.run([sys.executable,str(ROOT/'scripts'/name),*map(str,args)],capture_output=True,text=True, encoding="utf-8", errors="replace")
     def test_export_rejects_nonfinite_and_rounds_csv(self):
         with tempfile.TemporaryDirectory() as td:
             d=Path(td);p=d/'data.json';p.write_text('[{"value": NaN}]')

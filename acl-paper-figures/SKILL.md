@@ -39,3 +39,5 @@ For experiment figures, distinguish development search from held-out confirmatio
 Statistical tools use Python, NumPy, and Matplotlib. Concept generation needs an OpenAI-compatible SDK; PDF inspection may use PyMuPDF. The skill can be installed and used without the orchestrator.
 
 `scripts/render_concept.py` exposes `--spec --kind --config --output`. Use the user's config when an endpoint is supplied; credentials are read at runtime only and never written to figures, logs, or releases. When no compatible endpoint exists, use the host image tool and keep the same spec and audit record. See [Plot selection](references/data-plots.md) for runnable examples with synthetic demo data.
+
+For dependent prompts use [clustered comparisons, selection and numerical macros](references/cluster-inference-and-macros.md). Use an editable vector specification for boxes and arrows. Use the style-reference image workflow for an illustrated teaser or a user-specified visual style. The LaTeX placements in `assets/latex/` belong to this skill.

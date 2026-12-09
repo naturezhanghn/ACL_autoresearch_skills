@@ -28,10 +28,12 @@ artifacts and asks to revise, audit, tighten, or package them.
 2. Verify each reviewer claim against the current artifact before adopting it.
 3. Separate method superiority from a protocol, measurement, or release-set
    contribution.
-4. At full delivery, enforce the project page target: a long paper has 8 pages of main content
-   before References (4 for a short paper). References and appendices are
-   excluded. A 6- or 7-page body is under-developed; a 9-page body is over
-   budget. At the limit, replace text instead of adding text.
+4. At full delivery, enforce the selected project page target: a long paper
+   has exactly 8 pages of main content before References; a short paper has
+   exactly 4. References and appendices are excluded. For a long paper, a
+   6- or 7-page body is under-developed; for either paper type, a body above
+   the selected target is over budget. At the limit, replace text instead of
+   adding text.
 5. Deliver one canonical PDF with a recorded SHA and retain a recoverable copy
    of the prior verified build.
 
@@ -97,18 +99,9 @@ For a mock-review decision, use the orchestrator’s [feedback protocol](../acl-
 
 For a disputed experiment, trace the submitted claim back to the selection ledger, frozen candidate and confirmation result. Compare the versions of the split, evaluator, budget and baseline. A reviewer-inspired change chosen after seeing test outcomes needs fresh confirmation for a new generalization claim. Otherwise describe it as a post-hoc analysis and update the affected numbers, figures and prose together.
 
-### 3. Select An Optional Domain Lens
+### 3. Match the audit to the estimand
 
-Load a domain contract only when it matches the paper:
-
-- Cultural QA, multilingual/cross-lingual benchmarks, retrieval coverage,
-  human-answer clusters, or inherited annotation layers:
-  [references/domains/cultural-qa.md](references/domains/cultural-qa.md).
-- Selective answering, release policies, calibration, learned selectors, or
-  train-only data flywheels:
-  [references/domains/selective-answering.md](references/domains/selective-answering.md).
-Keep full-pool, subgroup, and interface-shift denominators separate. A domain
-lens narrows the claim; it does not add evidence.
+Identify the population, grouping, baseline and loss behind each disputed comparison. For selective prediction keep calibration and evaluation separate. For multilingual or repeated-item studies record subgroup denominators and any inherited labels. Use blinded judgments or exact witnesses only for claims they can evaluate.
 
 ### 4. Rewrite Section By Section
 
@@ -159,7 +152,7 @@ Use [references/gates-and-packaging.md](references/gates-and-packaging.md) and
 smoke script is optional:
 
 ```bash
-python3 scripts/check_paper_smoke.py --paper-dir <paper-dir>
+python3 scripts/check_paper_smoke.py --paper-dir <paper-dir> --paper-type long
 ```
 
 It is a router, not a substitute for project-specific gates.
@@ -176,7 +169,7 @@ A new full manuscript keeps its numbered Markdown mock reviews and matching JSON
 
 When the companion is installed as a sibling, run
 `../acl-autoresearch/scripts/check_arr_readiness.py`. It returns
-`READY_FOR_ARR_SUBMISSION` or `NEEDS_REVISION`, and never submits the paper.
+`READY_FOR_ARR_SUBMISSION`, `READY_PENDING_HUMAN_DECLARATIONS` or `NEEDS_REVISION`, and never submits the paper.
 
 ### 7. Package One Deliverable
 
@@ -224,18 +217,13 @@ Core workflow:
 - `references/evidence-ledger.md`: claim-to-evidence provenance.
 - `references/review-score-evolution.md`: evidence-gated score loop.
 
-Domain modules:
-
-- `references/domains/cultural-qa.md`: coverage, inherited annotations, matched
-  comparisons, and release-policy boundaries.
-- `references/domains/selective-answering.md`: calibration, learned-selector and
-  LoRA promotion gates, and train-only data iteration.
-
 ## Scripts
 
-- `scripts/check_single_pdf.py`: report PDF count, pages, section boundaries, and
-  SHA.
+- `scripts/check_single_pdf.py --paper-type long|short`: report PDF count,
+  pages, section boundaries, and SHA for the selected target.
 - `scripts/wrap_gptimage_figure.py`: wrap a generated concept image as a
   publication-sized PDF.
 - `scripts/check_paper_smoke.py`: optional page, placeholder, and overclaim
   smoke check.
+
+Run `scripts/check_paper_coherence.py` on the working TeX entry point. Resolve empty sections and tables against the source measurements. Inspect reviewer warnings in context. Use the [scored-panel protocol](../acl-autoresearch/references/react-and-review.md#scored-panels) for new projects and the [ARR readiness gate](references/arr-readiness-gate.md) for the submission handoff.

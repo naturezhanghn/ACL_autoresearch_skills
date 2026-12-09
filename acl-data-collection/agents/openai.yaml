@@ -1,6 +1,6 @@
 interface:
   display_name: "ACL Data Collection"
-  short_description: "Reproducible, permission-aware Apify collection for ACL/NLP datasets"
+  short_description: "Audit NLP data snapshots, permissions, splits and leakage"
   default_prompt: "Use $acl-data-collection to construct the bounded research dataset and document its population, splits, provenance and release scope."
 policy:
   allow_implicit_invocation: true

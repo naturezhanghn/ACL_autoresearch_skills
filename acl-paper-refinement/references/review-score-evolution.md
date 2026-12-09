@@ -1,7 +1,6 @@
 # Evidence-Gated Review-Score Evolution
 
-Use this reference only when the user explicitly requests an autonomous review
-loop, a time-boxed score target, or repeated ACL mock reviews. The loop raises
+Use these roles for the scored panel in a new idea project or for an existing manuscript when the user requests repeated ACL mock reviews. The loop raises
 the paper's evidence level; it does not raise a score by rewriting prose.
 
 ## Freeze before each round

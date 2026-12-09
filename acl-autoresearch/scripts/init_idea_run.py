@@ -9,6 +9,8 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pdf_layout import gate_value
+
 
 SUBDIRS = [
     "paper",
@@ -94,7 +96,17 @@ def main() -> int:
             "blockers": [],
         }
 
-    atomic_write_json(stats_path, stats)
+    if not stats_path.exists():
+        atomic_write_json(stats_path, stats)
+    atomic_write_json(idea_dir / "logs" / "stats_location.json",
+                      {"stats": os.path.relpath(stats_path, idea_dir) if stats_path.drive == idea_dir.drive else str(stats_path)})
+    policy_path = idea_dir / "logs" / "review_policy.json"
+    if not policy_path.exists() and not any((idea_dir / "reviews").glob("mock_review_round_*.json")):
+        atomic_write_json(policy_path, {
+            "reviewers": int(gate_value("review", "reviewers", 5)),
+            "minimum_mean": float(gate_value("review", "minimum_mean", 4.0)),
+            "scale_max": int(gate_value("review", "scale_max", 5)),
+        })
     with timeline_path.open("a", encoding="utf-8") as handle:
         handle.write(f"{now}\tinitialized\t{idea_dir}\n")
 

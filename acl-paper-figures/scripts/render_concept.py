@@ -1,10 +1,13 @@
 """Generate one concept candidate from a fact-checked spec and style reference."""
 import argparse,base64,hashlib,json,re,time
 from pathlib import Path
-from openai import OpenAI
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--spec',type=Path,required=True);p.add_argument('--kind',choices=['teaser','framework'],required=True);p.add_argument('--config',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--model',default=None,help='image model identifier; overrides spec.model');a=p.parse_args()
+ try:
+  from openai import OpenAI
+ except ImportError:
+  p.error("This illustration command requires the optional openai package")
  if a.output.exists():raise SystemExit('Output already exists; choose a new candidate path')
  spec=json.loads(a.spec.read_text())[a.kind];ref=Path(spec['reference']);ref=ref if ref.is_absolute() else a.spec.parent/ref;prompt=spec['prompt'];model=a.model or spec.get('model') or 'gpt-image-2.5-flare';size=spec.get('size','1536x1024');secret=a.config.read_text();key=re.search(r'sk-[A-Za-z0-9_-]+',secret);url=re.search(r'https?://[^\s，。]+',secret)
  if not key or not url:raise SystemExit('Missing configuration fields; values withheld')

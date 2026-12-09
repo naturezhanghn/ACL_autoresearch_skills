@@ -34,19 +34,15 @@ Paper:
 - [ ] No names, affiliations, personal repositories, emails, or acknowledgements
 - [ ] Anonymous artifact links only
 
-## Originality and Concurrent Work
-- [ ] Original, completed, unpublished work
-- [ ] Overlap and concurrent submissions checked
-- [ ] Prior desk rejection / resubmission explained when applicable
+## Human-Only Pre-Upload Declarations (ARR Portal)
 
-## ARR Metadata
-- Topic area:
-- Contribution type:
-- Service requirement for target cycle and plan if applicable:
-- Author/profile checks:
+- [ ] Authors confirm originality, concurrent submissions and relevant resubmission history
+- [ ] Authors confirm author list, profiles and applicable service obligations
+- [ ] Authors confirm portal metadata for the target cycle
 
 ## Verdict
 
-Mark checked items with evidence. Document an inapplicable item and its rationale. Keep the final verdict blocked while any applicable item or author declaration is unresolved.
+Record the cycle and evidence beside each technical check. Use PENDING_HUMAN_DECLARATIONS only when every technical item passed and the unchecked items above need author action.
 
-Verdict: BLOCKED
+Technical Verdict: BLOCKED
+Submission Verdict: BLOCKED

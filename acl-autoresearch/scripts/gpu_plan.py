@@ -30,7 +30,7 @@ def load_snapshot(args) -> dict:
     script = Path(__file__).resolve().parent / "gpu_status.py"
     completed = subprocess.run(
         [sys.executable, str(script), "--format", "json"],
-        check=True, capture_output=True, text=True,
+        check=True, capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     return json.loads(completed.stdout)
 
@@ -50,20 +50,20 @@ def plan_device(gpu: dict, procs: list[dict], uuid_map: dict, args) -> dict:
     if mapped:
         external = [
             p for p in procs
-            if uuid_map.get(p.get("gpu_uuid")) == gpu["index"] and p.get("used_memory_mib")
+            if uuid_map.get(p.get("gpu_uuid")) == gpu["index"]
         ]
     else:
-        external = [p for p in procs if p.get("used_memory_mib")]
+        external = list(procs)
     yielding = any(is_yielding(p, args.assume_yield) for p in external)
     has_external = bool(external)
 
     if not has_external:
         mode = "exclusive"
-        usable = total - args.reserve_mib
+        usable = free - args.reserve_mib
     elif args.neighbor_policy == "full_if_yields" or args.assume_yield:
         mode = "full_if_yields"
-        usable = total - args.reserve_mib
-    elif yielding and (mapped or all(is_yielding(p, False) for p in external)):
+        usable = free - args.reserve_mib
+    elif args.neighbor_policy == "auto" and yielding and all(is_yielding(p, False) for p in external):
         # Neighbor releases on detecting our process; plan near-full and verify via telemetry.
         mode = "full_if_yields"
         usable = total - args.reserve_mib
@@ -145,6 +145,13 @@ def main() -> int:
     if args.devices:
         wanted = {int(x) for x in args.devices.split(",") if x.strip() != ""}
         gpus = [g for g in gpus if g["index"] in wanted]
+    if not gpus and not args.devices and snap.get("compute_mode") == "cpu_only":
+        rendered = json.dumps({"compute_mode": "cpu_only", "devices": [], "launch": None}) + "\n"
+        if args.output:
+            Path(args.output).write_text(rendered, encoding="utf-8")
+        else:
+            print(rendered, end="")
+        return 0
     if not gpus:
         print("no matching GPUs in snapshot", file=sys.stderr)
         return 2
@@ -153,6 +160,7 @@ def main() -> int:
     plans = [plan_device(g, procs, uuid_map, args) for g in gpus]
     launch = build_launch(plans, args)
     plan = {
+        "compute_mode": "gpu",
         "captured_at": snap.get("captured_at"),
         "devices": plans,
         "launch": launch,

@@ -27,7 +27,7 @@ Codex handles installation and skill invocation inside the conversation. You do 
 ```text
 idea
   -> acl-autoresearch
-       data gate -> pilot -> experiments -> analysis
+       data gate -> pilot -> experiments -> analysis and evidence verification
        figures -> writing -> revise each paragraph, sentence and table against the motivation -> citation audit -> mock review
        review requests changes -> revise method or experiments, rerun affected comparisons, update paper -> mock review again
        critical findings closed and re-review passed -> verify eight full body pages before first delivery -> ARR readiness verdict
@@ -59,6 +59,7 @@ ACL_autoresearch_skills/
 ├── acl-paper-refinement/   # review revision, 8-page check, one final PDF
 ├── docs/                   # architecture and workflow reference
 ├── tools/                  # collection checks
+├── gates.yaml              # page, evidence and review thresholds
 └── SKILLS.yaml             # skill and ARR readiness-gate manifest
 ```
 
@@ -79,3 +80,7 @@ acl-autoresearch (orchestrator)
 | `acl-paper-figures` | Specialist | Draw teaser/framework concept figures plus data/result figures such as main results, ablations, distributions, and calibration. |
 | `acl-paper-writing` | Specialist | Draft or rewrite the title, abstract, introduction, method, experiments, and captions in ACL LaTeX. |
 | `acl-paper-refinement` | Specialist | Revise from reviews, redraw figures, enforce the 8-page body, and keep exactly one final PDF. |
+
+The five skills cover research and data, figures, and writing and revision. New projects use five mock reviews of the same PDF, with a mean of at least 4/5 and closure of material findings before delivery. The report distinguishes technical readiness, outstanding author declarations and required revision. See the [workflow](docs/workflows.md) and [file audit](docs/file-audit.md).
+
+Page and evidence thresholds live in `gates.yaml`: the long-paper body target is 8 pages and the short-paper target is 4.

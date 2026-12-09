@@ -143,3 +143,5 @@ Edit the section files included by the working main document. Preserve labels, b
 | `references/style-rules.md` | Step 5 |
 | `references/latex-output.md` | Step 6 |
 | `scripts/check_draft.py`, `scripts/style_metrics.py`, `scripts/check_figures.py` | Step 5 |
+
+Source repeated estimates and interval endpoints from the figure skill’s [numeric macros](../acl-paper-figures/references/cluster-inference-and-macros.md). Run `scripts/check_draft.py` and `scripts/check_figures.py` on the working main TeX file so its input sections, graphics search paths and figure references are checked together.

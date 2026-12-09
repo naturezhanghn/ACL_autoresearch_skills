@@ -145,6 +145,14 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
     tex = latest_tex(root)
     failures: list[str] = []
     required: list[str] = []
+    from_idea = "idea_review" in state.get("phases", {}) or state.get("archetype") == "idea-to-paper"
+    study = None
+    if from_idea and phase_name in {"analysis", "writing", "arr_readiness"}:
+        from scientific_handoff import current_study
+        try:
+            study = current_study(root)
+        except (OSError, ValueError, RuntimeError) as exc:
+            failures.append(f"scientific handoff: {exc}")
     if phase_name == "idea_review":
         required = ["logs/idea_lab/idea_gate.json"]
     elif phase_name == "figures":
@@ -179,11 +187,12 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
         if relative == "logs/figure_gate.json" and report.get("final") is not True:
             failures.append(f"{relative}: rerun the figure check with the final figure set")
         verdict = report.get("verdict")
-        allowed = {"READY_FOR_ARR_SUBMISSION"} if phase_name == "arr_readiness" else {"PASS", "ACCEPT", "ACCEPTED"}
+        allowed = {"READY_PENDING_HUMAN_DECLARATIONS", "READY_FOR_ARR_SUBMISSION"} if phase_name == "arr_readiness" else {"PASS", "ACCEPT", "ACCEPTED"}
         if verdict not in allowed:
             failures.append(f"{relative}: verdict {verdict or 'missing'}")
         if phase_name == "arr_readiness":
-            from_idea = "idea_review" in state.get("phases", {}) or state.get("archetype") == "idea-to-paper"
+            if from_idea and study is not None and report.get("scientific_study") != study:
+                failures.append(f"{relative}: scientific evidence changed since ARR check")
             if from_idea and report.get("paper_type", "long") == "long":
                 editorial = report.get("first_delivery")
                 ledger = root / FIRST_DELIVERY_RECORD

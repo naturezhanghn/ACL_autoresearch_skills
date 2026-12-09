@@ -90,7 +90,7 @@ def validate_config(raw: dict[str, Any]) -> dict[str, Any]:
 def git(repo: Path, *args: str, check: bool = True) -> str:
     proc = subprocess.run(
         ["git", "-C", str(repo), *args],
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -166,7 +166,7 @@ def run_logged(
             command,
             cwd=repo,
             shell=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=timeout_sec,

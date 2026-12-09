@@ -40,8 +40,8 @@ quarantine and do not include it in the release split.
   "item_id": "...",
   "source_platform": "...",
   "source_url": "...",
-  "actor_id": "...",
-  "actor_version": "...",
+  "source_revision": "...",
+  "file_sha256": "...",
   "run_id": "...",
   "dataset_id": "...",
   "retrieved_at": "...",
@@ -55,6 +55,8 @@ quarantine and do not include it in the release split.
 ```
 
 Never overwrite the raw record with a normalized or model-generated version.
+For a single public file, use `scripts/acquire_snapshot.py` to record the
+source, revision, license, byte count and SHA-256 before any normalization.
 
 ## Dataset Card
 
@@ -148,7 +150,7 @@ Report quarantine counts and reasons. Quarantine is not a silent drop.
 ## Acceptance Checklist
 
 - [ ] Collection contract approved before execution.
-- [ ] Actor, version, input, run, dataset, and timestamp recorded.
+- [ ] Source revision, query or transformation, dataset, digest and retrieval time recorded.
 - [ ] Raw snapshot preserved and checksummed.
 - [ ] License and redistribution status stated.
 - [ ] Normalization script reproducible.
