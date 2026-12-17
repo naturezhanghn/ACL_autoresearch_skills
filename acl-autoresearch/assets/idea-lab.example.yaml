@@ -1,5 +1,5 @@
 # Schema example only. Replace every example value with source-backed records.
-schema_version: "1.0"
+schema_version: "1.1"
 research_direction: Replace with the research question and evaluation scope.
 knowledge_matrix:
   - &paper_fields
@@ -12,7 +12,7 @@ knowledge_matrix:
     limitation: Replace with an admitted or directly evidenced limitation.
     url: https://example.org/replace-with-primary-record
     venue: Replace with venue
-    year: "2026"
+    year: "YYYY"
     read_fulltext: false
     quality_tier: medium
   # Supply distinct, verified source details for these records before review.
@@ -20,6 +20,12 @@ knowledge_matrix:
     paper_id: paper_002
   - <<: *paper_fields
     paper_id: paper_003
+  - <<: *paper_fields
+    paper_id: paper_004
+  - <<: *paper_fields
+    paper_id: paper_005
+  - <<: *paper_fields
+    paper_id: paper_006
 gaps:
   - gap_id: gap_001
     kind: method
@@ -27,7 +33,7 @@ gaps:
     supporting_papers:
       - paper_001
     page_refs:
-      - "Section 4, p. 6"
+      - "paper_001, Section 4, p. 6"
     closest_read:
       - paper_001
     check_queries:
@@ -51,6 +57,11 @@ candidates:
       name: Replace with the smallest decisive pilot
       data: Replace with the pilot slice
       comparison: Replace with the strongest baseline
+      rival_explanation: Replace with a simpler account of the same observation
+      prediction: Replace with an observable pattern under the proposed account
+      rival_prediction: Replace with a different pattern under the rival
+      held_fixed: Replace with the inputs, resources and scoring policy shared by both arms
+      inconclusive_if: Replace with a sensitivity, coverage or uncertainty condition
       decision_rule: Replace with a numeric or binary stop rule
     community_decision: Replace with the research or engineering decision this changes.
     worthiness: Replace with the evidence the ACL community would gain.

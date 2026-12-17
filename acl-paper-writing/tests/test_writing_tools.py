@@ -13,6 +13,26 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_draft.py"
 
 
 class WritingToolsTest(unittest.TestCase):
+    def test_factual_prose_and_draft_markers_are_distinct(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "abstract.tex"
+            def inspect(text, kind="short"):
+                p.write_text(text, encoding="utf-8")
+                return subprocess.run([sys.executable, str(SCRIPT), "--paper-type", kind, str(p)],
+                                      text=True, capture_output=True)
+            for text in ("We compare a placeholder token with an empty string.",
+                         "The Placeholder method fails on inflected words.",
+                         "Walking → walked is one test of entailment.",
+                         "The treatment — a single extra label — had no effect.",
+                         "The observed effect is zero. % TODO: internal comment"):
+                self.assertEqual(inspect(text).returncode, 0, text)
+            for text in ("[TODO: result]", r"\todo{insert baseline}", "[placeholder]",
+                         "Our result is TBD.", "PLACEHOLDER", "[fixme]", "TODO → run experiments"):
+                self.assertEqual(inspect(text).returncode, 1, text)
+            # A short paper does not inherit the introduction or abstract length of an eight-page one.
+            self.assertNotIn("abstract has", inspect("A focused result.").stdout)
+            self.assertIn("abstract has", inspect("A focused result.", "long").stdout)
+
     def test_intake_and_style_metrics(self):
         import json
         with tempfile.TemporaryDirectory() as tmp:

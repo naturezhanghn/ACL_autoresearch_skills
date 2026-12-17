@@ -11,6 +11,7 @@
     "schema_version": {"const": "1.0"},
     "goal": {"type": "string", "minLength": 1},
     "idea_dir": {"type": "string"},
+    "check_gates": {"type": "boolean"},
     "archetype": {
       "enum": [
         "idea-to-paper", "pilot", "baseline-repro", "experiment-blocked",

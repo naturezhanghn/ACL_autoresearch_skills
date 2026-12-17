@@ -1,0 +1,14 @@
+{
+  "estimand": "independent_paired_accuracy",
+  "unit": "one document, one binary correctness decision per frozen system",
+  "alpha": 0.05,
+  "target_joint_power": 0.8,
+  "grid": [200, 500, 1000, 2000, 3000, 4500, 6000, 10000],
+  "comparisons": [
+    {"name": "candidate_vs_intact", "gain_pp": 3, "discordance": [0.08, 0.15, 0.25]},
+    {"name": "candidate_vs_reference", "gain_pp": 4, "discordance": [0.12, 0.2]}
+  ],
+  "caps": {"predictions": 18500, "gpu_seconds": 3600, "annotations": 6000},
+  "fixed": {"predictions": 300, "gpu_seconds": 400, "annotations": 0},
+  "per_item": {"predictions": 3, "gpu_seconds": 0.5, "annotations": 1}
+}

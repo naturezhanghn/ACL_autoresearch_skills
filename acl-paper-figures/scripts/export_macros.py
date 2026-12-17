@@ -6,10 +6,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import re
 import tempfile
-from figure_receipt import publish
+from figure_receipt import displayed, publish
 from pathlib import Path
 from analyze_results import load
 
@@ -55,12 +54,9 @@ def main() -> int:
             if isinstance(val, bool) or not isinstance(val, (str, int, float)):
                 parser.error(f"Expected a finite numeric value for {vcol}")
             try:
-                numeric = float(val)
+                formatted = str(val) if isinstance(val, int) else displayed(val, args.digits)
             except ValueError:
                 parser.error(f"Expected a finite numeric value for {vcol}")
-            if not math.isfinite(numeric):
-                parser.error(f"Expected a finite numeric value for {vcol}")
-            formatted = str(val) if isinstance(val, int) else f"{numeric:.{args.digits}f}"
             macro = f"{tex_ident(args.prefix)}{key_part}{tex_ident(vcol)}"
             if macro in seen:
                 raise SystemExit(f"Duplicate macro name generated: {macro}")
@@ -69,7 +65,8 @@ def main() -> int:
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     metadata = {"source_sha256": hashlib.sha256(raw).hexdigest(), "macro_count": len(seen),
-                "prefix": args.prefix, "key_cols": args.key_cols, "val_cols": args.val_cols, "digits": args.digits}
+                "prefix": args.prefix, "key_cols": args.key_cols, "val_cols": args.val_cols,
+                "digits": args.digits, "rounding": "ROUND_HALF_UP"}
     with tempfile.TemporaryDirectory(dir=args.output.parent) as directory:
         candidate = Path(directory) / args.output.name
         candidate.write_text("\n".join(lines) + "\n", encoding="utf-8")

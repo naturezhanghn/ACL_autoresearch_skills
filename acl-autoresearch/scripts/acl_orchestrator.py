@@ -82,8 +82,26 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
 
 def classify_goal(goal: str) -> str:
     text = goal.lower()
+    # An explicit end-to-end request can mention pilot, citation and review subtasks.
+    if (re.search(r"(?:研究问题|研究方向|选题|想法|数据.{0,4}实验|实验.{0,4}图表)", text)
+            and re.search(r"(?:写成|完成|产出|形成|撰写).{0,15}(?:论文|稿件|长文|短文)", text)
+            and not re.search(r"(?:仅|只)(?:需|用|要|做|核|检查)|(?:已有|现有).{0,6}(?:论文|稿件)", text)):
+        return "idea-to-paper"
     if re.search(r"\b(from scratch|idea.to.paper|from (?:an? |the |my |our |this )?idea)\b|\bidea\b.*\b(?:into|to)\b.*\bpaper\b|从.{0,8}(?:想法|选题|零).*(?:论文|研究)|把.*(?:想法|idea).*论文", text):
         return "idea-to-paper"
+    # Chinese has no whitespace boundary before embedded acronyms. Prefer
+    # specific tasks (e.g. auditing citations in a draft) over a generic paper mention.
+    chinese = [
+        ("citation-audit", r"查引|引文|引用|参考文献|核[对查验].{0,6}文献|(?:核查|检查|校对).{0,8}bibtex"),
+        ("experiment-blocked", r"崩溃|报错|跑不通|跑不起来|排查.{0,6}(?:训练|实验)|显存不足|训练失败"),
+        ("baseline-repro", r"复现|重现.{0,6}(?:基线|结果)|重跑.{0,5}(?:baseline|基线)"),
+        ("pilot", r"小试|小规模.{0,5}(?:试验|实验)|先试跑|可行性|预实验|冒烟测试"),
+        ("submission-ready", r"投稿|提交前|终稿|送审|检查.{0,4}arr|arr.{0,3}(?:合规|就绪)"),
+        ("paper-ready", r"已有.{0,5}(?:论文|稿件)|初稿|审稿意见|修稿|模拟评审|局限性|润色|修改.{0,4}论文"),
+    ]
+    for archetype, pattern in chinese:
+        if re.search(pattern, text):
+            return archetype
     rules = [
         ("submission-ready", ("submit", "submission", "arr", "camera-ready", "camera ready")),
         ("citation-audit", ("citation", "reference", "bibtex", "cite", "bibliography")),
@@ -314,6 +332,9 @@ def cmd_init(args: argparse.Namespace) -> int:
         success_predicate=success_predicate,
         contract=contract_path,
     )
+    state["check_gates"] = args.check_gates or bool(
+        state["idea_dir"] and (Path(state["idea_dir"]) / "logs/stats_location.json").is_file()
+    )
     save_state(state_path, state, checkpoint=True)
     write_handoff(state_path, state)
     print(json.dumps(state, ensure_ascii=False, indent=2))
@@ -400,6 +421,17 @@ def cmd_record(args: argparse.Namespace) -> int:
         state["blockers"].append({"timestamp": utc_now(), "hop": hop, "outcome": args.outcome,
                                   "notes": args.notes})
     advance = args.outcome == "progressed" and state["current_hop"] == hop
+    # The standalone router can plan before a project exists. An initialized research
+    # project must supply the same receipts as the stage ledger on those transitions.
+    root = Path(state.get("idea_dir") or ".").resolve()
+    if state.get("idea_dir") and (root / "logs/stats_location.json").is_file():
+        state["check_gates"] = True
+    evidence_hops = {"idea_review", "data_gate", "pilot", "experiment", "figures", "paper_gate", "citation_audit"}
+    if advance and state.get("check_gates") and hop in evidence_hops:
+        from run_state import stage_gate_checks
+        failures = stage_gate_checks({"root": str(root), "archetype": state["archetype"]}, hop)
+        if failures:
+            raise ValueError(" | ".join(failures))
     if advance and hop in {"analysis", "writing"} and state["archetype"] == "idea-to-paper":
         from scientific_handoff import current_study
         current_study(Path(state.get("idea_dir") or ".").resolve())
@@ -446,7 +478,8 @@ def cmd_record(args: argparse.Namespace) -> int:
         state["blockers"] = []
     save_state(state_path, state, checkpoint=True)
     write_handoff(state_path, state)
-    print(json.dumps({"state": str(state_path), "next": next_hop(state), "cycle": state["cycle"]},
+    print(json.dumps({"state": str(state_path), "next": next_hop(state), "cycle": state["cycle"],
+                      "check_gates": state.get("check_gates", False), "stage_acceptance": "see run_state"},
                      ensure_ascii=False, indent=2))
     return 0
 
@@ -518,6 +551,8 @@ def main() -> int:
     p_init = sub.add_parser("init", help="initialize orchestrator state")
     p_init.add_argument("--goal", default="")
     p_init.add_argument("--idea-dir", default="")
+    p_init.add_argument("--check-gates", action="store_true",
+                        help="require project receipts, enabled automatically for initialized idea runs")
     p_init.add_argument("--contract", default="")
     p_init.add_argument("--success-predicate", default="")
     p_init.add_argument("--state", required=True)

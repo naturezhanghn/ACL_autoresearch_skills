@@ -4,7 +4,22 @@ description: "Create evidence-grounded ACL figures and matching tables: teaser/f
 ---
 # ACL Paper Figures
 
-Turn a research question and saved evidence into reproducible, readable figures. This is the single figure entry point and it owns two coupled branches:
+Start with the question and saved evidence. A paper should let readers see where the proposed explanation could fail.
+
+## Before plotting an effect
+
+1. Pair methods by the same evaluation IDs. Check unmatched items, duplicates, missing predictions and exclusions before estimating the effect. Preserve the chosen population. Keep a development search trace separate from a frozen test comparison.
+2. Identify the independent unit. For repeated prompts, keep every variant and both methods together when resampling the original question or document. Report rows, clusters, the weighting rule and the interval method. Separate fixed-seed item uncertainty from variation across fitted seeds. Recompute corpus BLEU, macro-F1 and other nonlinear metrics on every resampled corpus. Averaging isolated item scores changes the question.
+3. Show the signed change against a strong comparator and the intact baseline. Put benefits next to losses on the guard condition. Compare effects directly before claiming an interaction. One interval excluding zero and another crossing it is insufficient. For paired additive scores use `cluster-interaction` with `--layout shared` or `disjoint` as appropriate. See [clustered inference](references/cluster-inference-and-macros.md).
+4. Export the vector plot, LaTeX table and numerical macros from the **same frozen, unrounded summary**. Match units, denominator, decimal precision and SHA-256 across outputs. Include uncertainty and workload in the caption. Inspect the compiled figure at printed width and in grayscale. Use direct labels, line styles or symbols as well as color.
+
+For a ranking that changes under a new rubric, plot the paired transitions or display both margins on the same row. Include exact ties and distinguish them from unresolved intervals. If each initial panel has a different number of eligible repairs, put its count beside its conditional share. Separate marginal bounds cannot supply a transition table.
+
+For multiple panels sharing one unknown reference, show how many conclusions hold simultaneously. A range bar per panel can hide mutually exclusive extrema. Mark any attaining example with its assignment or profile ID and report the size of the feasible set. Label counts as probabilities only if a sampling law warrants it.
+
+For a selective predictor, distinguish the point set on development data from a sweep of test scores. Mark when a fixed-count comparison uses the test distribution. If several scores tie at the boundary, show the attainable hit range separately from sampling uncertainty. Label both the number released and the full denominator.
+
+## Rendering tasks
 
 - **Concept figures**: teaser, framework, or system schematic.
 - **Data/result figures**: main comparison, ablation, distribution, uncertainty, calibration, risk-coverage, efficiency, error analysis, qualitative panel, and matching table.

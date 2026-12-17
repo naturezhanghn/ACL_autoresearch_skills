@@ -10,6 +10,27 @@ collection:
   install_unit: individual-skill-directory
 gates:
   config: gates.yaml
+  idea_evidence:
+    owner: acl-autoresearch
+    script: acl-autoresearch/scripts/check_idea_report.py
+    report: logs/idea_lab/idea-lab.json
+    receipt: logs/idea_lab/idea_gate.json
+    guidance: acl-autoresearch/references/award-paper-decisions.md
+  matched_training:
+    owner: acl-autoresearch
+    when: project registers a fixed-update comparison
+    plan: acl-autoresearch/scripts/training_plan.py
+    optional_runner: acl-autoresearch/scripts/training_run.py
+    optional_driver: acl-autoresearch/scripts/trl_binary.py
+    optional_export: acl-autoresearch/scripts/mapping_report.py
+    guidance: acl-autoresearch/references/training-and-resources.md
+    receipt: logs/training_ledger.json
+  numerical_replay:
+    owner: acl-autoresearch
+    script: acl-autoresearch/scripts/replay_results.py
+    guidance: acl-autoresearch/references/result-replay.md
+    supports: [exact_label, macro_f1, sacrebleu]
+    claim_check: acl-autoresearch/scripts/check_claim_map.py
   scientific_scale:
     owner: acl-autoresearch
     script: acl-autoresearch/scripts/check_scientific_scale.py
@@ -65,6 +86,8 @@ skills:
   - run the full autoresearch pipeline
   - design experiments and GPU execution
   - compare complete autonomous-research methods under matched resources
+  - plan matched ablations and a budget before training
+  - recompute paper results from frozen predictions
   - run a fixed-budget single-GPU program-driven experiment loop
   - produce an ACL paper and artifact package
   - run the ARR readiness check

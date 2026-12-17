@@ -62,12 +62,12 @@ logs/idea_resolution/
 After the bridge, run the normal Idea Lab again. Importing a candidate never
 waives the following checks:
 
-- at least six recent full-text papers with stable identifiers and page-level
-  evidence;
-- at least two evidenced gaps, including a method or theory gap;
+- six distinct full texts with stable identifiers and page-level evidence under
+  the default profile, including four from the current or previous calendar year
+- at least one evidenced gap with a rival explanation and distinguishing predictions
 - a closest-work collision search and an independent adversarial review;
 - a community decision that changes if the claim is supported or refuted;
-- a formal mathematical object that the proposed method instantiates;
+- a precise task, estimator or mathematical statement appropriate to the contribution
 - a data route, metric, minimal falsification experiment, and stop condition.
 
 The bridge's score, reward, or `survive` label is a routing signal only. The

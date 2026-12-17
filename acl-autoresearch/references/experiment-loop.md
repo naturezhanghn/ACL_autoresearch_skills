@@ -38,6 +38,7 @@ guard:
   - python code/check_evaluator_hash.py
 holdout_verify: python code/evaluate.py --split test --json
 success_predicate: test_macro_f1 >= 0.60 after independent verification
+holdout_target: {operator: ">=", value: 0.60}
 iterations: 15
 min_delta: 0.002
 metric_regex: '"metric"\s*:\s*([-+0-9.eE]+)'
@@ -58,6 +59,10 @@ guided_fraction: 0.5
 - `verify` must emit one finite number.
 - Every `guard` command must exit 0 for a keep.
 - `holdout_verify` is acceptance evidence and must not be used to choose changes.
+- `holdout_target` is optional. Use `>` or `>=` for an increasing outcome and
+  `<` or `<=` for a decreasing one. Use the held-out metric's units. Freeze the
+  target before the baseline. A textual `success_predicate` needs separate
+  review. The loop never interprets free text as code or as an achieved goal.
 - `min_delta` suppresses noise-sized "improvements".
 - When a candidate ties the incumbent metric, prefer the simpler patch only if
   the agent can justify it from the diff; the helper itself keeps only a metric
@@ -116,6 +121,14 @@ python3 scripts/metric_loop.py finalize --run-dir logs/metric-loop-001
 python3 scripts/metric_loop.py summary --run-dir logs/metric-loop-001
 python3 scripts/evals_analyzer.py analyze --tsv logs/metric-loop-001/results.tsv
 ```
+
+For a required numerical target, add `--require-target` to `finalize`. Exit 4
+means the recorded comparison did not establish `MET`. Inspect `target_status`
+for `NOT_MET`, `REQUIRES_REVIEW` or `UNSPECIFIED`. Repeating the command reuses
+the same evidence. A completed verification and a met threshold answer separate
+questions. The [matched training protocol](training-and-resources.md) adds an
+intact reference, budgeted pilot, ablations and seed-level comparisons when
+the experimental question is about learning.
 
 ## Output
 

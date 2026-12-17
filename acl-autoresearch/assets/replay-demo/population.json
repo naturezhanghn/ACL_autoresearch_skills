@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "source": "ACL Autoresearch offline replay fixture",
+  "revision": "1",
+  "license": "CC BY 4.0",
+  "use_basis_file": "terms.md",
+  "release": "aggregate_only",
+  "scope": "Simulated diagnostic, no training data.",
+  "evaluation_only": true,
+  "unit": "original example",
+  "columns": {"id": "id", "group": "parent", "gold": "gold"},
+  "text_check_limit": "The fixture contains only categorical outputs and labels.",
+  "splits": {"evaluation": "labels.jsonl"},
+  "datasets": {"fixture": {"total": 8, "excluded": {}}}
+}

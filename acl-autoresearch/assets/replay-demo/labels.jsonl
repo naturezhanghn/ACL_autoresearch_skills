@@ -1,0 +1,8 @@
+{"id":0,"dataset":"fixture","split":"test","parent":0,"condition":"protected","gold":0}
+{"id":1,"dataset":"fixture","split":"test","parent":0,"condition":"focal","gold":1}
+{"id":2,"dataset":"fixture","split":"test","parent":1,"condition":"protected","gold":0}
+{"id":3,"dataset":"fixture","split":"test","parent":1,"condition":"focal","gold":1}
+{"id":4,"dataset":"fixture","split":"test","parent":2,"condition":"protected","gold":0}
+{"id":5,"dataset":"fixture","split":"test","parent":2,"condition":"focal","gold":1}
+{"id":6,"dataset":"fixture","split":"test","parent":3,"condition":"protected","gold":0}
+{"id":7,"dataset":"fixture","split":"test","parent":3,"condition":"focal","gold":1}

@@ -1,6 +1,12 @@
 # Frozen splits and human ratings
 
+Separate gold labels spent on fitting, prompt development, validation, filtering and adjudication. Keep matched access to the original items and record each use. Disclose prior access when an evaluation set is reused. The suite includes a [cost comparison worksheet](../../acl-autoresearch/references/comparison-budgets.md) and [ACL examples on rating units and unscorable outcomes](../../acl-autoresearch/references/resource-and-evaluation-lessons.md).
+
+For an automated evaluator, run the separate [model preference controls](model-judge.md). Label the result as a model judgment. No quality threshold turns machine outputs into human judgments.
+
 For an official release, record its DOI or repository, immutable revision, license or permission basis, and the date of acquisition. Save the original files. For derived splits, archive the deterministic transformation and its arguments alongside the original snapshot. Record any exclusions in the dataset card.
+
+If using the whole collection, [register the split files and evaluation denominator](../../acl-autoresearch/references/population.md) before the pilot. A [worked example](../../acl-autoresearch/references/feature-controls.md) demonstrates how a standard chronological split can still share information across related examples.
 
 The following example checks item IDs, document groups and normalized text across two local splits. Each split accepts CSV, TSV, JSONL, or a JSON record array. The receipt records exact file hashes and split sizes. Exit 1 writes a report of overlapping values. Exit 2 means the input or command could not be processed.
 
@@ -11,6 +17,24 @@ python scripts/check_leakage.py --split train=data/train.jsonl --split test=data
 ```
 
 Choose the group that captures dependence for the research claim. Review temporal and near-duplicate leakage separately when relevant. The recorded license is the operator’s declaration.
+
+For derived examples, separately check translations, rewrites or generations
+against their parents. Add `--lineage-col original_question` and repeat it with
+other shared keys such as `--lineage-col author_id` when the claim requires
+speaker independence. Use stable identifiers across all splits. Each column
+is checked as its own namespace. Build connected groups before splitting if
+relationships span columns. A table of common ID strings is insufficient when
+distinct exports use different aliases for the same source.
+
+Add `--text-col text --label-col gold` for categorical targets. The audit uses
+NFKC, case folding and whitespace collapse for comparison. It reports the
+number of groups merging distinct raw strings and any conflicting labels.
+`OVERLAP` or `REVIEW` exits 1. Inspect the immutable originals, seek domain
+adjudication when needed and preserve excluded counts. Do not use first-row
+deduplication for a conflict. Run the revised comparison under a new output
+name. The report contains digests, which can still expose short or sensitive
+values. Keep them private where needed. Preserve the official result with its
+disclosure and add a clean grouped comparison, both denominators and exclusions.
 
 For blind evaluation, prepare one row per source ID and condition, with prompt, reference and output columns. Produce both randomized annotator forms from the same sample. Give each person only their own form and the offline workbench. Keep the key private. Sample size and strata should follow the research question.
 

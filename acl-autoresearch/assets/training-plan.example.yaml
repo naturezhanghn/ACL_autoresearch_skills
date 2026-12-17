@@ -1,0 +1,45 @@
+# Software example for a fixed-update comparison. Replace input and evaluator hashes with the actual digests.
+question: Does the pairing between input and target add value beyond exposure to the output format?
+metric: accuracy
+direction: higher_is_better
+framework: project_sft
+framework_revision: example-pinned-revision
+base_revision: example-frozen-checkpoint
+data_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+evaluator_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+split: test
+independent_unit: original document
+reference: frozen
+comparison: Report aligned minus shuffled and aligned minus frozen on the same examples, including losses.
+decision_if_refuted: If only the shuffled system loses accuracy, report destructive training without a gain over frozen.
+stop_if: Stop on a nonfinite step, failed reload, data mismatch or forecast over budget. Preserve partial results.
+seeds: [42, 137, 2027]
+recipe:
+  updates: 48
+  effective_batch: 16
+  max_length: 128
+  optimizer: AdamW
+  learning_rate: 0.0001
+  precision: bfloat16
+  gpus: 1
+  timeout_seconds: 600
+candidate:
+  name: aligned
+  factors: {pairing: original}
+ablations:
+  - name: shuffled
+    factor: pairing
+    value: within_source_permutation
+    tests: Does the benefit depend on the correct alignment after matching label counts by source?
+budget:
+  max_gpu_hours: 1.5
+  max_wall_seconds: 5400
+  max_optimizer_steps: 288
+  max_training_tokens: 589824
+  max_peak_memory_mib: 53248
+  max_api_calls: 0
+overhead:
+  pilot_updates: 8
+  gpu_hours: 0.5
+  wall_seconds: 1800
+  api_calls: 0

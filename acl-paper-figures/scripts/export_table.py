@@ -6,6 +6,7 @@ import math
 import re
 from pathlib import Path
 from analyze_results import load
+from figure_receipt import displayed
 
 
 def escape(value):
@@ -33,10 +34,12 @@ def main():
             if isinstance(v,(dict,list,bool)):p.error('Invalid table cell')
             if isinstance(v,float) and not math.isfinite(v):p.error('Non-finite table value')
             if isinstance(v,str) and v.strip().lower() in {'nan','inf','+inf','-inf','infinity','+infinity','-infinity'}:p.error('Non-finite table value')
-            if isinstance(v,str) and re.fullmatch(r'[+-]?(?:(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+)',v.strip()):
-                v=float(v)
-                if not math.isfinite(v):p.error('Non-finite table value')
-            cells.append('--' if v is None else escape(f'{v:.{a.digits}f}' if isinstance(v,float) else v))
+            if isinstance(v,float) or isinstance(v,str) and re.fullmatch(r'[+-]?(?:(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+)',v.strip()):
+                try:
+                    v = displayed(v, a.digits)
+                except ValueError as exc:
+                    p.error(str(exc))
+            cells.append('--' if v is None else escape(v))
         lines.append(' & '.join(cells)+r' \\')
     lines.extend([r'\bottomrule',r'\end{tabular}'])
     a.output.parent.mkdir(parents=True,exist_ok=True)
@@ -44,7 +47,7 @@ def main():
     try:
         with receipt.open('x') as f:json.dump({'source_sha256':hashlib.sha256(raw).hexdigest(),
             'output_sha256':hashlib.sha256(a.output.read_bytes()).hexdigest(),'rows':len(rows),
-            'columns':a.columns,'digits':a.digits,'missing':'--'},f,indent=2)
+            'columns':a.columns,'digits':a.digits,'missing':'--','rounding':'ROUND_HALF_UP'},f,indent=2)
     except OSError:a.output.unlink();raise
 
 

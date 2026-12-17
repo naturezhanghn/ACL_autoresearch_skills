@@ -168,6 +168,25 @@ def check(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
         else:
             add(f"metric[{index}].eval_wiring", "pass", "metric name appears in eval_script")
 
+    # Cross-check only a matrix that actually declares one of the requested result files.
+    # A partial run need not have a final study matrix. Never execute the submitted evaluator.
+    replay_status = "NOT_ASSESSED"
+    if any((root / "logs" / f"experiment_matrix.{ext}").is_file() for ext in ("yaml", "yml", "json")):
+        from check_scientific_scale import check_scores, infer_matrix_from_idea_dir
+        from replay_results import verify_replay
+        try:
+            matrix = infer_matrix_from_idea_dir(root)
+            score_file = matrix.get("proposed_method", {}).get("score_evidence_path")
+            if score_file and any(isinstance(m, dict) and isinstance(m.get("result_file"), str)
+                                  and resolve(root, m["result_file"]) == resolve(root, score_file) for m in metrics):
+                check_scores(root, matrix, matrix.get("baselines", []), matrix["proposed_method"])
+                replay = verify_replay(root, matrix)
+                replay_status = replay["status"]
+                add("result_replay", "pass" if replay_status == "REPLAYED" else "warn",
+                    replay.get("reason", replay_status))
+        except (TypeError, ValueError, RuntimeError, AttributeError, OSError, KeyError, ArithmeticError) as exc:
+            replay_status = "BLOCKED"
+            add("result_replay", "blocked", str(exc))
     statuses = {row["status"] for row in checks}
     verdict = "BLOCKED" if "blocked" in statuses else "WARN" if "warn" in statuses else "PASS"
     return {
@@ -175,8 +194,9 @@ def check(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
         "checked_at": utc_now(),
         "root": str(root),
         "verdict": verdict,
+        "result_replay": replay_status,
         "checks": checks,
-        "note": "BLOCKED means GT provenance, result existence, or eval wiring is unsafe.",
+        "note": "The wiring check alone cannot establish a score. See result_replay for numerical coverage.",
     }
 
 

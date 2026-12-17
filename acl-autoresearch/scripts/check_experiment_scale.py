@@ -9,6 +9,7 @@ from pathlib import Path
 
 from contract_lib import load_structured
 from pdf_layout import gate_value
+from research_design import diagnostic_design
 
 
 def inspect_spec(spec: dict, strict: bool = False) -> dict:
@@ -20,6 +21,10 @@ def inspect_spec(spec: dict, strict: bool = False) -> dict:
     if paper_type not in {"long", "short"}:
         errors.append("paper_type must be long or short")
         paper_type = "long"
+    try:
+        design = diagnostic_design(spec)
+    except (ValueError, TypeError) as exc:
+        return {"verdict": "BLOCKED", "errors": [str(exc)], "warnings": [], "summary": {}}
     if spec.get("contribution_track") in {"formal", "qualitative"}:
         from check_scientific_scale import scoped_study
         return scoped_study(spec, spec.get("paper_type"), root=None)
@@ -32,7 +37,7 @@ def inspect_spec(spec: dict, strict: bool = False) -> dict:
         errors.append("models must be a non-empty list")
     if not baselines:
         warnings.append("no measured baseline is declared")
-    if paper_type == "long":
+    if paper_type == "long" and not design:
         minimum = int(gate_value("scientific_scale", "long_min_benchmarks", 2))
         ids = {d.get("benchmark_id", d.get("name")) for d in datasets if isinstance(d, dict)}
         if len(ids) < minimum:
@@ -51,15 +56,15 @@ def inspect_spec(spec: dict, strict: bool = False) -> dict:
             if n < fraction * total and n < floor and not dataset.get("compute_cap_justification"):
                 warnings.append(f"{dataset.get('name', 'dataset')}: justify the evaluated subset")
     modern_tiers = {"modern_pretrained_llm", "pretrained_transformer"}
-    if not any(isinstance(m, dict) and m.get("model_tier") in modern_tiers for m in models):
+    if not design and not any(isinstance(m, dict) and m.get("model_tier") in modern_tiers for m in models):
         warnings.append("no modern pretrained Transformer/LLM is declared")
     readers = {
         str(m.get("family")) for m in models
         if isinstance(m, dict) and m.get("role") in {"reader", "evaluated"} and m.get("family")
     }
-    if spec.get("upstream_only") is True or (
+    if not design and (spec.get("upstream_only") is True or (
         any(isinstance(m, dict) and m.get("role") == "ranker" for m in models) and len(readers) < 2
-    ):
+    )):
         warnings.append("downstream task closure needs two reader families")
     if paper_type == "long" and spec.get("contribution_track") == "method":
         if not any(isinstance(b, dict) and b.get("kind") in {"closest_published", "strong_non_trivial"} for b in baselines):

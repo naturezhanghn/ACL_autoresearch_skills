@@ -78,6 +78,21 @@ class ConceptPublicationTest(unittest.TestCase):
 class ExportTest(unittest.TestCase):
     def call(self, name, *args):
         return subprocess.run([sys.executable,str(ROOT/'scripts'/name),*map(str,args)],capture_output=True,text=True, encoding="utf-8", errors="replace")
+    def test_half_up_display_in_both_exports(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "data.csv"
+            src.write_text("id,delta\nA,2.675\nB,-1.125\nC,-0.0002\n")
+            for name, opts in (("table", ["--columns", "id", "delta"]),
+                               ("macros", ["--key-cols", "id", "--val-cols", "delta"])):
+                path = root / (name + ".tex")
+                value = self.call(f"export_{name}.py", src, path, "--digits", "2", *opts)
+                self.assertEqual(value.returncode, 0, value.stderr)
+                for n in ("2.68", "-1.13", "0.00"):
+                    self.assertIn(n, path.read_text())
+                self.assertNotIn("-0.00", path.read_text())
+                receipt = json.loads(path.with_suffix(".tex.json").read_text())
+                self.assertEqual(receipt["rounding"], "ROUND_HALF_UP")
     def test_export_rejects_nonfinite_and_rounds_csv(self):
         with tempfile.TemporaryDirectory() as td:
             d=Path(td);p=d/'data.json';p.write_text('[{"value": NaN}]')

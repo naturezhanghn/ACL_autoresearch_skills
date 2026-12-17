@@ -6,6 +6,13 @@ evidence the paper does not contain.
 
 ## Whole-paper pass before line edits
 
+Lead with the finding the evidence can support. A formal result can state its
+conclusion and conditions directly. A controlled failure can lead with the
+comparison that reveals it and the behavior that must be protected. No extra
+percentage is required for either. Review punctuation and length when they
+affect clarity. Resolve a missing baseline, citation mismatch, wrong denominator
+or unverified numerical claim before adjusting style.
+
 Start with a one-sentence answer to the paper’s question. Name the comparison, unit and setting that support it. Trace that answer from the abstract to the result, the design that produced it, the figure or table that displays it and the conclusion. A broken link determines which file to edit first.
 
 Within each active section, read every sentence with the preceding and following sentences. A definition fixes a term; a motivation identifies a gap; a method sentence specifies an operation; a result reports an observation; an interpretation states what follows under the measured conditions. Keep transitions that make the inference possible. Move a true sentence when it answers another section’s question. Remove repetitions and unsupported inferences. Preserve useful negative findings, denominators, uncertainty, citation keys and labels.

@@ -109,6 +109,36 @@ class DataWorkflows(unittest.TestCase):
         self.run_cli("check_leakage", *args, "--output",self.d/"bad.json",code=1)
         self.assertEqual({x["field"] for x in json.loads((self.d/"bad.json").read_text())["overlap_counts"]},{"text","group"})
 
+    def test_parent_ids_and_ambiguous_normalization(self):
+        paths = [self.d / (s + ".jsonl") for s in ("train", "test")]
+        rows = [
+            {"id": "a", "text": "US", "label": 0, "doc": 1, "parent": "a", "speaker": 1},
+            {"id": "b", "text": "us", "label": 1, "doc": 2, "parent": "b", "speaker": 2},
+            {"id": "c", "text": "other", "label": 0, "doc": 3, "parent": "c", "speaker": 3},
+        ]
+        args = ["--split", "train=" + str(paths[0]), "--split", "test=" + str(paths[1]),
+                "--id-col", "id", "--text-col", "text", "--label-col", "label", "--group-col", "doc",
+                "--lineage-col", "parent", "--lineage-col", "speaker", "--license", "unknown",
+                "--source", "test", "--revision", "v1"]
+        paths[0].write_text("".join(json.dumps(x) + "\n" for x in rows[:2]))
+        paths[1].write_text(json.dumps(rows[2]))
+        report = self.d / "audit.json"
+        self.run_cli("check_leakage", *args, "--output", report, code=1)
+        body = json.loads(report.read_text())
+        self.assertEqual(body["status"], "REVIEW")
+        self.assertEqual(body["text_audit"]["groups_merging_distinct_strings"], 1)
+        self.assertEqual(body["text_audit"]["groups_with_conflicting_labels"], 1)
+        self.assertNotIn('"US"', report.read_text())
+        self.assertEqual(body["splits"]["train"]["distinct"]["text"], 1)
+        paths[1].write_text(json.dumps(dict(rows[2], parent="a", speaker=2)))
+        output = self.d / "cross.json"
+        self.run_cli("check_leakage", *args, "--output", output, code=1)
+        result = json.loads(output.read_text())
+        self.assertEqual(result["status"], "OVERLAP")
+        self.assertEqual({x["field"] for x in result["overlap_counts"]}, {"lineage:parent", "lineage:speaker"})
+        paths[1].write_text('{"id":"c","id":"other"}')
+        self.run_cli("check_leakage", *args, "--output", self.d / "invalid.json", code=2)
+
     def test_snapshot_alias_and_license_failure_leave_retryable_paths(self):
         target, manifest = self.d / "data", self.d / "manifest"
         args = ("--source", self.src, "--source-id", "test", "--revision", "1", "--license", "CC0")

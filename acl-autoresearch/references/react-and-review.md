@@ -54,6 +54,8 @@ If the primary method does not beat the strongest baseline, do not invent SOTA. 
 
 ## 5. Mock Reviewer
 
+Review the frozen PDF without seeing the other reviews. Check whether reported effects distinguish the proposed explanation from the named rival. Test a contrary slice and the strongest intact comparator. For model-based pairwise judgments, hide method identities, randomize or reverse presentation order, keep both orders and report disagreement and ties. Compare the judgment to independent human evidence when that is the target. Changing the order or opening another session with the same model cannot establish independent human agreement.
+
 Act as a strict ACL reviewer. For each round:
 
 - list the top three reasons for rejection;
@@ -119,4 +121,6 @@ If a true blocker remains, write the blocker and the exact missing input to `log
 
 New idea projects initialize `logs/review_policy.json` with five reviewers, a 1–5 scale and a minimum mean of 4. Use the user's requested panel size, scale and threshold when supplied, set them before the first round, and keep them fixed across revisions. Pre-existing projects without a scored-panel contract retain their numbered review workflow. Three complementary lenses cover method/closest work, statistical and data integrity, and task interpretation/writing. The chair reconciles evidence and assigns each material finding to a repair stage. The chair's synthesis is separate from the panel mean.
 
-Each reviewer reads the same frozen PDF and writes a separate report under `reviews/` with the PDF SHA-256, a line such as `Score: 4/5`, supporting evidence and limitations. Add a `panel` list to each numbered JSON decision. Each entry has a distinct `reviewer`, numeric `score`, `report` path relative to reviews/, and `report_sha256` computed on its bytes. The checker verifies scores against the notes, checks both hashes and computes the unrounded arithmetic mean. A passing mean cannot close an unresolved finding. After a substantive revision, give the revised PDF to the reviewers and keep the previous reports; never discard a low score or repeat a round just to change its mean.
+Each reviewer reads the same frozen PDF and writes a separate report under `reviews/` with the PDF SHA-256, a line such as `Score: 4/5`, supporting evidence and limitations. Add a `panel` list to each numbered JSON decision. Each entry has a distinct `reviewer`, numeric `score`, `report` path relative to reviews/ and `report_sha256` computed on its bytes. For a new project also provide an opaque distinct `session_id` and `source` of `human` or `model`. For a model provide its actual `model_family`. Never invent a session, reviewer or result. A repeated report with a new heading or rating fails the duplicate check. Hashes and IDs alone cannot establish reviewer independence.
+
+The checker compares the evidence against the current PDF, verifies score lines and computes the unrounded arithmetic mean. A passing mean cannot close an unresolved finding. Preserve all reviews. Review a substantive revision afresh on its new digest. If the requested review is unavailable, report outstanding coverage and the reason. Never repeat a round merely to change its mean.

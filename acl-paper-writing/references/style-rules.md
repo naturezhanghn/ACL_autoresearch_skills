@@ -27,7 +27,7 @@ Write direct scientific prose. The goal is clarity and trust, not decoration.
 
 ## ACL Formatting
 
-- No em dashes in the title, abstract, or introduction; use a colon, comma, or short sentence.
+- Review repeated interruptions or long asides for clarity. An em dash alone does not warrant a blocking edit. Keep terminology, quotations and official titles accurate.
 - Numeric ranges use an en dash.
 - Keep abbreviations consistent.
 - Use `\citep{}`/`\citet{}` correctly and never cite a key that is absent from `refs.bib`.

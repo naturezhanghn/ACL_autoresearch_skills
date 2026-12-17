@@ -45,6 +45,8 @@ confidence:
 
 Reject a novelty claim when the remaining difference is only naming, module stacking, a different dataset name, or an unsupported application.
 
+Use the [Idea Lab report](idea-lab.md) and the current collection thresholds. The default is six distinct full texts, including four from this or the preceding calendar year. A single documented measurement problem can motivate the study. Find the exact source passage, the strongest alternative explanation and an observable result that separates the two accounts. Identify which pattern would be ambiguous even if statistically significant. The [ACL reading index](award-paper-decisions.md) supplies precedents for study design. It cannot replace a search for the closest work on the actual question.
+
 ## 3. Idea Review Gate
 
 Evaluate:
@@ -80,6 +82,8 @@ result on a self-invented proxy task is not a contribution merely because the
 pipeline can produce a PDF.
 
 ## 4. Dataset Readiness
+
+For empirical studies with row-level labels, [freeze the population](population.md). Recheck the actual split files, declared ancestry, label mapping and exclusions before running a fitted comparison. A Boolean in a matrix cannot establish independence.
 
 Before experiments:
 
@@ -127,6 +131,10 @@ Failure mode:
 For new metrics, provide a control that can fail: random baseline, irrelevant perturbation, human correlation, or adversarial construction. A composite score must be reported with all components and cannot hide a degenerate strategy.
 
 ## 6. Method and Baseline Readiness
+
+Select resources in the active environment and use the [training protocol](training-and-resources.md) for any fitted arm. Freeze the primary population, exact comparison, protected behavior, margin, matched budget, failure policy and stop rule. Include a usable unmodified comparator and test one factor at a time. A full project needs the approved idea and data receipts even if stand-alone software probes already ran.
+
+List every source of supervision, including information spent on validation, hand inspection and model selection. State how an intact alternative could use the same labels and search budget. If this affects the decision, run the [resource comparison](comparison-budgets.md) and include the remaining differences with the rival prediction.
 
 Define:
 

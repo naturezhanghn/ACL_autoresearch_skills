@@ -107,7 +107,7 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             "note": "ARR readiness check inspects the package; it does not submit or accept the paper.",
         }
 
-    layout = inspect_pdf(pdf, expected, min_last_page_chars, extract=pdf_text)
+    layout = inspect_pdf(pdf, expected, min_last_page_chars, extract=pdf_text, include_pages=True)
     pages = layout.get("pages")
     references_page = layout.get("references_page")
     limitations_page = layout.get("limitations_page")
@@ -149,15 +149,36 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         except (ValueError, OSError, ImportError, RuntimeError) as exc:
             errors.append(f"first delivery: {exc}")
     study = None
-    if not page_only and not first_only and not existing_paper and review_triage is None:
-        from scientific_handoff import current_study
+    numbers = None
+    review_evidence = "NOT_ASSESSED"
+    if not page_only and not first_only:
+        from scientific_handoff import current_study, delivery_numbers, linked_study
         try:
-            study = current_study(root, paper_type)
-        except (OSError, ValueError, RuntimeError) as exc:
+            # Keep registered evidence active through revisions. An existing
+            # manuscript may also arrive without any project study record.
+            if (not existing_paper and review_triage is None) or linked_study(root):
+                study = current_study(root, paper_type)
+                numbers = delivery_numbers(root, study, layout.get("page_texts", [])[:body_pages or 0])
+            else:
+                warnings.append("No study receipt supplied for this revision. Review the numerical claims separately.")
+            if numbers and numbers.get("manual_semantic_review"):
+                warnings.append("Review meaning, scope and comparison direction in free prose for " +
+                                ", ".join(numbers["manual_semantic_review"]))
+            if numbers and numbers["status"] == "EXTERNAL_RECORD":
+                warnings.append("An independent numerical report is recorded. Its method requires human inspection.")
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError, ArithmeticError) as exc:
             errors.append(f"scientific handoff: {exc}")
     submission_state = "NOT_ASSESSED"
+    source_pages = None
     appendix = {"verdict": "NOT_ASSESSED", "errors": []}
     if not page_only:
+        evidence = root / "logs/literature_evidence.jsonl"
+        if evidence.is_file():
+            from verify_sources import verify_file
+            try:
+                source_pages = verify_file(root, evidence)
+            except (ValueError, OSError) as exc:
+                errors.append(f"source pages: {exc}")
         report_ok, submission_state, report_detail = compliance_verdict(artifacts["arr_report"])
         artifact_status["arr_report"] = {
             "path": str(artifacts["arr_report"]),
@@ -188,9 +209,15 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
             errors.append("Responsible NLP checklist contains unresolved items")
         if review_triage is not None:
             artifacts["review_triage"] = root / review_triage
+            review_evidence = "TRIAGE"
         if review_triage is None or any((root / "reviews").glob("mock_review_round_*.json")):
             try:
                 review = review_history(root, pdf)
+                review_evidence = review["review_evidence"]
+                if review_evidence == "LEGACY_UNSCORED" and review_triage is None:
+                    errors.append("unscored review summaries need the original panel policy and reports or existing-paper triage")
+                if review_evidence in ("REPORTS_ONLY", "SOURCE_RECORDS"):
+                    warnings.append("Review records cannot establish independence on their own. Inspect the sources and reasoning.")
                 if review["round"] < 2 or review["verdict"] != "PASS":
                     errors.append(f"mock review round {review['round']}: {review['verdict']}; acceptance requires closure and two rounds")
                 else:
@@ -246,6 +273,9 @@ def check(root: Path, pdf: Path, paper_type: str, expected_body: int | None,
         "backend": layout.get("backend"),
         **{k: v for k, v in layout.items() if k.startswith("last_body_page_")},
         "scientific_study": study,
+        "source_pages": source_pages,
+        "numeric_evidence": numbers,
+        "review_evidence": review_evidence,
         "first_delivery": editorial,
         "artifacts": artifact_status,
         "paper_pdfs": [str(path.relative_to(root)) if path.is_relative_to(root) else str(path) for path in duplicates],
@@ -283,6 +313,8 @@ def write_author_report(path: Path, payload: dict) -> None:
         "",
         f"- Verdict: `{payload['verdict']}`",
         f"- Technical readiness: {payload.get('technical_readiness')}",
+        f"- Numerical evidence: {(payload.get('numeric_evidence') or {}).get('status', 'NOT_ASSESSED')}",
+        f"- Review evidence: {payload.get('review_evidence', 'NOT_ASSESSED')}",
         f"- Submission declarations: {payload.get('submission_readiness')}",
         f"- Paper type: {payload.get('paper_type')}",
         f"- Body pages before References: {payload.get('body_pages_before_references')} / "

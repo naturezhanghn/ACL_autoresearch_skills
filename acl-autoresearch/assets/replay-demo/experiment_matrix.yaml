@@ -1,0 +1,62 @@
+# A deliberately small software exercise. Never use these values as scientific evidence.
+paper_type: short
+contribution_track: diagnostic_analysis
+upstream_only: true
+datasets:
+  - name: fixture
+    split_total: 8
+    evaluated_n: 8
+    data_realism: synthetic
+    split_unit: prompt
+    has_leakage_check: true
+    leakage_scope: No training in this exercise. The two prompts for each parent are paired.
+    evidence_path: labels.jsonl
+    evidence_sha256: fda33b09bcd0a82e5657e97f30b7bf29abcf15cadf38e349a7049af3a597887f
+models:
+  - name: toy
+    family: toy
+    model_tier: deterministic
+    role: evaluated
+    health_evidence_path: predictions.jsonl
+    truncation_rate_pct: 0
+    parse_fail_rate_pct: 0
+    api_filter_rate_pct: 0
+proposed_method:
+  name: changed
+  metric: accuracy
+  higher_is_better: true
+  primary_score: 0.5
+  score_evidence_path: results/scores.json
+baselines:
+  - {name: reference, kind: simple_sanity, score: 0.5}
+  - {name: neutral, kind: control, score: 0.5}
+statistics:
+  cluster_unit: original example
+  uses_iid_on_clustered_prompts: false
+  total_domains_or_corpora: 1
+  block_or_domain_ci_crosses_zero_count: 1
+  interval_evidence_path: results/intervals.json
+result_replay:
+  kind: exact_label
+  unit: fraction
+  run_id: fixture-1
+  split: test
+  cluster_field: parent
+  comparator: reference
+  predictions:
+    changed: {field: output}
+    reference: {field: reference}
+    neutral: {field: neutral}
+diagnostic_design:
+  scope: Eight simulated predictions for four parent examples.
+  boundary: The labels are perfectly associated with condition. No real system or capability is evaluated.
+  generalization: named_systems_only
+  condition_field: condition
+  primary_condition: focal
+  control_condition: protected
+  sensitivity_comparator: neutral
+  rival_explanation: A general preference for one output could create the appearance of improvement.
+  prediction: A targeted correction helps the focal case without breaking the protected one.
+  rival_prediction: A response preference improves the focal group and damages the complementary group.
+  held_fixed: Same parent examples, labels and scoring code.
+  inconclusive_if: Both changes look the same under the neutral control.

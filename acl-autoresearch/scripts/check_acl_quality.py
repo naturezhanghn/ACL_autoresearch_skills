@@ -19,7 +19,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from pdf_layout import body_page_target, gate_config, gate_value, inspect_pdf
+from pdf_layout import body_page_target, gate_config, inspect_pdf
+from check_idea_report import verify_idea_receipt
+from literature_records import limits, read_file
 from manuscript import bibliography_files, manuscript_text
 
 
@@ -43,29 +45,7 @@ def load_yaml(path: Path) -> Any:
 
 
 def recent_fulltexts(path: Path) -> tuple[int, int, list[str]]:
-    if not path.exists():
-        return 0, 0, ["literature_evidence.jsonl missing"]
-    total = 0
-    recent = 0
-    errors: list[str] = []
-    min_recent_year = datetime.now(timezone.utc).year - 1
-    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        try:
-            row = json.loads(line)
-        except json.JSONDecodeError:
-            errors.append(f"literature line {line_no} is not JSON")
-            continue
-        if not isinstance(row, dict):
-            continue
-        verified = row.get("fulltext_verified") is True or row.get("read_fulltext") is True
-        stable = bool(row.get("url") or row.get("doi") or row.get("paper_id"))
-        if verified and stable:
-            total += 1
-            year = row.get("year")
-            if isinstance(year, int) and year >= min_recent_year:
-                recent += 1
-    return total, recent, errors
-
+    return read_file(path, legacy=True)
 
 
 def check(
@@ -114,13 +94,22 @@ def check(
         errors.append("missing derivation spec: logs/derivation/derivation.yaml")
 
     evidence_total, evidence_recent, evidence_errors = recent_fulltexts(idea / "logs" / "literature_evidence.jsonl")
-    min_fulltext = int(gate_value("quality", "min_fulltext_records", 6))
-    min_recent = int(gate_value("quality", "min_recent_fulltext_records", 4))
+    if not evidence_errors:
+        from verify_sources import verify_file
+        try:
+            verify_file(idea, idea / "logs/literature_evidence.jsonl")
+        except (ValueError, OSError) as exc:
+            errors.append(f"source pages: {exc}")
+    min_fulltext, min_recent = limits()
     if evidence_total < min_fulltext:
         errors.append(f"need at least {min_fulltext} full-text literature records, found {evidence_total}")
     if evidence_recent < min_recent:
         errors.append(f"need at least {min_recent} recent full-text records from the last two years, found {evidence_recent}")
-    warnings.extend(evidence_errors)
+    errors.extend(evidence_errors)
+    try:
+        verify_idea_receipt(idea)
+    except (ValueError, OSError, RuntimeError) as exc:
+        errors.append(f"idea review: {exc}")
 
     required = {
         "idea report": idea / "logs/idea_lab/idea-lab.json",
@@ -134,6 +123,20 @@ def check(
         "figure spec": idea / "docs/figure/spec.yaml",
         "visual audit": idea / "reviews/visual_audit.md",
     }
+    maps = [idea / "logs" / f"claim_map.{ext}" for ext in ("yaml", "yml", "json")]
+    active = [p for p in maps if p.is_file()]
+    if len(active) > 1:
+        errors.append("multiple claim maps. Keep one current map in logs/")
+    elif active:
+        from check_claim_map import check_claim_map
+        from contract_lib import load_structured
+        required["claim map"] = active[0]
+        try:
+            checked = check_claim_map(load_structured(active[0]), idea, strict=True)
+            errors.extend(f"claim map: {msg}" for msg in checked["errors"])
+            warnings.extend(f"claim map: {msg}" for msg in checked["warnings"])
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors.append(f"claim map: {exc}")
     if not required["split manifest"].exists():
         processed_split = idea / "data/processed/splits.json"
         if processed_split.exists():

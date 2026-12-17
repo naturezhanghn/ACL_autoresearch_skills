@@ -1,0 +1,8 @@
+{"id":0,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":1,"reference":0,"neutral":0,"truncated":false,"parse_failed":false,"http_filtered":false}
+{"id":1,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":1,"reference":0,"neutral":0,"truncated":false,"parse_failed":false,"http_filtered":false}
+{"id":2,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":1,"reference":0,"neutral":0,"truncated":false,"parse_failed":false,"http_filtered":false}
+{"id":3,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":1,"reference":0,"neutral":0,"truncated":false,"parse_failed":false,"http_filtered":false}
+{"id":4,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":1,"reference":0,"neutral":1,"truncated":false,"parse_failed":false,"http_filtered":false}
+{"id":5,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":1,"reference":0,"neutral":1,"truncated":false,"parse_failed":false,"http_filtered":false}
+{"id":6,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":0,"reference":0,"neutral":1,"truncated":false,"parse_failed":false,"http_filtered":false}
+{"id":7,"dataset":"fixture","split":"test","model":"toy","run_id":"fixture-1","output":0,"reference":0,"neutral":1,"truncated":false,"parse_failed":false,"http_filtered":false}

@@ -72,6 +72,74 @@ def cluster_bootstrap_means(cluster_lists: list[list[float]], rng, repetitions: 
     return results
 
 
+def paired_differences(subset, a):
+    arms = {a.baseline: {}, a.treatment: {}}
+    unit_cluster = {}
+    column = getattr(a, "cluster", None)
+    for row in subset:
+        method = str(field(row, a.method))
+        if method not in arms:
+            raise ValueError("Unexpected method in paired input; provide the declared two-arm comparison")
+        unit = str(field(row, a.unit))
+        if unit in arms[method]:
+            raise ValueError("Duplicate paired unit")
+        arms[method][unit] = num(row, a.value)
+        cluster = str(field(row, column)) if column else unit
+        if unit_cluster.setdefault(unit, cluster) != cluster:
+            raise ValueError("Paired observations disagree on cluster for unit " + unit)
+    if not arms[a.baseline] or set(arms[a.baseline]) != set(arms[a.treatment]):
+        raise ValueError("Paired comparison requires identical nonempty unit sets")
+    return {u: arms[a.treatment][u] - arms[a.baseline][u] for u in sorted(arms[a.baseline])}, unit_cluster
+
+
+def interaction(subset, a, rng):
+    """Bootstrap the contrast of effects directly, using the specified sampling relationship."""
+    if a.focal == a.control:
+        raise ValueError("Choose two distinct conditions")
+    strata = {a.focal: [], a.control: []}
+    for row in subset:
+        condition = str(field(row, a.condition))
+        if condition not in strata:
+            raise ValueError("Unexpected condition in interaction comparison")
+        strata[condition].append(row)
+    sides = []
+    for rows in strata.values():
+        delta, unit_cluster = paired_differences(rows, a)
+        groups = {}
+        for u, effect in delta.items():
+            groups.setdefault(unit_cluster[u], []).append(effect)
+        if len(groups) < 2:
+            raise ValueError("At least two independent clusters per condition are required")
+        sides.append((float(np.mean(list(delta.values()))), len(delta), groups))
+    (focal, nf, left), (control, nc, right) = sides
+    overlap = set(left).intersection(right)
+    if a.layout == "shared":
+        if set(left) != set(right):
+            raise ValueError("Shared design requires identical independent cluster sets")
+        # Reuse each sampled cluster multiplicity across conditions, even for unequal sizes.
+        keys = sorted(left)
+        totals = np.array([[sum(left[k]), len(left[k]), sum(right[k]), len(right[k])] for k in keys])
+        draws = np.empty(a.bootstrap)
+        batch = max(1, 125_000 // len(keys))
+        for i in range(0, a.bootstrap, batch):
+            ix = rng.integers(0, len(keys), size=(min(batch, a.bootstrap-i), len(keys)))
+            f, n, c, m = totals[ix].sum(axis=1).T
+            draws[i:i+len(ix)] = f/n - c/m
+    elif a.layout == "disjoint" and not overlap:
+        first, second = [cluster_bootstrap_means([groups[k] for k in sorted(groups)], rng, a.bootstrap)
+                         for groups in (left, right)]
+        draws = first - second
+    else:
+        raise ValueError("For disjoint conditions cluster IDs must not overlap. Partially shared designs need a separate estimator.")
+    tail = (1-a.confidence)/2
+    low, high = np.quantile(draws, [tail, 1-tail]).tolist()
+    return dict(treatment=a.treatment, baseline=a.baseline, focal=a.focal, control=a.control,
+                focal_effect=focal, control_effect=control, estimate=focal-control,
+                low=low, high=high, n_focal=nf, n_control=nc, n_units=nf+nc,
+                n_clusters=len(set(left).union(right)), layout=a.layout,
+                interval="cluster bootstrap of difference in effects", confidence=a.confidence)
+
+
 def analyze(rows, a):
     rng = np.random.default_rng(a.seed)
     groups: dict[tuple[str, ...], list[dict]] = {}
@@ -83,7 +151,9 @@ def analyze(rows, a):
     for key, subset in groups.items():
         base = dict(zip(a.group, key))
 
-        if a.mode in {"mean", "paired", "cluster-paired"}:
+        if a.mode == "cluster-interaction":
+            output.append(dict(base, **interaction(subset, a, rng)))
+        elif a.mode in {"mean", "paired", "cluster-paired"}:
             cluster_col = getattr(a, "cluster", None)
             if a.mode == "cluster-paired" and not cluster_col:
                 raise ValueError("cluster-paired mode requires --cluster")
@@ -117,23 +187,7 @@ def analyze(rows, a):
                         n_units=len(values), interval="percentile bootstrap", confidence=a.confidence,
                     ))
             else:
-                arms: dict[str, dict[str, float]] = {a.baseline: {}, a.treatment: {}}
-                unit_cluster: dict[str, str] = {}
-                for row in subset:
-                    method = str(field(row, a.method))
-                    if method not in arms:
-                        raise ValueError("Unexpected method in paired input; provide the declared two-arm comparison")
-                    u = str(field(row, a.unit))
-                    if u in arms[method]:
-                        raise ValueError("Duplicate paired unit")
-                    arms[method][u] = num(row, a.value)
-                    cid = str(field(row, cluster_col)) if cluster_col else u
-                    if u in unit_cluster and unit_cluster[u] != cid:
-                        raise ValueError("Paired observations disagree on cluster for unit " + u)
-                    unit_cluster[u] = cid
-                if not arms[a.baseline] or set(arms[a.baseline]) != set(arms[a.treatment]):
-                    raise ValueError("Paired comparison requires identical nonempty unit sets")
-                diffs_by_u = {u: arms[a.treatment][u] - arms[a.baseline][u] for u in sorted(arms[a.baseline])}
+                diffs_by_u, unit_cluster = paired_differences(subset, a)
                 wins = sum(1 for d in diffs_by_u.values() if d > 0)
                 losses = sum(1 for d in diffs_by_u.values() if d < 0)
                 ties = sum(1 for d in diffs_by_u.values() if d == 0)
@@ -275,12 +329,17 @@ def analyze(rows, a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=["mean", "paired", "cluster-paired", "cluster-risk-bound", "reliability", "risk-coverage", "confusion"])
+    p.add_argument("mode", choices=["mean", "paired", "cluster-paired", "cluster-interaction",
+                                    "cluster-risk-bound", "reliability", "risk-coverage", "confusion"])
     p.add_argument("input", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--group", nargs="*", default=[])
     p.add_argument("--unit", required=True)
     p.add_argument("--cluster", default=None, help="Cluster column for correlated prompts (e.g. question_id)")
+    p.add_argument("--condition", help="Condition column for a direct comparison of paired effects")
+    p.add_argument("--focal", help="Condition whose effect is the first term")
+    p.add_argument("--control", help="Condition whose effect is subtracted")
+    p.add_argument("--layout", choices=["shared", "disjoint"], help="Clusters across the two conditions")
     for k in ["value", "method", "baseline", "treatment", "score", "correct", "truth", "prediction"]:
         p.add_argument("--" + k)
     p.add_argument("--labels", nargs="+")
@@ -299,6 +358,8 @@ def main():
         "mean": ["value"],
         "paired": ["value", "method", "baseline", "treatment"],
         "cluster-paired": ["value", "method", "baseline", "treatment", "cluster"],
+        "cluster-interaction": ["value", "method", "baseline", "treatment", "cluster", "condition",
+                                "focal", "control", "layout"],
         "cluster-risk-bound": ["score", "correct", "cluster"],
         "reliability": ["score", "correct"],
         "risk-coverage": ["score", "correct"],
@@ -306,7 +367,7 @@ def main():
     }[a.mode]
     if any(not getattr(a, k) for k in required):
         p.error("Missing mode-specific options: " + ", ".join(required))
-    if a.mode in {"paired", "cluster-paired"} and a.baseline == a.treatment:
+    if a.mode in {"paired", "cluster-paired", "cluster-interaction"} and a.baseline == a.treatment:
         p.error("Baseline and treatment must differ")
     if not 0 < a.confidence < 1 or a.bootstrap < 100 or a.bins < 2:
         p.error("Invalid confidence, repetitions or bin count")
@@ -315,6 +376,8 @@ def main():
     if len(set(a.thresholds)) != len(a.thresholds) or (a.num_hypotheses is not None and a.num_hypotheses < 1):
         p.error("Invalid threshold family")
     reserved = set("estimate low high n_units n_clusters interval confidence baseline treatment bin bin_low bin_high mean_confidence accuracy count n_total ece threshold coverage risk wrong_returned_rate accepted wrong truth prediction row_total rate wins losses ties empirical_risk cluster_ucb_risk alpha num_hypotheses controls_risk selected_highest_coverage".split())
+    if a.mode == "cluster-interaction":
+        reserved.update("focal control focal_effect control_effect n_focal n_control layout".split())
     if len(set(a.group)) != len(a.group) or reserved.intersection(a.group):
         p.error("Duplicate grouping field or collision with a result field")
     receipt = a.output.with_suffix(a.output.suffix + ".receipt.json")
@@ -335,7 +398,9 @@ def main():
         "output_sha256": hashlib.sha256(payload).hexdigest(),
         "options": vars(a),
         "numpy": np.__version__,
-        "estimand": ("ratio of expected cluster-average wrong to accepted fractions; independent clusters, simultaneous Hoeffding bounds"
+        "estimand": ("focal minus control difference in paired item means, resampling independent clusters"
+                     if a.mode == "cluster-interaction" else
+                     "ratio of expected cluster-average wrong to accepted fractions; independent clusters, simultaneous Hoeffding bounds"
                      if a.mode == "cluster-risk-bound" else "equal-weight observation mean/difference; full clusters resampled when declared"
                      if a.mode in {"mean", "paired", "cluster-paired"} else "pooled descriptive diagnostic"),
     }

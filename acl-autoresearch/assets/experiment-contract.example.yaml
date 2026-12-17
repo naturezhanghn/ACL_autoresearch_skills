@@ -5,6 +5,8 @@ scope:
   - configs/
 search_metric: dev_macro_f1
 acceptance_metric: heldout_macro_f1
+# Optional numeric criterion. Set before the baseline and use the held-out metric's own units.
+# holdout_target: {operator: ">=", value: 0.75}
 direction: higher_is_better
 verify: python3 code/evaluate.py --split dev --output logs/dev_metrics.json
 guard:

@@ -114,6 +114,9 @@ def check_examples(errors: list[str]) -> None:
     examples = {
         "experiment-contract": "experiment_contract",
         "program-driven-contract": "experiment_contract",
+        "training-plan": "training_plan",
+        "trl-binary": "training_plan",
+        "provider-probe": "provider_probe",
         "paper-claim-map": "claim_map",
         "idea-lab": "idea_report",
         "derivation-spec": "derivation_spec",

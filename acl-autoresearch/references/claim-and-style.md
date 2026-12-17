@@ -81,6 +81,8 @@ python3 scripts/check_claim_map.py check \
   --strict
 ```
 
+For a verified empirical comparison, [draft a short checked result](../../acl-paper-writing/references/verified-results.md). A `result_sentence` binds names and comparison direction as well as values. Keep tagged statements intact and inspect their scope against the active experiment. For authored prose, check every `manual_semantic_review` entry and its placement in the final PDF.
+
 ## 3. Number Roles
 
 Assign every number one role:

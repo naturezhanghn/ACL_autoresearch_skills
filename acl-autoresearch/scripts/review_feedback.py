@@ -22,11 +22,12 @@ def panel_mean(policy, decision, directory):
     if not isinstance(panel, list) or len(panel) != count:
         raise ValueError(f"round {decision['round']} requires {count} separate reviewer reports")
     authors, reports, scores = set(), set(), []
+    contents, sessions = set(), set()
     for entry in panel:
         if not isinstance(entry, dict):
             raise ValueError("invalid review panel entry")
         author, score, name = (entry.get(k) for k in ("reviewer", "score", "report"))
-        if (not isinstance(author, str) or not author.strip() or author.strip() in authors
+        if (not isinstance(author, str) or not author.strip() or author.strip().casefold() in authors
                 or type(score) not in (int, float) or not 1 <= score <= maximum
                 or not isinstance(name, str)):
             raise ValueError("missing or repeated reviewer or invalid score")
@@ -42,7 +43,22 @@ def panel_mean(policy, decision, directory):
         if (decision["pdf_sha256"] not in note or not match or float(match[1]) != score
                 or int(match[2]) != maximum):
             raise ValueError(f"review score or PDF mismatch in {name}")
-        authors.add(author.strip())
+        # Changing a path, PDF hash or score line does not create a second opinion.
+        body = re.sub(r"(?im)^\s*(?:score|pdf|reviewer|session(?:_id)?|model_family)\s*:.*$", "",
+                      note.replace(decision["pdf_sha256"], ""))
+        signature = " ".join(body.casefold().split())
+        if not signature or signature in contents:
+            raise ValueError(f"empty or duplicate reviewer report content: {name}")
+        contents.add(signature)
+        if policy.get("require_sources") is True or "session_id" in entry:
+            session, source = entry.get("session_id"), entry.get("source")
+            if (not isinstance(session, str) or not session.strip() or session.strip() in sessions
+                    or source not in ("model", "human")):
+                raise ValueError("each reviewer needs a distinct session_id and a model or human source")
+            if source == "model" and (not isinstance(entry.get("model_family"), str) or not entry["model_family"].strip()):
+                raise ValueError(f"missing model family for {author}")
+            sessions.add(session.strip())
+        authors.add(author.strip().casefold())
         reports.add(path)
         scores.append(score)
     result = sum(scores) / count
@@ -78,6 +94,8 @@ def review_history(root: Path, pdf: Path) -> dict:
         assessment = data.get("assessment")
         if not isinstance(assessment, str) or not assessment.strip() or not re.fullmatch("[0-9a-f]{64}", str(data.get("pdf_sha256"))):
             raise ValueError(f"round {number} needs a substantive assessment and the reviewed PDF hash")
+        if policy is None and "panel" in data:
+            raise ValueError("panel present without its original logs/review_policy.json")
         mean = panel_mean(policy, data, directory) if policy is not None else None
         rows = data.get("findings")
         if not isinstance(rows, list):
@@ -116,4 +134,6 @@ def review_history(root: Path, pdf: Path) -> dict:
     targets = {TARGETS[row["target"]] for row in open_issues}
     resume = next((hop for hop in REPAIR_HOPS if hop in targets), None)
     return {"panel_mean": mean, "round": number, "verdict": verdict, "resume_at": resume,
+            "review_evidence": ("LEGACY_UNSCORED" if policy is None else
+                                "SOURCE_RECORDS" if policy.get("require_sources") is True else "REPORTS_ONLY"),
             "open_issues": open_issues, "reviewed_pdf_sha256": data["pdf_sha256"]}

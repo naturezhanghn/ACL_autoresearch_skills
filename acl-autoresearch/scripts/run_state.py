@@ -147,6 +147,25 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
     required: list[str] = []
     from_idea = "idea_review" in state.get("phases", {}) or state.get("archetype") == "idea-to-paper"
     study = None
+    if phase_name in {"data_gate", "pilot", "experiment"}:
+        from verify_population import verify_if_registered
+        try:
+            verify_if_registered(root)
+        except (OSError, ValueError) as exc:
+            failures.append(f"data population: {exc}")
+    plan_path = root / "logs/training_plan.json"
+    if phase_name in {"pilot", "experiment"} and plan_path.is_file():
+        from training_plan import audit, check_snapshot
+        try:
+            frozen = load_json(plan_path)
+            check_snapshot(frozen)
+            if phase_name == "pilot" and "execution" in frozen["plan"]:
+                from training_run import check_job, schedule
+                check_job(root, frozen["plan"], schedule(frozen)[0])
+            if phase_name == "experiment":
+                audit(frozen, load_json(root / "logs/training_ledger.json"), root)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, ArithmeticError) as exc:
+            failures.append(f"training comparison: {exc}")
     if from_idea and phase_name in {"analysis", "writing", "arr_readiness"}:
         from scientific_handoff import current_study
         try:
@@ -184,6 +203,27 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
         except (OSError, ValueError) as exc:
             failures.append(f"invalid gate receipt {relative}: {exc}")
             continue
+        if relative == "logs/idea_lab/idea_gate.json":
+            from check_idea_report import verify_idea_receipt
+            try:
+                verify_idea_receipt(root, report)
+            except (OSError, ValueError, RuntimeError) as exc:
+                failures.append(f"idea review: {exc}")
+        if relative == "logs/citation_audit_gate.json" and (
+            "literature_sha256" in report or (root / "logs/idea_policy.json").is_file()
+        ):
+            literature = root / "logs/literature_evidence.jsonl"
+            if not literature.is_file() or hashlib.sha256(literature.read_bytes()).hexdigest() != report.get("literature_sha256"):
+                failures.append(f"{relative}: missing or stale literature evidence")
+        if relative in {"logs/citation_audit_gate.json", "logs/arr_readiness.json"}:
+            from verify_sources import verify_file
+            literature = root / "logs/literature_evidence.jsonl"
+            try:
+                pages = verify_file(root, literature) if literature.is_file() else None
+                if pages != report.get("source_pages"):
+                    failures.append(f"{relative}: stale PDF evidence locations")
+            except (ValueError, OSError) as exc:
+                failures.append(f"{relative}: source pages: {exc}")
         if relative == "logs/figure_gate.json" and report.get("final") is not True:
             failures.append(f"{relative}: rerun the figure check with the final figure set")
         verdict = report.get("verdict")
@@ -191,17 +231,27 @@ def stage_gate_checks(state: dict[str, Any], phase_name: str) -> list[str]:
         if verdict not in allowed:
             failures.append(f"{relative}: verdict {verdict or 'missing'}")
         if phase_name == "arr_readiness":
+            pdf = Path(report.get("pdf") or root / "paper/main.pdf")
+            if not pdf.is_absolute():
+                pdf = root / pdf
             if from_idea and study is not None and report.get("scientific_study") != study:
                 failures.append(f"{relative}: scientific evidence changed since ARR check")
+            if from_idea and study is not None and study.get("result_replay"):
+                from scientific_handoff import delivery_numbers
+                from pdf_layout import inspect_pdf
+                try:
+                    layout = inspect_pdf(pdf, include_pages=True)
+                    pages = layout.get("page_texts", [])[:layout.get("body_pages") or 0]
+                    if delivery_numbers(root, study, pages) != report.get("numeric_evidence"):
+                        failures.append(f"{relative}: numerical claims changed since ARR check")
+                except (OSError, ValueError, RuntimeError) as exc:
+                    failures.append(f"{relative}: {exc}")
             if from_idea and report.get("paper_type", "long") == "long":
                 editorial = report.get("first_delivery")
                 ledger = root / FIRST_DELIVERY_RECORD
                 if (not isinstance(editorial, dict) or not ledger.is_file()
                         or editorial.get("record_sha256") != hashlib.sha256(ledger.read_bytes()).hexdigest()):
                     failures.append(f"{relative}: missing or stale first-delivery motivation and layout check")
-            pdf = Path(report.get("pdf") or root / "paper/main.pdf")
-            if not pdf.is_absolute():
-                pdf = root / pdf
             if not pdf.is_file() or report.get("pdf_sha256") != hashlib.sha256(pdf.read_bytes()).hexdigest():
                 failures.append(f"{relative}: missing or stale PDF hash")
         if tex is not None and report.get("active_tex_sha256"):

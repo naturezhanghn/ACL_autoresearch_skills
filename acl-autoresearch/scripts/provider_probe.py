@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import re
 import sys
-import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,14 +38,18 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
 
 def post_json(url: str, body: dict[str, Any], headers: dict[str, str],
               timeout: float) -> dict[str, Any]:
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
     request = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json", **headers},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as response:
+        payload = json.loads(response.read(1 << 20).decode("utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("provider returned non-object JSON")
     return payload
@@ -57,13 +63,23 @@ def probe_provider(provider: dict[str, Any], live: bool) -> dict[str, Any]:
 
     name = str(provider.get("name", "")).strip()
     provider_type = str(provider.get("type", "")).strip()
-    base_url = str(provider.get("base_url", "")).strip().rstrip("/")
-    model = str(provider.get("model", "")).strip()
+    def configured(key):
+        env = provider.get(key + "_env")
+        if env is not None:
+            if key in provider or not isinstance(env, str) or not re.fullmatch(r"[A-Za-z_]\w*", env):
+                raise ValueError(f"give exactly one {key} or {key}_env")
+            return os.environ.get(env, "").strip()
+        return str(provider.get(key) or "").strip()
+
+    base_url = configured("base_url").rstrip("/")
+    model = configured("model")
     key_env = str(provider.get("api_key_env", "")).strip()
     allow_no_key = provider.get("allow_no_key") is True
     requires = provider.get("requires", ["chat"])
     timeout = float(provider.get("timeout_sec", 30))
-    if not isinstance(requires, list) or not all(isinstance(x, str) for x in requires):
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("timeout_sec must be finite and positive")
+    if not isinstance(requires, list) or not requires or not all(isinstance(x, str) for x in requires):
         raise ValueError(f"{name}: requires must be a list of strings")
     unknown_caps = set(requires) - SUPPORTED_CAPABILITIES
     if unknown_caps:
@@ -73,20 +89,25 @@ def probe_provider(provider: dict[str, Any], live: bool) -> dict[str, Any]:
     add("name", "pass" if name else "blocked", name or "missing")
     add("type", "pass" if provider_type in SUPPORTED_TYPES else "blocked",
         provider_type or "missing")
-    add("base_url", "pass" if base_url.startswith(("http://", "https://")) else "blocked",
-        base_url or "missing")
-    add("model", "pass" if model else "blocked", model or "missing")
+    parsed = urllib.parse.urlsplit(base_url)
+    local = parsed.hostname in ("localhost", "127.0.0.1", "::1")
+    usable = (parsed.hostname and not parsed.query and not parsed.fragment and parsed.username is None
+              and (parsed.scheme == "https" or (parsed.scheme == "http" and local)))
+    add("base_url", "pass" if usable else "blocked",
+        "configured" if usable else "use HTTPS or a loopback service without credentials or query parameters")
+    add("model", "pass" if model else "blocked", "configured" if model else "missing")
     api_key = os.environ.get(key_env, "") if key_env else ""
     if not key_env:
         add("api_key_env", "warn" if allow_no_key else "blocked",
             "not configured; allow_no_key is required")
     elif api_key:
-        add("api_key_env", "pass", f"{key_env} is set")
+        add("api_key_env", "pass", "set")
     else:
         add("api_key_env", "warn" if allow_no_key else "blocked",
-            f"{key_env} is not set")
+            "missing")
 
     actual_model = ""
+    usage = None
     if live and not any(x["status"] == "blocked" for x in checks):
         try:
             content = "Reply with exactly OK."
@@ -101,25 +122,33 @@ def probe_provider(provider: dict[str, Any], live: bool) -> dict[str, Any]:
             headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
             response = post_json(f"{base_url}/chat/completions", body, headers, timeout)
             actual_model = str(response.get("model", ""))
+            raw = response.get("usage")
+            if isinstance(raw, dict):
+                usage = {k: raw[k] for k in ("prompt_tokens", "completion_tokens", "total_tokens")
+                         if type(raw.get(k)) is int and raw[k] >= 0} or None
             choice = response.get("choices", [{}])[0]
             message = choice.get("message", {}) if isinstance(choice, dict) else {}
-            text = str(message.get("content", "")).strip()
-            add("live_chat", "pass", text[:80] or "empty content")
+            text = message.get("content")
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError("empty content")
+            add("live_chat", "pass", "nonempty reply")
             if "json" in requires:
                 parsed = json.loads(text)
                 if not isinstance(parsed, dict) or parsed.get("ok") is not True:
                     raise ValueError("JSON response did not match schema")
-                add("live_json", "pass", json.dumps(parsed, ensure_ascii=False))
+                add("live_json", "pass", "matched")
         except Exception as exc:
-            add("live_probe", "blocked", f"{type(exc).__name__}: {exc}")
+            add("live_probe", "blocked", type(exc).__name__)
 
     statuses = {x["status"] for x in checks}
     verdict = "BLOCKED" if "blocked" in statuses else "WARN" if "warn" in statuses else "PASS"
     return {
         "name": name,
         "verdict": verdict,
-        "requested_model": model,
-        "reported_model": actual_model,
+        "requested_model": provider.get("model") if "model_env" not in provider else None,
+        "reported_model": actual_model if actual_model and actual_model == provider.get("model") else None,
+        "model_name_matches": model == actual_model if actual_model else None,
+        "usage": usage,
         "checks": checks,
     }
 
@@ -137,7 +166,7 @@ def main() -> int:
     try:
         return args.func(args)
     except Exception as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {type(exc).__name__}. Check the provider schema and environment.", file=sys.stderr)
         return 2
 
 

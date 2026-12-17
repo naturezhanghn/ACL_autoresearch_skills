@@ -48,6 +48,7 @@ ALLOWED_FIELDS = {
     "search_metric",
     "metric",
     "acceptance_metric",
+    "holdout_target",
     "direction",
     "verify",
     "guard",
@@ -238,6 +239,14 @@ def normalize_contract(
         raise ContractError("holdout_verify is required before acceptance")
     acceptance_metric = str(raw.get("acceptance_metric", "")).strip()
     success_predicate = str(raw.get("success_predicate", "")).strip()
+    if "holdout_target" in raw:
+        target = raw["holdout_target"]
+        if not holdout_verify or not acceptance_metric:
+            raise ContractError("holdout_target needs an acceptance_metric and holdout_verify")
+        if (not isinstance(target, dict) or set(target) != {"operator", "value"}
+                or target["operator"] not in (">", ">=", "<", "<=")
+                or type(target["value"]) not in (int, float) or not math.isfinite(target["value"])):
+            raise ContractError("holdout_target requires an operator (>, >=, <, <=) and a finite value")
     program_file = str(raw.get("program_file", "")).strip()
     readonly_paths = _path_list(raw.get("readonly_paths"), "readonly_paths")
     if program_file and program_file not in readonly_paths:
@@ -273,4 +282,6 @@ def normalize_contract(
         result["program_file"] = program_file
     if fixed_budget is not None:
         result["fixed_budget_seconds"] = fixed_budget
+    if "holdout_target" in raw:
+        result["holdout_target"] = dict(raw["holdout_target"])
     return result

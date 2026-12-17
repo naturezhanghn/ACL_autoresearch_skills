@@ -1,6 +1,6 @@
 # Claim Calibration
 
-Every sentence that evaluates the work must match the evidence supplied. Calibration is not modesty; it is choosing the strongest wording the evidence supports.
+Every sentence that evaluates the work must match the evidence supplied. Choose the strongest wording the evidence supports. Use the [verified result brief](verified-results.md) to draft traceable comparisons before editing for clarity.
 
 ## Claim Classes
 

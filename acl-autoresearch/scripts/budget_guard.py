@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check token, cost, GPU-hour, and reviewer-call budgets."""
+"""Check measured resource use, optionally including the next job's reservation."""
 
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ from contract_lib import load_structured
 
 
 SCHEMA_VERSION = "1.0"
-KEYS = ("total_tokens", "cost_usd", "gpu_hours", "reviewer_calls")
+KEYS = ("total_tokens", "cost_usd", "gpu_hours", "reviewer_calls", "api_calls", "wall_seconds",
+        "optimizer_steps", "training_tokens", "peak_memory_mib")
 
 
 def utc_now() -> str:
@@ -50,7 +51,16 @@ def numeric(value: Any, label: str) -> float:
     return number
 
 
-def check_budget(budget: dict[str, Any], usage: dict[str, Any], allow_missing: bool) -> dict[str, Any]:
+def check_budget(budget: dict[str, Any], usage: dict[str, Any], allow_missing: bool = False,
+                 reserve: dict[str, Any] | None = None) -> dict[str, Any]:
+    expected = {f"max_{k}" for k in KEYS}
+    unknown = {key for key in budget if key.startswith("max_")} - expected
+    if unknown:
+        raise ValueError("unknown budget limits: " + ", ".join(sorted(unknown)))
+    if not any(budget.get(k) is not None for k in expected):
+        raise ValueError("declare at least one resource limit")
+    if reserve is not None and (allow_missing or set(reserve) - set(KEYS)):
+        raise ValueError("reservations require known resource names and complete usage")
     warn_fraction = float(budget.get("warn_fraction", 0.8))
     if not 0 < warn_fraction <= 1:
         raise ValueError("warn_fraction must be in (0, 1]")
@@ -71,8 +81,12 @@ def check_budget(budget: dict[str, Any], usage: dict[str, Any], allow_missing: b
             blocked |= status == "blocked"
             warned |= status == "warn"
             continue
-        ratio = used / maximum if maximum else 1.0
-        if used > maximum:
+        reserved = numeric(nested_get(reserve, key), key) if reserve is not None and key in reserve else 0
+        if reserve is not None and key not in reserve:
+            raise ValueError(f"reservation missing {key}, use zero only when the job does not consume it")
+        projected = max(used, reserved) if key == "peak_memory_mib" else used + reserved
+        ratio = projected / maximum if maximum else float(projected > 0)
+        if projected > maximum:
             status = "blocked"
             blocked = True
         elif ratio >= warn_fraction:
@@ -81,6 +95,7 @@ def check_budget(budget: dict[str, Any], usage: dict[str, Any], allow_missing: b
         else:
             status = "pass"
         rows.append({"metric": key, "status": status, "used": used, "max": maximum,
+                     "reserved": reserved, "projected": projected,
                      "ratio": round(ratio, 6)})
     verdict = "BLOCKED" if blocked else "WARN" if warned else "PASS"
     return {
@@ -100,6 +115,7 @@ def main() -> int:
     p_check = sub.add_parser("check", help="compare usage against a budget")
     p_check.add_argument("--budget", required=True)
     p_check.add_argument("--usage", required=True)
+    p_check.add_argument("--reserve", help="estimated upper bounds for the next job, using the usage keys")
     p_check.add_argument("--allow-missing", action="store_true")
     p_check.add_argument("--output", default="")
     p_check.set_defaults(func=cmd_check)
@@ -114,7 +130,8 @@ def main() -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     budget = load_structured(Path(args.budget).expanduser().resolve())
     usage = load_structured(Path(args.usage).expanduser().resolve())
-    payload = check_budget(budget, usage, args.allow_missing)
+    reserve = load_structured(Path(args.reserve)) if args.reserve else None
+    payload = check_budget(budget, usage, args.allow_missing, reserve)
     if args.output:
         atomic_write_json(Path(args.output).expanduser().resolve(), payload)
     print(json.dumps(payload, ensure_ascii=False, indent=2))

@@ -9,6 +9,22 @@ Turn an existing paper, review packet, and saved evidence into a coherent,
 evidence-bounded ACL/ARR submission. This skill changes the manuscript only when
 the artifact supports the change.
 
+## Start with the disputed evidence
+
+1. Preserve the submitted PDF and its hash. Follow the working main TeX file, included sections, figure paths and active bibliography. Keep a compact ledger of reviewer concern, affected claim, current evidence, decision, action and closure check.
+2. Verify reviewer assertions against the primary paper, table, split, evaluator and raw outputs. Record the exact page or passage supporting each citation. A matching BibTeX key or plausible title cannot establish support. If the review is mistaken, point to the evidence and clarify the confusing sentence.
+3. Reopen the earliest affected step. Rebuild contaminated splits by parent before rerunning all affected methods. Re-run unfair baselines under matched compute, information and selection budgets. After test feedback, seek fresh confirmation or label the analysis exploratory. If new evidence is unavailable, narrow the claim and identify what remains unresolved.
+4. If numbers disagree, first recompute them from the frozen source. Regenerate the table, figure, numerical macros and captions together. Update the results, abstract, introduction, discussion and conclusion. Rebuild with the existing command and inspect the actual PDF for stale values, units, undefined references, anonymity and layout.
+5. A changed PDF invalidates earlier approvals. Collect fresh independent reviews on the new hash and verify closure against the ledger. Repeated or copied reports do not establish independence. Distinguish technical readiness, author declarations and submission. Never submit or upload on the strength of an internal score.
+
+When reproducing a selection result, inspect an actual resample for every candidate. A common seed alone can still generate different draws. Retain the original result, replay with shared parent multiplicities and record whether the final policy, predictions or only a stability estimate changed. If calibration may explain an effect, separate comparisons at the same cutoff from independently refitted operating points. Report the changes to correct and incorrect releases separately.
+
+For tables of feasible ranges, try to reproduce the claimed joint conclusion with one shared assignment. If rowwise extrema conflict, give the strongest attainable result and an example. For a parser repair, keep strict outcomes visible, require a complete one-to-one mapping, and separate a retrospective recovery from new data collected under a clarified instruction.
+
+For an abstention baseline, remove access to the test files and replay threshold fitting. Trace the target rate itself. Then perturb the held-out release count and verify that only the count-matched diagnostic changes. The companion research skill provides a [two-stage coverage check](../acl-autoresearch/references/coverage-match.md). Recompute tables, thresholds and plotted values if the original target used test information.
+
+For an existing manuscript with archived results, [trace selected numbers to PDF passages](references/revision-numbers.md). Select fields by the evaluation logic before checking rounded values. Keep any original study checks in force.
+
 ## Scope And Routing
 
 Use this skill when the user already has a paper, reviews, or experiment
@@ -66,6 +82,10 @@ Follow the project index to the main file, active sections and bibliography. Pre
 - Preserve the current PDF, source archive, tables, and figures in a recoverable
   backup before editing.
 - Record which files and claims will change.
+
+For a light revision, preserve the title, section order and core protocol. Edit the smallest passages that resolve checked issues. Keep exploratory analyses separate unless they change the claim. Find the active files by following the actual TeX inputs.
+
+For BibTeX projects, run a second build from source in a fresh tree with cached `.bbl`, `.blg` and auxiliary files excluded. An empty output directory alone can still expose old inputs. Disable shell escape. Check that BibTeX produced a new bibliography and inspect both logs for missing records, undefined references and glyphs. Read the end of the final body page and the start of the next page, including ethics text. Replace the working PDF only on success.
 
 ### 1. Triage The Reviews
 

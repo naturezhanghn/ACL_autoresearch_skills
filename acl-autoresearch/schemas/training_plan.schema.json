@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fixed-update matched training plan",
+  "type": "object",
+  "required": ["question", "framework", "framework_revision", "base_revision", "data_sha256",
+    "evaluator_sha256", "metric", "direction", "split", "independent_unit", "reference",
+    "comparison", "decision_if_refuted", "stop_if", "seeds", "recipe", "candidate",
+    "ablations", "budget", "overhead"],
+  "$defs": {
+    "positive": {"type": "integer", "minimum": 1},
+    "text": {"type": "string", "minLength": 1},
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "properties": {
+    "question": {"$ref": "#/$defs/text"},
+    "framework": {"$ref": "#/$defs/text"},
+    "framework_revision": {"$ref": "#/$defs/text"},
+    "base_revision": {"$ref": "#/$defs/text"},
+    "data_sha256": {"$ref": "#/$defs/hash"},
+    "evaluator_sha256": {"$ref": "#/$defs/hash"},
+    "metric": {"$ref": "#/$defs/text"},
+    "direction": {"enum": ["higher_is_better", "lower_is_better"]},
+    "split": {"$ref": "#/$defs/text"},
+    "independent_unit": {"$ref": "#/$defs/text"},
+    "reference": {"$ref": "#/$defs/text"},
+    "mapping_study": {
+      "description": "Optional preregistered analysis for the two-order TRL example",
+      "type": "object",
+      "required": ["paper_type", "family", "primary_dataset", "populations", "comparator",
+        "min_primary_gain_pp", "max_control_loss_pp", "margin_reason", "design"],
+      "properties": {
+        "paper_type": {"enum": ["long", "short"]},
+        "family": {"$ref": "#/$defs/text"},
+        "model_tier": {"$ref": "#/$defs/text"},
+        "primary_dataset": {"$ref": "#/$defs/text"},
+        "comparator": {"$ref": "#/$defs/text"},
+        "min_primary_gain_pp": {"type": "number", "minimum": 0, "exclusiveMaximum": 100},
+        "max_control_loss_pp": {"type": "number", "minimum": 0, "exclusiveMaximum": 100},
+        "margin_reason": {"$ref": "#/$defs/text"},
+        "populations": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["name", "original_total", "data_realism"],
+            "properties": {
+              "name": {"$ref": "#/$defs/text"},
+              "original_total": {"type": "integer", "minimum": 2},
+              "data_realism": {"enum": ["natural", "mixed", "synthetic"]}
+            }
+          }
+        },
+        "design": {
+          "type": "object",
+          "required": ["scope", "boundary", "generalization", "condition_field", "primary_condition",
+            "control_condition", "sensitivity_comparator", "rival_explanation", "prediction",
+            "rival_prediction", "held_fixed", "inconclusive_if"],
+          "properties": {
+            "generalization": {"const": "named_systems_only"}, "condition_field": {"const": "condition"},
+            "primary_condition": {"enum": ["direct", "reversed"]},
+            "control_condition": {"enum": ["direct", "reversed"]}
+          }
+        }
+      }
+    },
+    "execution": {
+      "description": "Optional local runner. Include pilot updates and tokens in the total budget.",
+      "type": "object", "required": ["driver_sha256", "pilot_timeout_seconds", "evaluation_timeout_seconds"],
+      "additionalProperties": false,
+      "properties": {
+        "driver_sha256": {"$ref": "#/$defs/hash"},
+        "pilot_timeout_seconds": {"$ref": "#/$defs/positive"},
+        "evaluation_timeout_seconds": {"$ref": "#/$defs/positive"}
+      }
+    },
+    "comparison": {"$ref": "#/$defs/text"},
+    "decision_if_refuted": {"$ref": "#/$defs/text"},
+    "stop_if": {"$ref": "#/$defs/text"},
+    "seeds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 0}},
+    "recipe": {
+      "type": "object",
+      "required": ["updates", "effective_batch", "max_length", "gpus", "timeout_seconds", "optimizer", "precision"],
+      "properties": {
+        "updates": {"$ref": "#/$defs/positive"},
+        "effective_batch": {"$ref": "#/$defs/positive"},
+        "max_length": {"$ref": "#/$defs/positive"},
+        "gpus": {"$ref": "#/$defs/positive"},
+        "timeout_seconds": {"$ref": "#/$defs/positive"},
+        "optimizer": {"$ref": "#/$defs/text"},
+        "precision": {"$ref": "#/$defs/text"}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "required": ["name", "factors"],
+      "properties": {"name": {"$ref": "#/$defs/text"}, "factors": {"type": "object", "minProperties": 1}}
+    },
+    "ablations": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["name", "factor", "value", "tests"], "additionalProperties": false,
+        "properties": {
+          "name": {"$ref": "#/$defs/text"}, "factor": {"$ref": "#/$defs/text"},
+          "value": {}, "tests": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["max_gpu_hours", "max_wall_seconds", "max_peak_memory_mib", "max_optimizer_steps",
+        "max_training_tokens", "max_api_calls"],
+      "properties": {
+        "max_gpu_hours": {"type": "number", "exclusiveMinimum": 0},
+        "max_wall_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "max_peak_memory_mib": {"type": "number", "exclusiveMinimum": 0},
+        "max_optimizer_steps": {"$ref": "#/$defs/positive"},
+        "max_training_tokens": {"$ref": "#/$defs/positive"},
+        "max_api_calls": {"type": "integer", "minimum": 0}
+      }
+    },
+    "overhead": {
+      "type": "object", "required": ["gpu_hours", "wall_seconds", "pilot_updates", "api_calls"],
+      "properties": {
+        "gpu_hours": {"type": "number", "exclusiveMinimum": 0},
+        "wall_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "pilot_updates": {"$ref": "#/$defs/positive"},
+        "api_calls": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+providers:
+  - name: selected_service
+    type: openai_compatible_chat
+    base_url_env: STUDY_CHAT_URL
+    model_env: STUDY_CHAT_MODEL
+    api_key_env: STUDY_CHAT_KEY
+    requires: [chat]
+    timeout_sec: 30

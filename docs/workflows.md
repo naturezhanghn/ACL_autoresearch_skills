@@ -12,7 +12,9 @@ The README retains five public skill names. The three execution lanes below shar
 
 Initialize the working directory following the [orchestrator](../acl-autoresearch/SKILL.md). Pin the design before the pilot. The [scientific evidence contract](../acl-autoresearch/references/scientific-scale-contract.md) describes empirical, formal and qualitative studies. A declared matrix is suitable for planning. The writing handoff reopens the evidence and verifies the saved receipt. When a comparator matches or beats the proposed method, review the mismatched cases, change the method if justified, or report the scoped negative result. Claims about downstream utility require a downstream comparison.
 
-For early review, `check_experiment_scale.py` evaluates empirical scope or checks the declared evidence roles for formal and qualitative projects. Run `check_scientific_scale.py check --verify-dir <project>` to reopen the measured evidence before drafting.
+For early review, `check_experiment_scale.py` evaluates empirical scope or checks the declared evidence roles for formal and qualitative projects. Use `check_scientific_scale.py audit-idea --idea-dir "$PROJECT" --output "$PROJECT/logs/scientific_scale_gate.json"` for a measured audit before drafting.
+
+Select an [ACL design precedent](../acl-autoresearch/references/award-paper-decisions.md), then read the closest actual work. Use a [registered framework comparison](../acl-autoresearch/references/training-and-resources.md) when fitting models. Trace each headline to [recomputed scores, denominators and effects](../acl-autoresearch/references/result-replay.md). Scope a controlled diagnostic to the systems actually evaluated. Report contrary conditions and intact references even if the aggregate looks favorable.
 
 ## Revision and delivery
 
@@ -24,7 +26,7 @@ For multi-session jobs use [persistent run control](../acl-autoresearch/referenc
 
 ## Which schemas validate instances?
 
-The [collection validator](../tools/validate_collection.py) checks all schema definitions against Draft 2020-12. It also validates distributed examples against six schemas: experiment_contract, claim_map, derivation_spec, figure_spec, idea_report and math_checks. The other twelve describe records maintained by scripts:
+The [collection validator](../tools/validate_collection.py) checks schema definitions against Draft 2020-12. It validates distributed examples for experiment contracts, claim maps, derivations, figure specifications, idea reports, math checks, providers and training plans. Scripts also maintain the following records.
 
 | Records | Implementation |
 |---|---|
@@ -33,6 +35,6 @@ The [collection validator](../tools/validate_collection.py) checks all schema de
 | experiment_integrity, experiment_loop, evals_report | experiment_integrity.py, metric_loop.py, evals_analyzer.py |
 | math_verification, scientific_regression, worktree_lab_manifest | check_math_verification.py, scientific_regression.py, worktree_lab.py |
 
-For these twelve, the owning command enforces its own checks. A successful schema-definition check alone gives no verdict on an individual run.
+The owning command enforces its own checks. A successful schema-definition check alone gives no verdict on an individual run.
 
 For reproducibility, record the package versions actually used and any installation actions in the [run statistics](../acl-autoresearch/references/stats-and-logging.md). After setting up a new paper, run its selected TeX engine and record the result separately from template copying.

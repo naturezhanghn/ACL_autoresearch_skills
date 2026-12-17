@@ -10,12 +10,18 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["name", "type", "base_url", "model"],
+        "required": ["name", "type"],
+        "allOf": [
+          {"oneOf": [{"required": ["base_url"]}, {"required": ["base_url_env"]}]},
+          {"oneOf": [{"required": ["model"]}, {"required": ["model_env"]}]}
+        ],
         "properties": {
           "name": {"type": "string", "minLength": 1},
           "type": {"enum": ["openai_chat", "openai_compatible_chat"]},
           "base_url": {"type": "string", "pattern": "^https?://"},
+          "base_url_env": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
           "model": {"type": "string", "minLength": 1},
+          "model_env": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
           "api_key_env": {"type": "string"},
           "allow_no_key": {"type": "boolean"},
           "timeout_sec": {"type": "number", "exclusiveMinimum": 0},

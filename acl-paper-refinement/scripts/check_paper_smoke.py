@@ -9,13 +9,15 @@ claim, figure, or ARR readiness gates.
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 
 from pdf_layout import body_page_target, inspect_pdf
 
 
-PLACEHOLDER_MARKERS = ("TODO", "PLACEHOLDER", "LOREM IPSUM")
+UNFINISHED = re.compile(r"\b(?:TODO|FIXME|TBD|PLACEHOLDER)\b|"
+                        r"(?i:\[\s*(?:todo|fixme|tbd|placeholder)\b|<\s*placeholder\s*>|lorem ipsum)")
 OVERCLAIM_CUES = (
     "state of the art",
     "state-of-the-art",
@@ -81,9 +83,8 @@ def main() -> int:
     if not text.strip():
         warnings.append("No rendered text available for the wording check")
     tex = text
-    for marker in PLACEHOLDER_MARKERS:
-        if marker.lower() in tex.lower():
-            warnings.append(f"possible unresolved marker: {marker}")
+    for marker in sorted(set(UNFINISHED.findall(tex))):
+        warnings.append(f"possible unresolved marker: {marker}")
     for cue in OVERCLAIM_CUES:
         if cue in tex.lower():
             warnings.append(f"possible overclaim cue: {cue}")

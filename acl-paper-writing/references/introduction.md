@@ -1,6 +1,6 @@
 # Writing the ACL Introduction
 
-The introduction is usually 800-1,000 words in an 8-page ACL long paper. It establishes the problem, the gap, the idea, and the contribution before the reader reaches Related Work.
+Establish the problem, gap, idea and contribution before the reader reaches Related Work. Let the argument and page budget determine length. A word count alone cannot establish whether a necessary step is missing.
 
 ## Four Movements
 
@@ -19,7 +19,7 @@ A typical 6-8 paragraph introduction:
 | 2 | Closest prior approach and its limitation |
 | 3 | The key observation or problem decomposition |
 | 4 | Proposed method/resource/evaluation at a high level |
-| 5 | Main result with one or two numbers |
+| 5 | Main finding with the decisive comparison, scope or formal condition |
 | 6 | Contribution list and scope |
 
 Not every paper needs all six. A resource paper may spend two paragraphs on measurement and validation; a theory paper may spend more space on the formal gap.

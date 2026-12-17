@@ -1,9 +1,8 @@
 # ACL Research Orchestrator
 
-`scripts/acl_orchestrator.py` is the deterministic state seam above the ACL
-paper workflow. It does not run experiments, edit code, or write prose. It
-classifies the goal, proposes a pipeline, records the outcome of each hop, and
-tracks remaining evidence units.
+`scripts/acl_orchestrator.py` classifies the goal, proposes a pipeline, records
+each outcome and tracks remaining evidence. It coordinates the work. Separate
+tools run experiments, edit code and check the manuscript.
 
 ## ACL Archetypes
 
@@ -38,6 +37,16 @@ linked to deterministic gate receipts rather than prose alone. The hop log recor
 evidence provenance; it is not a scientific acceptance decision.
 
 ## Commands
+
+`init_idea_run.py` creates `logs/stats_location.json`. Its presence automatically
+enables receipt checks on initialized projects. For another project use
+`acl_orchestrator.py init --check-gates` with the other initialization arguments.
+Progress at the idea, pilot, experiment, figure, paper and citation steps is then
+checked against the applicable stage evidence. A registered managed training plan
+requires its pilot before advancing and its measured job ledger at the experiment
+step. Analysis and writing on the full idea route recheck the current scientific
+record. For an uninitialized standalone routing exercise explicitly distinguish
+planned progress from verified work.
 
 ```bash
 python3 scripts/acl_orchestrator.py plan \

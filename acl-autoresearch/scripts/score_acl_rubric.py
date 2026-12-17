@@ -14,6 +14,10 @@ def score_spec(spec, verify_dir=None):
               "scale_gate_warnings": gate["warnings"], "scores": None}
     if gate["verdict"] != "PASS":
         return report
+    if "diagnostic_design" in spec:
+        report["interpretation"] = "A bounded diagnostic is judged by its controlled contrasts and stated scope."
+        report["diagnostic_scope"] = gate["summary"]["claim_scope"]
+        return report
     if gate["contribution_track"] in {"formal", "qualitative"}:
         report["interpretation"] = "This empirical rubric does not score formal or qualitative studies."
         return report

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from contract_lib import load_structured as _load, yaml
 from pdf_layout import gate_value
+from research_design import diagnostic_design
 
 
 def load_structured(path):
@@ -123,11 +124,7 @@ def check_model_health(root, model, evaluated):
         raise ValueError(f"{path.name}: {model['name']} has excessive empty outputs")
     for field, k in totals.items():
         observed = 100 * k / len(seen)
-        threshold = float(gate_value(
-            "scientific_scale",
-            "max_api_filter_rate_pct" if field == "api_filter_rate_pct" else "max_truncation_rate_pct",
-            1 if field == "api_filter_rate_pct" else 2,
-        ))
+        threshold = float(gate_value("scientific_scale", "max_" + field, 1 if field == "api_filter_rate_pct" else 2))
         if observed > threshold or not math.isclose(observed, model[field], abs_tol=.011):
             raise ValueError(f"{path.name}: {model['name']} {field}={observed:g}, declared {model[field]}")
 
@@ -190,6 +187,52 @@ def digest(path):
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             hasher.update(chunk)
     return hasher.hexdigest()
+
+
+def verify_training(root, spec, files):
+    """Connect the measured comparison to its registered fits and full prediction file."""
+    from training_plan import audit
+
+    if not isinstance(spec["training_evidence"], dict):
+        raise ValueError("training_evidence requires frozen and ledger files")
+    def get(key):
+        name = spec["training_evidence"][key]
+        data = load_structured(evidence_file(root, name))
+        files.append(name)
+        return data
+
+    frozen, ledger = get("frozen"), get("ledger")
+    check = audit(frozen, ledger, root)
+    plan = frozen["plan"]
+    cfg = spec["result_replay"]
+    method = spec["proposed_method"]
+    direction = "higher_is_better" if method.get("higher_is_better", spec.get("higher_is_better")) else "lower_is_better"
+    design = spec.get("diagnostic_design") or {}
+    if plan["reference"] not in (cfg["comparator"], design.get("sensitivity_comparator")):
+        raise ValueError("include the registered reference in the replayed comparisons")
+    if (method["name"] != plan["candidate"]["name"] or method["metric"] != plan["metric"] or
+            cfg["split"] != plan["split"] or direction != plan["direction"] or
+            plan["independent_unit"] != spec["statistics"]["cluster_unit"] or
+            not set(ledger["evaluation"]["arms"]) <= set(cfg["predictions"])):
+        raise ValueError("training evidence differs from the declared outcome or systems")
+    models = spec["models"]
+    paths = {m["health_evidence_path"] for m in models}
+    if len(paths) != 1 or digest(evidence_file(root, next(iter(paths)))) != ledger["evaluation"]["predictions_sha256"]:
+        raise ValueError("training ledger must identify the replayed, combined predictions")
+    if "labels_sha256" in ledger["evaluation"]:
+        if {d.get("evidence_sha256") for d in spec["datasets"]} != {ledger["evaluation"]["labels_sha256"]}:
+            raise ValueError("use the evaluation labels bound to the training ledger")
+    if "output_fields" in ledger["evaluation"]:
+        if cfg["predictions"] != {k: {"field": v} for k, v in ledger["evaluation"]["output_fields"].items()}:
+            raise ValueError("mismatched arm and prediction column in training replay")
+    if "mapping_study" in plan:
+        from mapping_report import verify_mapping
+        verify_mapping(root, spec, plan, ledger)
+    if ({m.get("seed") for m in models} != set(plan["seeds"]) or len(models) != len(plan["seeds"]) or
+            any(type(m.get("seed")) is not int for m in models) or
+            any("model" in a for a in cfg["predictions"].values())):
+        raise ValueError("replay each arm on the same registered seeds, with one model row per seed")
+    return check
 
 
 def check_audit(root, audit):
@@ -300,7 +343,8 @@ def evaluate_matrix(spec, paper_type_override=None, verify_dir=None):
     errors, warnings, files = [], [], []
     paper = paper_type_override or spec.get("paper_type")
     track = spec.get("contribution_track")
-    if track in {"formal", "qualitative"}:
+    if (track in {"formal", "qualitative"} and "diagnostic_design" not in spec
+            and "training_evidence" not in spec):
         return scoped_study(spec, paper, verify_dir)
     summary = {}
     result = {"paper_type": paper, "contribution_track": track, "summary": summary,
@@ -325,6 +369,20 @@ def evaluate_matrix(spec, paper_type_override=None, verify_dir=None):
             return value
 
     try:
+        if verify_dir is not None:
+            from verify_population import verify_if_registered
+            population = verify_if_registered(verify_dir, spec)
+            if population:
+                result["population"] = population
+                files.extend(["logs/population.json", "logs/data_gate.json"])
+                warnings.extend(population["limits"])
+        if (verify_dir is not None and (Path(verify_dir) / "logs/training_plan.json").is_file()
+                and (spec.get("training_evidence") or {}).get("frozen") != "logs/training_plan.json"):
+            raise ValueError("link the registered logs/training_plan.json via training_evidence")
+        design = diagnostic_design(dict(spec, paper_type=paper))
+        if design:
+            summary["claim_scope"] = design["scope"]
+            warnings.append("Bounded diagnostic: " + design["boundary"])
         if paper not in {"long", "short"} or track not in {"method", "diagnostic_analysis", "benchmark_data"}:
             raise ValueError("declare paper_type (long|short) and contribution_track (method|diagnostic_analysis|benchmark_data)")
         datasets, models, baselines = [rows(spec, key) for key in ("datasets", "models", "baselines")]
@@ -333,12 +391,14 @@ def evaluate_matrix(spec, paper_type_override=None, verify_dir=None):
         unique_names(baselines, "baseline")
         settings = {d.get("setting") for d in datasets}
         benchmark_ids = {d.get("benchmark_id", d["name"]) for d in datasets}
-        if not datasets or (paper == "long" and len(benchmark_ids) < int(
+        if not datasets or (paper == "long" and not design and len(benchmark_ids) < int(
             gate_value("scientific_scale", "long_min_benchmarks", 2)
         ) and not {"closed_pool", "open_domain"} <= settings):
             errors.append("insufficient independent benchmarks or evaluation settings for this profile")
-        if paper == "long" and not any(d.get("data_realism") in {"natural", "mixed"} for d in datasets):
+        if paper == "long" and not design and not any(d.get("data_realism") in {"natural", "mixed"} for d in datasets):
             errors.append("long profile requires a documented natural or mixed evaluation split")
+        if design and not all(d.get("data_realism") in {"natural", "mixed", "synthetic"} for d in datasets):
+            errors.append("state whether each diagnostic population is natural, mixed or synthetic")
         evaluated = set()
         for d in datasets:
             n = count(d.get("evaluated_n"), f"{d['name']} evaluated_n")
@@ -367,14 +427,15 @@ def evaluate_matrix(spec, paper_type_override=None, verify_dir=None):
             "long_min_model_families" if paper == "long" else "short_min_model_families",
             3 if paper == "long" else 2,
         ))
-        if len(families) < required_families:
+        if len(families) < (1 if design else required_families):
             errors.append("too few distinct evaluated model families for the selected profile")
         if not modern:
-            (errors if paper == "long" else warnings).append("no declared modern pretrained comparison model")
+            (errors if paper == "long" and not design else warnings).append("no declared modern pretrained comparison model")
         if type(spec.get("upstream_only")) is not bool:
             errors.append("declare upstream_only explicitly")
         if spec.get("upstream_only") or (any(m.get("role") == "ranker" for m in models) and len(readers) < 2):
-            (errors if paper == "long" else warnings).append("downstream task closure needs two reader families")
+            if not design:
+                (errors if paper == "long" else warnings).append("downstream task closure needs two reader families")
         budgets, loaders = [], set()
         for m in models:
             threshold_keys = {
@@ -402,6 +463,8 @@ def evaluate_matrix(spec, paper_type_override=None, verify_dir=None):
 
         method = spec.get("proposed_method", {})
         gain = None
+        if "result_replay" in spec and method.get("primary_score") is None:
+            raise ValueError("numerical replay requires a proposed_method with primary_score")
         if track == "method" or method.get("primary_score") is not None:
             higher = method.get("higher_is_better", spec.get("higher_is_better"))
             if type(higher) is not bool or not method.get("name") or not method.get("metric"):
@@ -448,14 +511,55 @@ def evaluate_matrix(spec, paper_type_override=None, verify_dir=None):
             errors.append("declare the independent unit and account for repeated observations")
         if stats.get("multiplicity_m_consistent") is False or stats.get("permutation_collision_rate_pct", 0) != 0:
             errors.append("check multiplicity adjustment and permutation identity collisions")
-        if "block_or_domain_ci_crosses_zero_count" in stats or (track == "method" and paper == "long"):
+        if ("block_or_domain_ci_crosses_zero_count" in stats or "result_replay" in spec
+                or (track == "method" and paper == "long")):
             cross = count(stats.get("block_or_domain_ci_crosses_zero_count"), "domain CIs crossing zero")
             domains = count(stats.get("total_domains_or_corpora"), "total domains")
             if domains == 0 or cross > domains:
                 errors.append("invalid domain CI counts")
             elif cross / domains >= float(gate_value("scientific_scale", "max_interval_cross_zero_fraction", .5)):
-                (errors if paper == "long" else warnings).append(f"intervals include zero in {cross}/{domains} domains")
+                (errors if paper == "long" and track == "method" else warnings).append(
+                    f"intervals include zero in {cross}/{domains} domains; assess precision before claiming absence")
             verify(check_intervals, (stats, method if method.get("metric") else spec.get("primary_result", {})), stats.get("interval_evidence_path"))
+        if method.get("primary_score") is not None:
+            comparisons = {
+                b["name"]: (proposed - b["score"]) * (1 if higher else -1)
+                for b in baselines if b.get("score") is not None
+            }
+            summary["signed_gain_by_baseline"] = comparisons
+            stronger = [b["name"] for b in baselines if b.get("kind") in {"closest_published", "strong_non_trivial"}
+                        and b["name"] in comparisons and comparisons[b["name"]] <= 0]
+            if stronger:
+                warnings.append("limit the claim; no measured advantage over " + ", ".join(stronger))
+        if verify_dir is not None and not errors:
+            from replay_results import verify_replay
+            try:
+                if "training_evidence" in spec:
+                    result["training_audit"] = verify_training(verify_dir, spec, files)
+                result["result_replay"] = verify_replay(verify_dir, spec)
+                if "training_evidence" in spec and "training_audit" in result:
+                    train = spec["training_evidence"]
+                    plan = load_structured(evidence_file(verify_dir, train["frozen"]))["plan"]
+                    if "mapping_study" in plan:
+                        from mapping_report import effects
+                        outcomes = effects(verify_dir, spec, plan, result["result_replay"])
+                        result["training_audit"]["mapping_effects"] = outcomes
+                        if not outcomes["meets_criterion"]:
+                            warnings.append("The predeclared mapping benefit criterion was not met. "
+                                            "Report the trade-off or unresolved comparison.")
+                if result["result_replay"]["status"] != "REPLAYED":
+                    warnings.append(result["result_replay"]["reason"])
+                if design:
+                    focal = design["primary_condition"]
+                    control = design["control_condition"]
+                    comparator = spec["result_replay"]["comparator"]
+                    for ds, table in result["result_replay"]["conditions"].items():
+                        if table[focal]["deltas"][comparator] * table[control]["deltas"][comparator] < 0:
+                            warnings.append(f"{ds}: effects have opposite signs in {focal} and {control}. "
+                                            "Report both and test the interaction before generalizing.")
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, ArithmeticError) as exc:
+                result["result_replay"] = {"status": "BLOCKED"}
+                errors.append(f"numeric replay: {exc}")
         audit = spec.get("human_or_witness_audit", {})
         if audit.get("executed") is True:
             verify(check_audit, (audit,), audit.get("receipt_path"))
@@ -465,7 +569,7 @@ def evaluate_matrix(spec, paper_type_override=None, verify_dir=None):
             warnings.append("no completed human audit declared")
         summary.update(dataset_count=len(dataset_names), model_count=len(models), distinct_families=sorted(families),
                        modern_pretrained_count=modern, relative_gain_pct=gain, human_audit_executed=audit.get("executed") is True)
-    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         errors.append(f"invalid experiment matrix: {exc}")
     result["evidence_sha256"] = {}
     for name in files:
@@ -499,11 +603,13 @@ def split_inventory(path):
 
 
 def infer_matrix_from_idea_dir(root, paper_type=None):
-    for filename in ("experiment_matrix.yaml", "experiment_matrix.yml", "experiment_matrix.json"):
-        path = root / "logs" / filename
-        if path.is_file():
-            return load_structured(path)
-    raise ValueError("missing logs/experiment_matrix.yaml (or .yml/.json); freeze the actual comparisons and evidence paths")
+    matches = [f"logs/experiment_matrix.{suffix}" for suffix in ("yaml", "yml", "json")
+               if (root / f"logs/experiment_matrix.{suffix}").is_file()]
+    if not matches:
+        raise ValueError("missing logs/experiment_matrix.yaml (or .yml/.json); freeze the actual comparisons and evidence paths")
+    if len(matches) != 1:
+        raise ValueError("keep one active experiment matrix in logs. Archive earlier versions separately")
+    return load_structured(evidence_file(root, matches[0]))
 
 
 def main():

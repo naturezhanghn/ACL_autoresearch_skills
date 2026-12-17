@@ -7,6 +7,20 @@ description: "Draft or rewrite ACL/ARR paper sections from supplied evidence usi
 
 Turn a research contribution and its saved evidence into ACL/ARR paper prose. The writing skill owns argument, section structure, captions, and citation placement. Experiments, figures, and submission gates are owned by their respective skills.
 
+## First decide what the paper can say
+
+- Use the requested language for the manuscript, even when the conversation uses another language. Open with the decision a reader faces and the observation the closest explanation fails to account for. Give the alternative explanation, the contrast that distinguishes it and the consequence of the finding. A rigorous boundary, counterexample or measurement result can be the central contribution.
+- Trace every headline sentence to a primary source or measured record with population, split, comparator, metric, independent unit and uncertainty. Development scores select candidates. Report held-out results separately. One dataset supports that setting. A gain over a damaged control can coexist with a tie or loss against the intact baseline. Put the counterevidence beside the gain.
+- For rates, report absolute changes in percentage points and name the denominator. Relative change divides by the baseline. Label units and precision in the claim map. Export recurring numbers from verified tables. Check the rendered PDF against the underlying result, including interval endpoints and signs.
+- A wide interval spanning zero leaves the direction unresolved. Claims of equivalence or preserved quality need a justified margin and appropriate interval or test. Association needs a separate identification argument for causal wording. Distinguish an untested hypothesis from a supported explanation.
+- Put the most informative result in the abstract. Use numbers when they clarify it. A precise failure condition or theorem may be clearer. Keep a decisive harm, exception or null result where the claim first appears. See [ACL examples and design lessons](../acl-autoresearch/references/award-paper-decisions.md).
+
+When an effect changes sign under another scoring rule, put the condition in the claim itself. State the fixed population, which outputs gain or lose credit, and whether recalculating eligibility changes the conclusion. Credit a selector for its release decisions only after comparing its constituent on that same mask and accounting for all calls needed to construct the mask.
+
+When several results share a label choice, say explicitly whether one choice attains them together. Show a concrete witness or a short incompatibility argument. For a proposed inspection rule, distinguish guaranteed success from regret relative to hindsight. If every possible inspection fails, both success and regret are zero.
+
+For a selective system, report the held-out release counts under frozen rules. Describe what changes on jointly answered items before attributing a gain to better answers. Identify any diagnostic that uses a test quota, a fixed set of releases or an oracle tie order. Label a replay of saved calls and say whether it measures tokens, elapsed time or price.
+
 ## Required Context
 
 For a complete draft, consult the following project contracts when installed. For a section edit, start with the active manuscript, its evidence and the matching local guide:
@@ -15,7 +29,7 @@ For a complete draft, consult the following project contracts when installed. Fo
 - `../acl-autoresearch/references/arr-submission-compliance.md` for anonymity, limitations, the Responsible NLP Checklist, and AI-assistance disclosure.
 - `references/latex-output.md` for writing into the bundled ACL template.
 
-The long-paper body target is exactly 8 pages before References; a short paper targets exactly 4. Never invent results, numbers, baselines, datasets, citations, or human validation.
+This collection targets eight body pages for long papers and four for short papers. Verify the active venue rules. Never invent results, numbers, baselines, datasets, citations or human validation.
 
 ## Workflow
 

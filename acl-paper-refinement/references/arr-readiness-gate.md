@@ -5,6 +5,8 @@ when preparing the final submission package. It writes local reports and never
 submits, uploads, or contacts OpenReview/ARR. Refresh the live ACL/ARR call for
 the exact cycle; this file states the project's delivery contract.
 
+Existing-paper and triage modes recheck a linked study when the project already has a scientific receipt or tagged result sentences. A missing or outdated receipt for tagged results requires a new replay. For an incoming paper without those records, inspect each number against its original source. The report flags that verification as outstanding. Page-only checks do not verify the study.
+
 ## Hard Page Rule
 
 - Project target for a long paper: exactly 8 pages of main content before References. References

@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
+import operator
 import os
 import re
 import subprocess
@@ -84,7 +86,25 @@ def validate_config(raw: dict[str, Any]) -> dict[str, Any]:
         "forks": normalized["forks"],
         "guided_fraction": normalized["guided_fraction"],
     }
+    if "holdout_target" in normalized:
+        config["holdout_target"] = normalized["holdout_target"]
     return config
+
+
+def target_status(config, metric):
+    """Evaluate only an explicitly structured scalar target. Never execute predicate text."""
+    target = config.get("holdout_target")
+    if target is None:
+        return "REQUIRES_REVIEW" if config.get("success_predicate") else "UNSPECIFIED"
+    compare = {">": operator.gt, ">=": operator.ge, "<": operator.lt, "<=": operator.le}
+    return "MET" if compare[target["operator"]](metric, target["value"]) else "NOT_MET"
+
+
+def frozen_config(run_dir, state):
+    raw = (run_dir / "config_snapshot.json").read_bytes()
+    if state.get("config_sha256") and hashlib.sha256(raw).hexdigest() != state["config_sha256"]:
+        raise RuntimeError("the frozen experiment configuration changed after the baseline")
+    return json.loads(raw)
 
 
 def git(repo: Path, *args: str, check: bool = True) -> str:
@@ -236,6 +256,7 @@ def write_handoff(run_dir: Path, state: dict[str, Any]) -> None:
             "best_commit": state["best_commit"],
             "pending_verify": state["pending_verify"],
             "holdout": state.get("holdout"),
+            "target_status": (state.get("holdout") or {}).get("target_status", "NOT_EVALUATED"),
             "success_predicate": state.get("success_predicate", ""),
             "artifacts": artifacts,
         },
@@ -316,6 +337,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     state = {
         "schema_version": SCHEMA_VERSION,
         "created_at": utc_now(),
+        "config_sha256": hashlib.sha256((run_dir / "config_snapshot.json").read_bytes()).hexdigest(),
         "updated_at": utc_now(),
         "goal": config["goal"],
         "program_file": config["program_file"],
@@ -360,7 +382,7 @@ def improvement(metric: float, incumbent: float, direction: str, min_delta: floa
 def cmd_run_iteration(args: argparse.Namespace) -> int:
     run_dir = Path(args.run_dir).expanduser().resolve()
     state = load_state(run_dir)
-    config = json.loads((run_dir / "config_snapshot.json").read_text(encoding="utf-8"))
+    config = frozen_config(run_dir, state)
     if state.get("frozen_commit") or state.get("holdout") is not None:
         raise RuntimeError("search is closed after holdout confirmation begins")
     if state["iteration"] >= state["iterations"]:
@@ -443,7 +465,7 @@ def cmd_run_iteration(args: argparse.Namespace) -> int:
 def cmd_finalize(args: argparse.Namespace) -> int:
     run_dir = Path(args.run_dir).expanduser().resolve()
     state = load_state(run_dir)
-    config = json.loads((run_dir / "config_snapshot.json").read_text(encoding="utf-8"))
+    config = frozen_config(run_dir, state)
     if not config["holdout_verify"]:
         raise RuntimeError("no holdout_verify configured")
     repo = repo_root(config, args.repo)
@@ -451,7 +473,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
         atomic_write_json(run_dir / "holdout.json", state["holdout"])
         write_handoff(run_dir, state)
         print(json.dumps(state["holdout"], indent=2, ensure_ascii=False))
-        return 0
+        return 4 if args.require_target and state["holdout"].get("target_status") != "MET" else 0
     # A revert may change HEAD while restoring the winning tracked tree.
     head_tree = git(repo, "rev-parse", "HEAD^{tree}")
     winning_tree = git(repo, "rev-parse", state["best_commit"] + "^{tree}")
@@ -471,13 +493,15 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     payload = {
         "timestamp": utc_now(),
         "holdout_metric": metric,
+        "holdout_target": config.get("holdout_target"),
+        "target_status": target_status(config, metric),
         "candidate_commit": state["frozen_commit"],
         "candidate_tree": winning_tree,
         "acceptance_metric": config.get("acceptance_metric", ""),
         "success_predicate": config.get("success_predicate", ""),
         "best_search_metric": state["best_metric"],
         "elapsed_sec": round(elapsed, 3),
-        "note": "Holdout evidence is acceptance evidence, not another search signal.",
+        "note": "Search is closed. target_status covers only the declared scalar threshold. Review any text predicate separately.",
     }
     state["holdout"] = payload
     state["pending_verify"] = False
@@ -485,7 +509,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     atomic_write_json(run_dir / "holdout.json", payload)
     write_handoff(run_dir, state)
     print(json.dumps(payload, indent=2, ensure_ascii=False))
-    return 0
+    return 4 if args.require_target and payload["target_status"] != "MET" else 0
 
 
 def cmd_summary(args: argparse.Namespace) -> int:
@@ -521,6 +545,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
         "gain_pct": pct,
         "best_commit": state["best_commit"],
         "pending_holdout": state["holdout"] is None,
+        "target_status": (state.get("holdout") or {}).get("target_status", "NOT_EVALUATED"),
         "status_counts": counts,
     }
     atomic_write_json(run_dir / "summary.json", payload)
@@ -548,6 +573,8 @@ def main() -> int:
     p_final = sub.add_parser("finalize", help="run the independent holdout verify")
     p_final.add_argument("--run-dir", required=True)
     p_final.add_argument("--repo")
+    p_final.add_argument("--require-target", action="store_true",
+                         help="return 4 if the scalar threshold is absent or unmet, preserving the measurement")
     p_final.set_defaults(func=cmd_finalize)
 
     p_summary = sub.add_parser("summary", help="summarize the run")

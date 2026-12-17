@@ -1,23 +1,24 @@
-paper: "Example ACL paper"
+# Use with assets/replay-demo. All values are simulated.
+paper: Paired evidence replay exercise
 claims:
   - id: C1
-    text: "The proposed method improves held-out robustness."
+    text: "Relative to the reference, accuracy changed by +75.0 pp on focal prompts and -75.0 pp on protected prompts."
     type: headline
-    wording_strength: controlled_experiment
-    scope: "under the tested distribution shifts"
+    wording_strength: single_setting
+    scope: Four paired parent examples in the software fixture.
     status: supported
     evidence:
-      - path: results/main.json
-        json_path: heldout_macro_f1
-        metric: heldout_macro_f1
-        run_id: run_017
-  - id: C2
-    text: "The gain comes from the proposed mechanism."
-    type: supporting
-    wording_strength: controlled_experiment
-    status: supported
-    evidence:
-      - path: results/ablation.json
-        json_path: delta
-        metric: delta
-        run_id: run_018
+      - &change
+        kind: experiment
+        path: results/scores.json
+        metric: accuracy
+        method: changed
+        comparator: reference
+        dataset: fixture
+        condition: focal
+        run_id: fixture-1
+        split: test
+        json_path: deltas.reference
+        display: {unit: percentage_points, decimals: 1}
+      - <<: *change
+        condition: protected

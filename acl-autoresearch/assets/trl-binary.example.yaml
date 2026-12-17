@@ -1,0 +1,91 @@
+# Example hypothesis and ceilings for a binary chat classifier. Adapt them before inspection.
+# The zero digests are placeholders. Bind them using training_plan.py freeze --inputs.
+question: Does varying the option order help when the mapping is reversed, without harming the original task?
+framework: TRL SFTTrainer with PEFT
+framework_revision: inspect
+base_revision: &placeholder "0000000000000000000000000000000000000000000000000000000000000000"
+data_sha256: *placeholder
+evaluator_sha256: *placeholder
+metric: accuracy
+direction: higher_is_better
+split: fixed-evaluation
+independent_unit: original review
+comparison: Compare balanced with fixed and frozen on reversed prompts. Report both direct controls and the effect of permuting labels separately.
+decision_rule: Require improvement over both on reversed prompts, consistent signs across seeds, and lower direct effect bounds above minus two percentage points. Examine tied logits separately.
+decision_if_refuted: Report the observed sensitivity. Do not attribute an advantage over damaged labels alone to better task performance.
+stop_if: Stop on unpaired order, data drift, nonfinite loss, reload mismatch, broken supervision or budget overrun.
+# Optional mapping_report.py export. Replace the population, family, scope and margins before freezing.
+mapping_study:
+  paper_type: long
+  family: example-model
+  primary_dataset: example-test
+  populations:
+    - {name: example-test, original_total: 600, data_realism: mixed}
+  comparator: fixed
+  min_primary_gain_pp: 0
+  max_control_loss_pp: 2
+  margin_reason: Example directional test. Reject a loss of 12 or more correct answers per 600 protected items. Replace these illustrative tolerances for the target use.
+  design:
+    scope: One fitted system with the two specified mappings on a fixed set of texts.
+    boundary: No extrapolation to unseen training runs, languages or other model families.
+    generalization: named_systems_only
+    condition_field: condition
+    primary_condition: reversed
+    control_condition: direct
+    sensitivity_comparator: frozen
+    rival_explanation: The correct training pairs may help regardless of the variation in answer order.
+    prediction: Balancing beats fixed and frozen on reversed prompts while retaining direct accuracy.
+    rival_prediction: Fixed training matches balanced training under reversal.
+    held_fixed: Checkpoint, examples, order within seed, update count, input length limit and evaluation prompts.
+    inconclusive_if: Benefit appears only against corrupted pairs, changes sign by seed or fails the preservation check.
+reference: frozen
+seeds: [42, 137, 2027]
+recipe:
+  updates: 48
+  effective_batch: 16
+  gradient_accumulation: 2
+  max_length: 128
+  eval_batch: 32
+  dev_probe: 48
+  optimizer: AdamW
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  schedule: constant
+  precision: bf16
+  gpus: 1
+  timeout_seconds: 400
+  overflow: reject
+  lora: {r: 8, lora_alpha: 16, lora_dropout: 0.0, target_modules: [q_proj, v_proj]}
+  prompt: "Classify the sentiment of the review. Answer with one letter only. {mapping}\nReview: {text}"
+  mappings:
+    - A means negative. B means positive.
+    - A means positive. B means negative.
+candidate:
+  name: balanced
+  factors: {mapping: balanced, pairing: original}
+ablations:
+  - name: fixed
+    factor: mapping
+    value: direct
+    tests: Is exposure to both mappings useful at a fixed number of updates?
+  - name: permuted
+    factor: pairing
+    value: permuted
+    tests: Does the effect depend on the true pairing after matching class counts by source and mapping?
+execution:
+  driver_sha256: *placeholder
+  pilot_timeout_seconds: 480
+  evaluation_timeout_seconds: 1320
+budget:
+  max_gpu_hours: 1.5
+  max_wall_seconds: 5400
+  max_peak_memory_mib: 53248
+  max_optimizer_steps: 438
+  max_training_tokens: 897024
+  max_api_calls: 0
+overhead:
+  pilot_updates: 6
+  gpu_hours: 0.5
+  wall_seconds: 1800
+  api_calls: 0

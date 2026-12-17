@@ -1,5 +1,7 @@
 # Experiment-To-Claim Alignment
 
+For a matched claim, compare the declared [arm budgets](../../acl-autoresearch/references/comparison-budgets.md) with actual data access and job histories. Can a simple baseline use the same validation labels for training? Does a cost ranking survive first use, including data scoring and failed runs? See the [primary ACL examples](../../acl-autoresearch/references/resource-and-evaluation-lessons.md). Narrow conclusions when the relevant controls are absent.
+
 Use this reference before changing a method, adding a baseline, or scheduling a
 new run. The goal is to decide which experiment supports which sentence and what
 the cheapest decisive check is.
@@ -21,6 +23,14 @@ Use one status:
 - `blocked`: an endpoint, human input, or resource is unavailable.
 
 ## Four Questions Per Experiment
+
+Start from the original prediction and label files. Use [result replay](../../acl-autoresearch/references/result-replay.md)
+for supported metrics. Check the registered run, population, independent unit,
+comparator, sign, unit conversion and rounding in that order. A spreadsheet
+or an old review agreeing with the prose can still reflect the same upstream
+mistake. When a split changes, rerun all affected arms and restore comparable
+budgets before regenerating the summary, macros, figures, prose and PDF.
+Request fresh review of the revised artifact.
 
 1. Does it test the claimed mechanism or only a correlate?
 2. For a paired comparison, are item IDs, folds and measurement protocols matched? For independent groups, what is the sampling unit and estimand?

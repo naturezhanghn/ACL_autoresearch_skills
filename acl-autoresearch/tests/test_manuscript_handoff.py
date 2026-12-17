@@ -20,6 +20,23 @@ from manuscript import bibliography_files, manuscript_text
 
 
 class ManuscriptHandoffTest(unittest.TestCase):
+    def add_scored_reports(self, root):
+        """Create distinct offline test reports for the two mock rounds already on disk."""
+        policy = dict(reviewers=5, minimum_mean=4.0, scale_max=5, require_sources=True)
+        (root / "logs/review_policy.json").write_text(json.dumps(policy))
+        reports = root / "reviews"
+        for decision in reports.glob("mock_review_round_*.json"):
+            data = json.loads(decision.read_text())
+            data["panel"] = []
+            for i, focus in enumerate(("validity", "sampling", "scope", "comparison", "derivation")):
+                session = f"fixture-{data['round']}-{i}"
+                path = reports / f"{session}.md"
+                path.write_text(f"Synthetic test for {focus}. Round {data['round']}\nPDF: {data['pdf_sha256']}\nScore: 4/5\n")
+                data["panel"].append(dict(reviewer=focus, source="model", model_family="fixture",
+                                          session_id=session, score=4, report=path.name,
+                                          report_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+            decision.write_text(json.dumps(data))
+
     def make_study(self, root):
         from check_scientific_scale import evaluate_matrix
         logs = root / "logs"
@@ -88,6 +105,9 @@ class ManuscriptHandoffTest(unittest.TestCase):
         self.assertEqual(classify_goal("turn the calibration idea into an ACL long paper"), "idea-to-paper")
         self.assertEqual(classify_goal("review an existing manuscript"), "paper-ready")
         self.assertEqual(classify_goal("narrow an existing draft"), "paper-ready")
+        self.assertEqual(classify_goal("研究方向是问答。先做小试，跑实验、图表，完成 ACL 稿件与复审。"), "idea-to-paper")
+        self.assertEqual(classify_goal("只需核查现有论文的引用，不用完成稿件"), "citation-audit")
+        self.assertEqual(classify_goal("研究问题还没定，只做小试，不写成论文"), "pilot")
 
     def test_bilingual_readme_invocations_start_the_full_pipeline(self):
         root = SCRIPTS.parents[1]
@@ -130,6 +150,8 @@ class ManuscriptHandoffTest(unittest.TestCase):
                     return arr.check(root, pdf, "long", expected, 500, False, triage)["verdict"]
                 self.assertEqual(verdict(), "NEEDS_REVISION")
                 self.editorial_record(root, pdf)
+                self.assertEqual(verdict(), "NEEDS_REVISION")
+                self.add_scored_reports(root)
                 self.assertEqual(verdict(), "READY_FOR_ARR_SUBMISSION")
                 self.assertEqual(verdict(expected=7), "NEEDS_REVISION")
                 (reviews / "mock_review_round_1.md").unlink()
@@ -205,6 +227,7 @@ class ManuscriptHandoffTest(unittest.TestCase):
             pages = ["body " * 300] * 7 + ["Limitations\n" + "scope " * 300, "References\n"]
             with patch.object(arr, "pdf_text", return_value=(9, pages, None)), patch.object(first_delivery, "occupied_depths", return_value=[.95, .96]):
                 self.editorial_record(root, pdf)
+                self.add_scored_reports(root)
                 with patch.object(sys, "argv", ["arr", "--root", str(root)]):
                     self.assertEqual(arr.main(), 0)
             self.assertEqual(record(), 0)

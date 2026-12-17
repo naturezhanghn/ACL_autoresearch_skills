@@ -1,6 +1,6 @@
 # ACL Autoresearch Skills
 
-> Give your idea and this GitHub link to Codex, and let Codex use these skills to generate an ACL paper.
+> Develop a testable question and trace the evidence behind the paper's central claims.
 
 [中文](README.md) | [English](README.en.md)
 
@@ -8,7 +8,7 @@
 
 ## How To Invoke
 
-Paste this link and your research idea into the Codex conversation:
+Use the current checkout to retain any local changes. The public repository is also available for released versions.
 
 ```text
 https://github.com/naturezhanghn/ACL_autoresearch_skills
@@ -17,10 +17,29 @@ https://github.com/naturezhanghn/ACL_autoresearch_skills
 Then say:
 
 ```text
-Please install and use these ACL Autoresearch Skills. From my idea, handle the data, experiments, figures, writing, and revision, and produce an 8-page-body ACL long paper.
+Please install and use the ACL Autoresearch Skills from this checkout. From my idea, identify the strongest rival explanation and plan a test that could refute mine. Register budgets, baselines, ablations and stopping rules before the pilot. Recompute results from individual predictions, report losses and unresolved outcomes, and develop the evidence into an ACL paper with a review record and open author decisions.
 ```
 
-Codex handles installation and skill invocation inside the conversation. You do not need to run any other installation steps.
+Check the actual Python, model, data and LaTeX dependencies for each task. Supply credentials and local locations through the private runtime environment.
+
+## First decisions
+
+Identify what evidence a system can use. [Freeze the source pool](acl-autoresearch/references/population.md) and audit exclusions. The [20 Newsgroups case](acl-autoresearch/references/feature-controls.md) illustrates equal-length controls and a change in model ranking.
+
+1. Identify the strongest competing explanation and the observation that would separate it from your hypothesis. The [ACL reading index](acl-autoresearch/references/award-paper-decisions.md) links design decisions to published evidence. Distinctions are a selection aid. No individual reviewer scores are inferred.
+2. Choose the model, data and trainer by task. Follow the [resource and training guide](acl-autoresearch/references/training-and-resources.md) to bound ablations, intact comparisons, pilots, failures, evaluation and paired seeds. The local TRL example covers a particular two-option experiment. Other frameworks can use the generic matched plan.
+3. Reconstruct the result, interval and final sentence from individual records. Try the [offline replay example](acl-autoresearch/references/result-replay.md#run-the-small-offline-example) with no GPU. Its synthetic aggregate hides two opposite changes. A valid record can document a failed hypothesis.
+4. [Draft a result statement](acl-paper-writing/references/verified-results.md) and [verify the typeset comparison](acl-paper-refinement/references/evidence-ledger.md#check-the-rendered-result). Even when every number is right, reversing the names of two methods reverses the finding. Inspect the comparison direction and scope in any custom prose.
+
+The two indexes cover 58 distinct ACL papers from 2022–2026. For [label costs, resource choice and human or multimodal evaluation](acl-autoresearch/references/resource-and-evaluation-lessons.md), use the linked primary pages. The [comparison worksheet](acl-autoresearch/references/comparison-budgets.md) checks allocation of training, screening and validation labels, search effort and reserved work against reported costs.
+
+The [eight-arm BANKING77 example](acl-autoresearch/references/label-budget-example.md) traces a ranking reversal to the choice of how to allocate the same clean labels. It includes an intact direct baseline, refitting, a shuffled ablation and an uncertainty analysis.
+
+For selective prediction, [fit on development data and audit ties](acl-autoresearch/references/coverage-match.md). For ordered choices, check a [position-only baseline](acl-autoresearch/references/rank-baseline.md). For shared labels or matchings, test [which conclusions can hold together](acl-autoresearch/references/shared-outcomes.md).
+
+For competing policies, [check paired selection and rank changes](acl-autoresearch/references/paired-selection.md). Replay whole-parent draws, refit within each replicate and distinguish strict reversals from changes involving ties.
+
+For independent binary correctness decisions, [compare evaluation power and cost](acl-paper-figures/references/paired-accuracy-budget.md). Simulate the actual design for clusters, multiple fits and corpus metrics.
 
 ## Workflow
 

@@ -1,0 +1,63 @@
+# Illustrative ceilings, summed across all seeds in each arm.
+# The four pools are disjoint. Counts denote original labeled documents.
+candidate: weak_selected
+label_pools: {seed: 32, extra: 16, first_read: 4, second_read: 4}
+common:
+  tuning_trials: 3
+  manual_examples: 8
+  expert_minutes: 20
+  updates: 240
+  training_slots: 245760
+  rollouts: 0
+  evaluation_cases: 600
+  prep_gpu_seconds: 60
+  fit_gpu_seconds: 300
+  eval_gpu_seconds: 60
+  weak_examples: 1024
+  api_calls: 0
+# One shared loader check charged once. Omitted shared costs are zero.
+shared: {prep_gpu_seconds: 30}
+arms:
+  weak_selected:
+    train: [seed]
+    validation: [extra]
+    screening: [first_read, second_read]
+    costs: {}
+  clean_selected:
+    train: [seed]
+    validation: [extra]
+    screening: [first_read, second_read]
+    costs: {weak_examples: 0}
+  clean_direct:
+    train: [seed, extra]
+    validation: []
+    screening: [first_read, second_read]
+    costs: {weak_examples: 0, tuning_trials: 0}
+  shuffled:
+    train: [seed]
+    validation: [extra]
+    screening: [first_read, second_read]
+    costs: {}
+  frozen:
+    train: []
+    validation: []
+    screening: []
+    costs: {manual_examples: 0, expert_minutes: 0, weak_examples: 0, tuning_trials: 0,
+            updates: 0, training_slots: 0, fit_gpu_seconds: 0, prep_gpu_seconds: 0}
+comparisons:
+  clean_selected:
+    purpose: Does adding weak data help beyond the same clean split and tuning effort?
+    match: [train, validation, screening, tuning_trials, manual_examples, expert_minutes,
+            updates, training_slots, evaluation_cases, rollouts]
+  clean_direct:
+    purpose: Can spending the same clean labels on direct training work just as well with a fixed recipe?
+    match: [pools, manual_examples, expert_minutes, updates, training_slots, rollouts, evaluation_cases]
+  shuffled:
+    purpose: Does the weak pairing matter if we permute targets within source?
+    match: [train, validation, screening, weak_examples, tuning_trials, manual_examples,
+            expert_minutes, updates, training_slots, rollouts, evaluation_cases]
+  frozen:
+    purpose: How good is the unadapted reference on the same evaluation cases?
+    match: [evaluation_cases, rollouts]
+limits: {unique_labels: 56, updates: 960, training_slots: 983040, tuning_trials: 9,
+         manual_examples: 32, expert_minutes: 80, gpu_seconds: 1770, api_calls: 0, evaluation_cases: 3000}

@@ -1,8 +1,12 @@
 # Writing the ACL Experiments Section
 
+For each comparison, report the accessible gold pool, how it was spent, manual screening, tuning opportunities, preparation and training cost. State which dimensions were matched and which differed. If direct training could reuse validation labels, report that rival or explain the missing contrast. See the [comparison worksheet](../../acl-autoresearch/references/comparison-budgets.md) and [evidence from ACL papers](../../acl-autoresearch/references/resource-and-evaluation-lessons.md).
+
 Experiments answer the paper's questions with saved evidence. Each subsection should have one job: effectiveness, mechanism, generality, efficiency, robustness, or a bounded failure analysis.
 
 ## Shape
+
+Start with the [verified result brief](verified-results.md) where the study has a full replay. Identify the primary comparison and protected condition. Preserve the strongest competing explanation, the intact reference and all failures that could change the conclusion.
 
 1. **Setup.** Data, splits, models, baselines, metrics, decoding, compute, and evaluation unit.
 2. **Main result.** The primary comparison, one table or figure, and the supported interpretation.

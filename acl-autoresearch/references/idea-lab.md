@@ -23,9 +23,9 @@ old_problem_new_evidence
 The last type includes a new analysis, benchmark, measurement, or controlled
 evidence for an existing question. Do not label a new module as a new problem.
 
-## 2. Six Gap Lenses
+## 2. Seven Gap Lenses
 
-Every gap must have primary-paper evidence and page references.
+Every gap must have primary-paper evidence and page references. One well-supported gap can justify a candidate, including a measurement or evidence gap. Choose the lens that describes the unresolved question. Adding unrelated gaps does not strengthen the design.
 
 | Kind | Question |
 | --- | --- |
@@ -41,10 +41,12 @@ Do not ask the model to decide whether a gap is novel. Instead record:
 
 - the closest papers actually read;
 - the pages that support the gap;
-- two or three check queries the author should run;
+- one to three collision-search queries, along with the results you inspected;
 - whether the gap is admitted by the authors or inferred.
 
 ## 3. Full-Text Evidence Rule
+
+Use [replayable PDF locations](source-pages.md) to let a second reader recover the crucial result and limitation. The Idea Lab and citation checks re-open registered PDFs before a handoff.
 
 Do not create a gap from abstracts alone.
 
@@ -78,15 +80,18 @@ logs/idea_lab/
 └── pilot_plan.md
 ```
 
-The machine-checkable report is `logs/idea_lab/idea-lab.json`. Use
-`assets/idea-lab.example.yaml` as the starting shape.
+The machine-checkable report is `logs/idea_lab/idea-lab.json`. Start with
+[the YAML example](../assets/idea-lab.example.yaml) and save the populated report
+as JSON. Keep `schema_version` set to `"1.1"` for new reports.
 
 Every knowledge-matrix entry must include a stable `url` or `doi`, venue, year,
-and an evidence-backed full-text reading record. The default gate requires six
-papers from the two most recent calendar years; foundational older work belongs
-in Related Work but cannot substitute for recent coverage. The gate checks the
-presence and traceability of these fields, not whether an assertion is true.
-Human or independent-source inspection remains necessary.
+and an evidence-backed full-text reading record. The local profile in `gates.yaml`
+requires six distinct full texts, including at least four published in the current
+or preceding calendar year. Count a preprint, DOI and Anthology record of the same
+paper once. Keep foundational studies where relevant. Search outside the award
+sample, including work that challenges your premise. Check publication identity,
+page and scope directly. The checker recognizes common aliases and invalid years.
+It cannot establish that a paper was read or a claim is true.
 
 ## 5. Candidate Contract
 
@@ -97,7 +102,12 @@ Every candidate needs:
 - one closest-work list with a checkable difference;
 - one primary data route;
 - one primary metric and one control metric;
-- a minimal experiment that can be run before a full campaign;
+- a minimal experiment that can be run before a full campaign. Specify `data`,
+  `comparison` (or `baselines`), `rival_explanation`, distinct `prediction` and
+  `rival_prediction`, `held_fixed`, `inconclusive_if` and `decision_rule`.
+  For a formal question give the smallest pair of separating cases, assumptions
+  and a checkable proof or counterexample criterion. For a measurement claim
+  state the complementary behavior that the measurement could hide.
 - a falsification statement: what result would show the idea is wrong;
 - the gaps it is based on;
 - an honest risk level.
@@ -190,17 +200,21 @@ notes, and selects the first experiment to run. The chair does not decide
 ## 8. Gate Command
 
 ```bash
-python3 scripts/check_idea_report.py check \
-  --report logs/idea_lab/idea-lab.json \
-  --min-fulltexts 6 \
-  --output logs/idea_lab/idea_gate.json
+python3 scripts/check_idea_report.py check --require-design \
+  --report "$PROJECT/logs/idea_lab/idea-lab.json" \
+  --output "$PROJECT/logs/idea_lab/idea_gate.json"
 ```
 
 `PASS` requires enough full-text evidence, non-empty gaps, reviewed candidates,
 a valid selected idea, `decision.gate: PASS`, and the contribution worthiness
 fields (`community_decision`, `worthiness`, `venue_contract`, and
 `established_belief` for a negative-result/measurement candidate) on the selected
-idea. `BLOCKED` prevents pilot execution.
+idea. Resolve warnings before promoting a new design. A novelty opinion needs
+a real, independently checkable verdict. Preserve the supporting search or review.
+A same-family model by itself cannot clear the selected idea. `BLOCKED` prevents
+the project pilot. New projects keep `logs/idea_policy.json`. When advancing stages
+and checking the resulting manuscript the system rereads the report, checks its
+SHA-256 and revalidates the decision. Any material change requires a fresh receipt.
 
 ## 9. Run-State Integration
 

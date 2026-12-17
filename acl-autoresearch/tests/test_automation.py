@@ -10,6 +10,7 @@ import sys
 import tempfile
 import importlib.util
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -1068,14 +1069,18 @@ class IdeaReportTest(unittest.TestCase):
     def test_example_passes_and_missing_novelty_blocks(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
-            example = FIXTURE_ROOT / "assets" / "idea-lab.example.yaml"
+            fixture = yaml.safe_load((FIXTURE_ROOT / "assets" / "idea-lab.example.yaml").read_text())
+            for i, paper in enumerate(fixture["knowledge_matrix"]):
+                paper["year"] = datetime.now(timezone.utc).year - i % 2
+            example = base / "idea.json"
+            example.write_text(json.dumps(fixture), encoding="utf-8")
             passed = run(
                 [sys.executable, str(SCRIPTS / "check_idea_report.py"), "check",
                  "--report", str(example), "--min-fulltexts", "6"],
                 base,
             )
             self.assertIn('"verdict": "PASS"', passed.stdout)
-            # Use a copied JSON report so the fixture remains YAML-only.
+            # Keep the YAML fixture intact.
             report = {
                 "research_direction": "example",
                 "knowledge_matrix": [
@@ -1295,7 +1300,7 @@ class CitationAuditTest(unittest.TestCase):
             (base / "logs" / "literature_evidence.jsonl").write_text(
                 "\n".join(json.dumps({
                     "paper_id": f"P{i}", "url": f"https://example.org/p{i}",
-                    "venue": "ACL", "year": 2026, "read_fulltext": True,
+                    "venue": "ACL", "year": datetime.now(timezone.utc).year, "read_fulltext": True,
                     "claim": "tested", "page_refs": ["p.1"], "check_queries": ["q"],
                 }) for i in range(6)) + "\n", encoding="utf-8"
             )

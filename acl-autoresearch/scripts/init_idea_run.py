@@ -53,6 +53,8 @@ def main() -> int:
     if not idea_dir.exists() or not idea_dir.is_dir():
         parser.error(f"idea directory does not exist: {idea_dir}")
 
+    logs = idea_dir / "logs"
+    new_idea = not (logs / "stats_location.json").exists() and not (logs / "idea_lab/idea_gate.json").exists()
     for subdir in SUBDIRS:
         (idea_dir / subdir).mkdir(parents=True, exist_ok=True)
 
@@ -98,12 +100,15 @@ def main() -> int:
 
     if not stats_path.exists():
         atomic_write_json(stats_path, stats)
+    if new_idea and not (logs / "idea_policy.json").exists():
+        atomic_write_json(logs / "idea_policy.json", {"schema_version": "1.1", "require_design": True})
     atomic_write_json(idea_dir / "logs" / "stats_location.json",
                       {"stats": os.path.relpath(stats_path, idea_dir) if stats_path.drive == idea_dir.drive else str(stats_path)})
     policy_path = idea_dir / "logs" / "review_policy.json"
     if not policy_path.exists() and not any((idea_dir / "reviews").glob("mock_review_round_*.json")):
         atomic_write_json(policy_path, {
             "reviewers": int(gate_value("review", "reviewers", 5)),
+            "require_sources": True,
             "minimum_mean": float(gate_value("review", "minimum_mean", 4.0)),
             "scale_max": int(gate_value("review", "scale_max", 5)),
         })
