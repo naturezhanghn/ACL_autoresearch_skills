@@ -42,11 +42,16 @@ https://github.com/naturezhanghn/ACL_autoresearch_skills
 
 ```text
 用 $acl-autoresearch 把这个 idea 做成一篇 8 页正文的 ACL 长论文。
+用 $acl-autoresearch 设计一个方法级对比实验，比较几种完整 research controller 在相同资源下的已验证产出。
 用 $acl-data-collection 按这些来源构建一个许可清晰、可复现的数据集。
 用 $acl-paper-figures 根据这个方法和结果画 teaser、framework 和结果展示图（主结果、消融、分布、校准等）。
 用 $acl-paper-writing 根据这些证据写摘要、引言、方法和实验。
 用 $acl-paper-refinement 按审稿意见修订这篇论文，并告诉我是否可以投 ARR。
 ```
+
+## 方法论文的比较规则
+
+当论文贡献是一种科研控制方法、Agent 架构或工作流时，主实验必须比较完整方法，并让它们使用相同的模型池、工具、数据、验证器和资源向量。固定候选菜单上的排序只能作为组件消融，不能支撑完整方法优越性。尚未执行的臂和结果保持空白；模型扮演的专家不算人类注意力实验。
 
 ## 目录结构
 
@@ -75,7 +80,7 @@ acl-autoresearch（总控）
 
 | 技能 | 层次 | 作用 |
 |---|---|---|
-| `acl-autoresearch` | 总控 | 从 idea 到论文的完整流水线，串联数据、实验、图表、写作、引用审计和模拟审稿；也支持固定预算的 program-driven 单卡实验。 |
+| `acl-autoresearch` | 总控 | 从 idea 到论文的完整流水线，串联数据、实验、方法级对比、图表、写作、引用审计和模拟审稿；也支持固定预算的 program-driven 单卡实验。 |
 | `acl-data-collection` | 专用 | 构建有界、许可清晰、可复现的数据集，包含来源、快照、划分和泄漏检查。 |
 | `acl-paper-figures` | 专用 | 画 teaser、framework，以及主结果、消融、分布、校准等数据结果展示图。 |
 | `acl-paper-writing` | 专用 | 用 ACL LaTeX 起草或改写标题、摘要、引言、方法、实验和图注。 |

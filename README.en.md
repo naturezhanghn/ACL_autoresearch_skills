@@ -42,11 +42,16 @@ existing paper + reviews
 
 ```text
 Use $acl-autoresearch to turn this idea into an 8-page-body ACL long paper.
+Use $acl-autoresearch to design a method-level comparison of complete research controllers under matched resources.
 Use $acl-data-collection to build a licensed, reproducible dataset from these sources.
 Use $acl-paper-figures to draw a teaser, framework, and data/result figures (main results, ablations, distributions, calibration, and so on) from this method and these results.
 Use $acl-paper-writing to draft the abstract, introduction, method, and experiments from this evidence.
 Use $acl-paper-refinement to revise this paper from the reviews and tell me whether it is ready for ARR.
 ```
+
+## Method-paper comparison rules
+
+When the contribution is a research controller, agent architecture, or workflow, the main study compares complete methods on the same models, tools, data, validator, and resource vector. Ranking candidates on one fixed menu is a component ablation and cannot establish complete-method superiority. Missing arms and result cells remain empty; a model role does not replace evidence about human attention.
 
 ## Repository Layout
 
@@ -75,7 +80,7 @@ acl-autoresearch (orchestrator)
 
 | Skill | Level | Role |
 |---|---|---|
-| `acl-autoresearch` | Orchestrator | End-to-end idea-to-paper pipeline connecting data, experiments, figures, writing, citation audit, and mock review; also supports fixed-budget program-driven single-GPU experiments. |
+| `acl-autoresearch` | Orchestrator | End-to-end idea-to-paper pipeline connecting data, experiments, method-level comparison, figures, writing, citation audit, and mock review; also supports fixed-budget program-driven single-GPU experiments. |
 | `acl-data-collection` | Specialist | Build a bounded, licensed, reproducible dataset with provenance, snapshots, splits, and leakage checks. |
 | `acl-paper-figures` | Specialist | Draw teaser/framework concept figures plus data/result figures such as main results, ablations, distributions, and calibration. |
 | `acl-paper-writing` | Specialist | Draft or rewrite the title, abstract, introduction, method, experiments, and captions in ACL LaTeX. |

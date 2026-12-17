@@ -57,13 +57,14 @@ skills:
   role: orchestrator
   stage: idea-to-paper
   entrypoint: acl-autoresearch/SKILL.md
-  summary: End-to-end research pipeline with evidence gates, experiments, writing,
-    optional fixed-budget program-driven experiments, audits, a paper-type-specific ARR
-    readiness report, and artifact logging.
+  summary: End-to-end research pipeline with evidence gates, matched method-level
+    comparisons, optional fixed-budget program-driven experiments, writing, audits,
+    a paper-type-specific ARR readiness report, and artifact logging.
   triggers:
   - start from a research idea
   - run the full autoresearch pipeline
   - design experiments and GPU execution
+  - compare complete autonomous-research methods under matched resources
   - run a fixed-budget single-GPU program-driven experiment loop
   - produce an ACL paper and artifact package
   - run the ARR readiness check
