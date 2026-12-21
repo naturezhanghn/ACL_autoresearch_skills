@@ -22,27 +22,6 @@ https://github.com/naturezhanghn/ACL_autoresearch_skills
 
 技能说明可直接阅读。具体任务可能需要额外的 Python 库、训练框架、模型、数据授权或 LaTeX 环境。先在选定环境做检查。凭据和机器路径从运行环境读取，避免写进可共享文件。
 
-## 五个关键判断
-
-| 问题 | 执行方式 | 保留的证据 |
-|---|---|---|
-| 模型能从哪些线索猜出答案？ | [冻结数据和分母](acl-autoresearch/references/population.md)，按来源分组，检查重复、变体和泄漏。参见 [20 Newsgroups 的等长度对照](acl-autoresearch/references/feature-controls.md)。 | 原始划分、排除原因、敏感性子集、成组重抽样单位和使用依据。 |
-| 结果能区分两种解释吗？ | 看[近年 ACL 论文的关键对照](acl-autoresearch/references/award-paper-decisions.md)，为同一批样本写下两个解释各自预测的现象。允许一个有证据的测量缺口。 | 最接近的论文页码、竞争解释、反例、无法下结论的情形。奖项只用于选读。 |
-| 训练真的有帮助吗？ | 按[框架与预算指南](acl-autoresearch/references/training-and-resources.md)比较原始模型、有竞争力的基线、完整方法、单因素消融。冻结样本、种子、步数、资源上限和评测方式。 | 试跑、保存与重载、每次训练的记录和开销。运行成功与效果达标分开报告。 |
-| 论文里的数字能还原吗？ | 按[数值复算示例](acl-autoresearch/references/result-replay.md)从标签和预测重新算分，按原题或文档配对抽样，核对单位、图表和编译后的正文。 | 原始文件摘要、运行标识、比较对象、置信区间、正文与来源字段的对应关系。 |
-| 分数正确，方法名会不会写反？ | 用[核验过的结果](acl-paper-writing/references/verified-results.md)生成中英文结果句，修订后[检查 PDF 里的比较方向](acl-paper-refinement/references/evidence-ledger.md#check-the-rendered-result)。 | 逐句列出正文页码。自动生成的句子核对方法、数据集、条件、指标和方向，自写句子标出需要人工判断的含义。 |
-
-评估拒答时，用[覆盖率核对](acl-autoresearch/references/coverage-match.md)分别检查开发集阈值、同一批回答和测试集等数量排序。遇到并列分数，给出命中数上下界。选项有序时，加入[只看位置的基线](acl-autoresearch/references/rank-baseline.md)。多项结论共用标注或配对时，核对它们能否[同时成立](acl-autoresearch/references/shared-outcomes.md)。
-
-若要比较多个候选策略，先[核对配对抽样和排名变化](acl-autoresearch/references/paired-selection.md)。工具能检查各策略看到的原题及其重复次数是否一致，支持在每次重抽样中重拟合阈值，并把严格反转、出现平局和打破平局分开计数。
-
-建议先运行[离线小例子](acl-autoresearch/references/result-replay.md#run-the-small-offline-example)。它展示怎样发现总分掩盖的条件差异，无需模型或 GPU。训练示例使用可替换的本地模型和 TRL，其他框架可以复用通用预算与实验记录格式。固定模板只适用于明确写出的任务。
-
-两份阅读索引合计覆盖 2022–2026 年 ACL 的 58 篇获奖论文。第二份按[标注成本、数据筛选、人评与多模态评估](acl-autoresearch/references/resource-and-evaluation-lessons.md)组织，含可回查的原文页码。做实验时可以直接用[分组预算示例](acl-autoresearch/references/comparison-budgets.md)，比较训练、验证和人工筛查标签的分配，核对调参、试跑与实际成本。
-
-可以先读 [BANKING77 的八组对照](acl-autoresearch/references/label-budget-example.md)。同一批干净标签，留一半做验证和全部用来训练会改变方法排名。例子给出了标注池、调参次数、计算上限、样本分组和结论边界。
-
-若每份独立文档只产生一对正误判断，可用[配对准确率规划器](acl-paper-figures/references/paired-accuracy-budget.md)比较样本量、检出概率和开销。重复提示、多次训练、宏 F1 或语料 BLEU 要按各自的实验设计另做模拟。
 
 ## 工作流
 
